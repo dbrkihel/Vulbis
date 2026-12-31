@@ -556,18 +556,9 @@ namespace Vulbis.Server
                 if (AccountJobsPerServerMigration.Apply(worldConnection, DefaultServerId))
                     Console.WriteLine("[SQLite] Migration: profession experience is shared per account and server.");
 
-                // 3. Initialize NpcSpawns table
-                using var createNpcSpawns = worldConnection.CreateCommand();
-                createNpcSpawns.CommandText = @"
-                    CREATE TABLE IF NOT EXISTS NpcSpawns (
-                        Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        MapId INTEGER NOT NULL,
-                        NpcId INTEGER NOT NULL,
-                        CellId INTEGER NOT NULL,
-                        Orientation INTEGER NOT NULL,
-                        BoneId INTEGER NOT NULL,
-                        Look TEXT
-                    );
+                // 3. The map tables
+                using var createMaps = worldConnection.CreateCommand();
+                createMaps.CommandText = @"
                     CREATE TABLE IF NOT EXISTS MapPositions (
                         MapId INTEGER PRIMARY KEY,
                         PosX INTEGER NOT NULL DEFAULT 0,
@@ -616,14 +607,7 @@ namespace Vulbis.Server
                     CREATE INDEX IF NOT EXISTS idx_spelllevels_hechizo ON SpellLevels(SpellId, Grade);
                     CREATE INDEX IF NOT EXISTS idx_spelllevels_nivel ON SpellLevels(SpellId, MinPlayerLevel);
                 ";
-                createNpcSpawns.ExecuteNonQuery();
-
-                // Incarnam's first NPC (2892 on 154010883, cell 329) was seeded here before the official
-                // spawns came from content/npcs/official.json, which has him too: both stood on the
-                // same cell, two actors offering the same quest. The old seed row goes.
-                using var dropSeededNpc = worldConnection.CreateCommand();
-                dropSeededNpc.CommandText = "DELETE FROM NpcSpawns WHERE NpcId = 2892 AND MapId = 154010883 AND CellId = 329;";
-                dropSeededNpc.ExecuteNonQuery();
+                createMaps.ExecuteNonQuery();
 
                 // 4. Initialize Monsters and MapMobs tables
                 using var createMonsters = worldConnection.CreateCommand();
@@ -681,47 +665,13 @@ namespace Vulbis.Server
                 createMonsters.ExecuteNonQuery();
 
                 EnsureProfessionCatalogSchema(worldConnection);
-                EnsureInteractiveTeleportSchema(worldConnection);
                 timing?.Mark("seed_character_and_catalogue_schema");
 
-                // 5. Ensure Monsters, Mobs, Spells, and SpellLevels are seeded
+                // 5. The groups of the maps
                 EnsureMobsSeeded(worldConnection, cells);
                 timing?.Mark("ensure_mobs");
-                EnsureSpellsSeeded(worldConnection);
-                timing?.Mark("ensure_spells");
             }
-            // Migration: Add Spells column to Monsters table if missing
-            {
-                using var wConn = new SqliteConnection(WorldConnectionString);
-                wConn.Open();
-                using var pragmaCmd = wConn.CreateCommand();
-                pragmaCmd.CommandText = "PRAGMA table_info(Monsters);";
-                bool hasSpells = false;
-                using (var pragmaReader = pragmaCmd.ExecuteReader())
-                {
-                    while (pragmaReader.Read())
-                    {
-                        if (pragmaReader.GetString(1) == "Spells") { hasSpells = true; break; }
-                    }
-                }
-
-                if (!hasSpells)
-                {
-                    using var alterCmd = wConn.CreateCommand();
-                    alterCmd.CommandText = "ALTER TABLE Monsters ADD COLUMN Spells TEXT DEFAULT '[]';";
-                    alterCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added Spells column to Monsters table.");
-
-                    // Re-seed Monsters to populate Spells column
-                    using var deleteCmd = wConn.CreateCommand();
-                    deleteCmd.CommandText = "DELETE FROM Monsters;";
-                    deleteCmd.ExecuteNonQuery();
-                    PopulateMonstersFromJSON(wConn);
-                    Console.WriteLine("[SQLite] Migration: Re-populated Monsters with spell data.");
-                }
-            }
-
-            timing?.Mark("character_and_monster_repairs");
+            timing?.Mark("character_repairs");
             Console.WriteLine("[SQLite] Databases initialized successfully.");
         }
 
@@ -992,206 +942,20 @@ namespace Vulbis.Server
             command.ExecuteNonQuery();
         }
 
-        /// <summary>
-        /// The passages between maps imported from the normalised catalogue.
-        ///
-        /// The key carries the destination inside so that the ambiguous candidates can be stored too -- the
-        /// ones that give two destinations for the same element -- which necessarily stay switched off. The
-        /// game only loads the rows with Enabled=1.
-        ///
-        /// Criterion is what whoever takes the passage has to meet, as the catalogue writes it:
-        /// the world graph's transitions carry one (135 of the 2.73 routes, «(Qa=1938|Qf=1938)»,
-        /// «PO&lt;17277,1»...). It came last, so it is added to a table that lacks it -- the one in
-        /// imported/world.zip, or a base made before it -- and goes last in a new one too.
-        /// </summary>
-        internal static void EnsureInteractiveTeleportSchema(SqliteConnection connection)
-        {
-            using var command = connection.CreateCommand();
-            command.CommandText = @"
-                CREATE TABLE IF NOT EXISTS InteractiveTeleports (
-                    SourceMapId INTEGER NOT NULL,
-                    ElementId INTEGER NOT NULL,
-                    SourceCellId INTEGER NOT NULL,
-                    GfxId INTEGER NOT NULL,
-                    InteractiveType INTEGER NOT NULL,
-                    SkillId INTEGER NOT NULL,
-                    DestinationMapId INTEGER NOT NULL,
-                    DestinationCellId INTEGER NOT NULL,
-                    SourceVersion TEXT NOT NULL,
-                    Confidence TEXT NOT NULL,
-                    ValidationStatus TEXT NOT NULL,
-                    Enabled INTEGER NOT NULL DEFAULT 0,
-                    Criterion TEXT NOT NULL DEFAULT '',
-                    PRIMARY KEY (SourceMapId, ElementId, DestinationMapId, DestinationCellId)
-                );
-
-                CREATE INDEX IF NOT EXISTS IX_InteractiveTeleports_Source
-                    ON InteractiveTeleports(SourceMapId, ElementId);
-                CREATE INDEX IF NOT EXISTS IX_InteractiveTeleports_EnabledMap
-                    ON InteractiveTeleports(Enabled, SourceMapId);
-            ";
-            command.ExecuteNonQuery();
-
-            // SQLite has no ADD COLUMN IF NOT EXISTS, so the table is looked at first.
-            using (var check = connection.CreateCommand())
-            {
-                check.CommandText = "PRAGMA table_info(InteractiveTeleports);";
-                using var reader = check.ExecuteReader();
-                while (reader.Read())
-                    if (string.Equals(reader.GetString(1), "Criterion", StringComparison.OrdinalIgnoreCase))
-                        return;
-            }
-            using var add = connection.CreateCommand();
-            add.CommandText = "ALTER TABLE InteractiveTeleports ADD COLUMN Criterion TEXT NOT NULL DEFAULT '';";
-            add.ExecuteNonQuery();
-            Console.WriteLine("[SQLite] Criterion column added to InteractiveTeleports.");
-        }
-
-        /// <summary>
-        /// The same, on a connection of its own: for <see cref="TeleportManager"/>, which a test can
-        /// start on a base <see cref="Initialize"/> never went through.
-        /// </summary>
-        internal static void EnsureInteractiveTeleportSchema()
-        {
-            using var connection = new SqliteConnection(WorldConnectionString);
-            connection.Open();
-            EnsureInteractiveTeleportSchema(connection);
-        }
-
         public static void EnsureMobsSeeded(SqliteConnection connection)
             => EnsureMobsSeeded(connection, null);
 
         private static void EnsureMobsSeeded(SqliteConnection connection, MapManager.CellPreload? cells)
         {
             var timing = StartupTimings.Begin("seed");
-            using var checkCmd = connection.CreateCommand();
-            checkCmd.CommandText = "SELECT COUNT(*) FROM MapMobs;";
-            long count = (long)checkCmd.ExecuteScalar();
-            timing?.Mark("count", count);
-            if (count > 0)
-            {
-                // The subareas a newer client brings have their monsters and not one group yet.
-                var bare = SubareasWithoutGroups(connection);
-                timing?.Mark("subareas_without_groups", bare.Count);
-                if (bare.Count == 0) return;
-                MapManager.Initialize(cells);
-                timing?.Mark("maps");
-                PopulateMapMobs(connection, bare);
-                timing?.Mark("populate_missing");
-                return;
-            }
-
-            Console.WriteLine("[DatabaseManager] Auto-seeding Monsters, Subareas, MapSubareas, and MapMobs from JSON...");
-
-            string basePath = Paths.DataDir;
-            if (!Directory.Exists(basePath))
-            {
-                basePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dofus3_data");
-            }
-
-            if (!Directory.Exists(basePath))
-            {
-                Console.WriteLine($"[DatabaseManager] Warning: JSON directory not found at {basePath}. Skipping auto-seeding.");
-                return;
-            }
-
-            using var checkMonsters = connection.CreateCommand();
-            checkMonsters.CommandText = "SELECT COUNT(*) FROM Monsters;";
-            long mCount = (long)checkMonsters.ExecuteScalar();
-            if (mCount == 0)
-            {
-                using var transaction = connection.BeginTransaction();
-                try
-                {
-                    string monstersPath = Path.Combine(basePath, "monsters.json");
-                    if (File.Exists(monstersPath))
-                    {
-                        using var fs = new FileStream(monstersPath, FileMode.Open, FileAccess.Read);
-                        using var doc = System.Text.Json.JsonDocument.Parse(fs);
-                        var refsArr = doc.RootElement.GetProperty("references").GetProperty("RefIds");
-                        using var insertCmd = connection.CreateCommand();
-                        insertCmd.Transaction = transaction;
-                        insertCmd.CommandText = "INSERT OR REPLACE INTO Monsters (Id, NameId, Look, Grades) VALUES ($id, $nameId, $look, $grades);";
-                        insertCmd.Parameters.Add("$id", Microsoft.Data.Sqlite.SqliteType.Integer);
-                        insertCmd.Parameters.Add("$nameId", Microsoft.Data.Sqlite.SqliteType.Integer);
-                        insertCmd.Parameters.Add("$look", Microsoft.Data.Sqlite.SqliteType.Text);
-                        insertCmd.Parameters.Add("$grades", Microsoft.Data.Sqlite.SqliteType.Text);
-                        int countM = 0;
-                        for (int i = 0; i < refsArr.GetArrayLength(); i++)
-                        {
-                            if (!refsArr[i].TryGetProperty("data", out var data)) continue;
-                            int monsterId = data.TryGetProperty("id", out var mid) ? mid.GetInt32() : 0;
-                            if (monsterId == 0) continue;
-                            int nameId = data.TryGetProperty("nameId", out var nid) ? nid.GetInt32() : 0;
-                            string look = data.TryGetProperty("look", out var lk) ? lk.GetString() ?? "" : "";
-                            string grades = data.TryGetProperty("grades", out var gr) ? gr.GetRawText() : "[]";
-                            insertCmd.Parameters["$id"].Value = monsterId;
-                            insertCmd.Parameters["$nameId"].Value = nameId;
-                            insertCmd.Parameters["$look"].Value = look;
-                            insertCmd.Parameters["$grades"].Value = grades;
-                            insertCmd.ExecuteNonQuery();
-                            countM++;
-                        }
-                        Console.WriteLine($"[DatabaseManager] Inserted {countM} monsters into DB.");
-                    }
-
-                    string subareasPath = Path.Combine(basePath, "subareas.json");
-                    if (File.Exists(subareasPath))
-                    {
-                        using var fs = new FileStream(subareasPath, FileMode.Open, FileAccess.Read);
-                        using var doc = System.Text.Json.JsonDocument.Parse(fs);
-                        var refsArr = doc.RootElement.GetProperty("references").GetProperty("RefIds");
-                        using var insertCmd = connection.CreateCommand();
-                        insertCmd.Transaction = transaction;
-                        insertCmd.CommandText = "INSERT OR REPLACE INTO Subareas (Id, Monsters) VALUES ($id, $monsters);";
-                        insertCmd.Parameters.Add("$id", Microsoft.Data.Sqlite.SqliteType.Integer);
-                        insertCmd.Parameters.Add("$monsters", Microsoft.Data.Sqlite.SqliteType.Text);
-                        for (int i = 0; i < refsArr.GetArrayLength(); i++)
-                        {
-                            if (!refsArr[i].TryGetProperty("data", out var data)) continue;
-                            int subAreaId = data.TryGetProperty("id", out var sid) ? sid.GetInt32() : 0;
-                            if (subAreaId == 0) continue;
-                            string monsters = data.TryGetProperty("monsters", out var mst) ? mst.GetRawText() : "[]";
-                            insertCmd.Parameters["$id"].Value = subAreaId;
-                            insertCmd.Parameters["$monsters"].Value = monsters;
-                            insertCmd.ExecuteNonQuery();
-                        }
-                    }
-
-                    string mapsPath = Path.Combine(basePath, "maps_information.json");
-                    if (File.Exists(mapsPath))
-                    {
-                        using var fs = new FileStream(mapsPath, FileMode.Open, FileAccess.Read);
-                        using var doc = System.Text.Json.JsonDocument.Parse(fs);
-                        var refsArr = doc.RootElement.GetProperty("references").GetProperty("RefIds");
-                        using var insertCmd = connection.CreateCommand();
-                        insertCmd.Transaction = transaction;
-                        insertCmd.CommandText = "INSERT OR REPLACE INTO MapSubareas (MapId, SubAreaId) VALUES ($id, $subid);";
-                        insertCmd.Parameters.Add("$id", Microsoft.Data.Sqlite.SqliteType.Integer);
-                        insertCmd.Parameters.Add("$subid", Microsoft.Data.Sqlite.SqliteType.Integer);
-                        for (int i = 0; i < refsArr.GetArrayLength(); i++)
-                        {
-                            if (!refsArr[i].TryGetProperty("data", out var data)) continue;
-                            long mapId = data.TryGetProperty("id", out var mid) ? mid.GetInt64() : 0;
-                            if (mapId == 0) continue;
-                            int subAreaId = data.TryGetProperty("subAreaId", out var sid) ? sid.GetInt32() : 0;
-                            insertCmd.Parameters["$id"].Value = mapId;
-                            insertCmd.Parameters["$subid"].Value = subAreaId;
-                            insertCmd.ExecuteNonQuery();
-                        }
-                    }
-                    transaction.Commit();
-                }
-                catch (Exception ex)
-                {
-                    transaction.Rollback();
-                    Console.WriteLine("[DatabaseManager] Error seeding JSON data: " + ex.Message);
-                }
-            }
-
-            timing?.Mark("import");
-            PopulateMapMobs(connection);
-            timing?.Mark("populate_all");
+            // Every subarea on a new server; later, the ones a newer client brings.
+            var bare = SubareasWithoutGroups(connection);
+            timing?.Mark("subareas_without_groups", bare.Count);
+            if (bare.Count == 0) return;
+            MapManager.Initialize(cells);
+            timing?.Mark("maps");
+            PopulateMapMobs(connection, bare);
+            timing?.Mark("populate");
         }
 
         /// <summary>The subareas with monsters of their own and maps, none of which has a single group.</summary>
@@ -1211,8 +975,8 @@ namespace Vulbis.Server
             return bare;
         }
 
-        /// <param name="only">The subareas to fill; every one of them when left out.</param>
-        private static void PopulateMapMobs(SqliteConnection connection, IReadOnlySet<int>? only = null)
+        /// <param name="only">The subareas to fill.</param>
+        private static void PopulateMapMobs(SqliteConnection connection, IReadOnlySet<int> only)
         {
             var monsters = new Dictionary<int, Managers.MobSpawnManager.MonsterData>();
             var subareas = new Dictionary<int, List<int>>();
@@ -1305,7 +1069,7 @@ namespace Vulbis.Server
             {
                 long mapId = kvp.Key;
                 int subAreaId = kvp.Value;
-                if (only != null && !only.Contains(subAreaId)) continue;
+                if (!only.Contains(subAreaId)) continue;
 
                 if (!subareas.TryGetValue(subAreaId, out var allowedMonsters) || allowedMonsters.Count == 0) continue;
                 var validMonsters = MobSpawnManager.RoamingRoster(allowedMonsters, monsters)
@@ -4253,332 +4017,6 @@ namespace Vulbis.Server
             }
             return results;
         }
-        private static string? FindDataFile(string filename)
-        {
-            string[] candidates = new string[]
-            {
-                Path.Combine(Paths.DataDir, filename),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "dofus3_data", filename),
-                Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dofus3_data", filename),
-                Path.Combine(@"..\dofus3_data", filename),
-                filename
-            };
-            foreach (var path in candidates)
-            {
-                try { if (File.Exists(path)) return path; } catch { }
-            }
-            return null;
-        }
-
-        public static void PopulateMonstersFromJSON(SqliteConnection connection)
-        {
-            using var checkCmd = connection.CreateCommand();
-            checkCmd.CommandText = "SELECT COUNT(*) FROM Monsters;";
-            long count = (long)checkCmd.ExecuteScalar();
-            if (count > 0) return; // Already populated
-
-            Console.WriteLine("[SQLite] Populating Monsters, Subareas, and MapSubareas from JSON. This may take a moment...");
-
-            using var transaction = connection.BeginTransaction();
-            try
-            {
-                // Monsters
-                string? monstersPath = FindDataFile("monsters.json");
-                if (!string.IsNullOrEmpty(monstersPath) && File.Exists(monstersPath))
-                {
-                    using var fs = new FileStream(monstersPath, FileMode.Open, FileAccess.Read);
-                    var doc = System.Text.Json.JsonDocument.Parse(fs);
-
-                    using var insertCmd = connection.CreateCommand();
-                    insertCmd.Transaction = transaction;
-                    insertCmd.CommandText = "INSERT OR REPLACE INTO Monsters (Id, NameId, Look, Grades, Spells) VALUES ($id, $nameId, $look, $grades, $spells);";
-                    insertCmd.Parameters.Add("$id", SqliteType.Integer);
-                    insertCmd.Parameters.Add("$nameId", SqliteType.Integer);
-                    insertCmd.Parameters.Add("$look", SqliteType.Text);
-                    insertCmd.Parameters.Add("$grades", SqliteType.Text);
-                    insertCmd.Parameters.Add("$spells", SqliteType.Text);
-
-                    if (doc.RootElement.TryGetProperty("references", out var refsObj) && refsObj.TryGetProperty("RefIds", out var refIdsArr))
-                    {
-                        foreach (var item in refIdsArr.EnumerateArray())
-                        {
-                            if (!item.TryGetProperty("data", out var data)) continue;
-                            int monsterId = data.TryGetProperty("id", out var mid) ? mid.GetInt32() : 0;
-                            if (monsterId <= 0) continue;
-
-                            int nameId = data.TryGetProperty("nameId", out var nid) ? nid.GetInt32() : 0;
-                            string look = data.TryGetProperty("look", out var lk) ? lk.GetString() : "";
-                            string grades = data.TryGetProperty("grades", out var gr) ? gr.GetRawText() : "[]";
-
-                            string spellsJson = "[]";
-                            if (data.TryGetProperty("spells", out var spellsProp))
-                            {
-                                if (spellsProp.ValueKind == System.Text.Json.JsonValueKind.Object && spellsProp.TryGetProperty("Array", out var spellArr))
-                                    spellsJson = spellArr.GetRawText();
-                                else if (spellsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    spellsJson = spellsProp.GetRawText();
-                            }
-
-                            insertCmd.Parameters["$id"].Value = monsterId;
-                            insertCmd.Parameters["$nameId"].Value = nameId;
-                            insertCmd.Parameters["$look"].Value = look ?? "";
-                            insertCmd.Parameters["$grades"].Value = grades;
-                            insertCmd.Parameters["$spells"].Value = spellsJson;
-                            insertCmd.ExecuteNonQuery();
-                        }
-                    }
-                    else if (doc.RootElement.TryGetProperty("objectsById", out var objById))
-                    {
-                        var mValuesArr = objById.GetProperty("m_values").GetProperty("Array");
-                        var mKeysArr = objById.GetProperty("m_keys").GetProperty("Array");
-
-                        for (int i = 0; i < mKeysArr.GetArrayLength(); i++)
-                        {
-                            var monsterId = mKeysArr[i].GetInt32();
-                            var data = mValuesArr[i].TryGetProperty("data", out var d) ? d : mValuesArr[i];
-                            int nameId = data.TryGetProperty("nameId", out var nid) ? nid.GetInt32() : 0;
-                            string look = data.TryGetProperty("look", out var lk) ? lk.GetString() : "";
-                            string grades = data.TryGetProperty("grades", out var gr) ? gr.GetRawText() : "[]";
-
-                            string spellsJson = "[]";
-                            if (data.TryGetProperty("spells", out var spellsProp))
-                            {
-                                if (spellsProp.ValueKind == System.Text.Json.JsonValueKind.Object && spellsProp.TryGetProperty("Array", out var spellArr))
-                                    spellsJson = spellArr.GetRawText();
-                                else if (spellsProp.ValueKind == System.Text.Json.JsonValueKind.Array)
-                                    spellsJson = spellsProp.GetRawText();
-                            }
-
-                            insertCmd.Parameters["$id"].Value = monsterId;
-                            insertCmd.Parameters["$nameId"].Value = nameId;
-                            insertCmd.Parameters["$look"].Value = look ?? "";
-                            insertCmd.Parameters["$grades"].Value = grades;
-                            insertCmd.Parameters["$spells"].Value = spellsJson;
-                            insertCmd.ExecuteNonQuery();
-                        }
-                    }
-                }
-
-                // Subareas
-                string? subareasPath = FindDataFile("subareas.json");
-                if (!string.IsNullOrEmpty(subareasPath) && File.Exists(subareasPath))
-                {
-                    using var fs = new FileStream(subareasPath, FileMode.Open, FileAccess.Read);
-                    var doc = System.Text.Json.JsonDocument.Parse(fs);
-                    var mValuesArr = doc.RootElement.GetProperty("objectsById").GetProperty("m_values").GetProperty("Array");
-                    var mKeysArr = doc.RootElement.GetProperty("objectsById").GetProperty("m_keys").GetProperty("Array");
-
-                    using var insertCmd = connection.CreateCommand();
-                    insertCmd.Transaction = transaction;
-                    insertCmd.CommandText = "INSERT OR REPLACE INTO Subareas (Id, Monsters) VALUES ($id, $monsters);";
-                    insertCmd.Parameters.Add("$id", SqliteType.Integer);
-                    insertCmd.Parameters.Add("$monsters", SqliteType.Text);
-
-                    for (int i = 0; i < mKeysArr.GetArrayLength(); i++)
-                    {
-                        var subAreaId = mKeysArr[i].GetInt32();
-                        var data = mValuesArr[i].GetProperty("data");
-                        string monsters = data.TryGetProperty("monsters", out var mst) ? mst.GetRawText() : "[]";
-
-                        insertCmd.Parameters["$id"].Value = subAreaId;
-                        insertCmd.Parameters["$monsters"].Value = monsters;
-                        insertCmd.ExecuteNonQuery();
-                    }
-                }
-
-                // MapSubareas
-                string? mapsPath = FindDataFile("maps_information.json");
-                if (!string.IsNullOrEmpty(mapsPath) && File.Exists(mapsPath))
-                {
-                    using var fs = new FileStream(mapsPath, FileMode.Open, FileAccess.Read);
-                    var doc = System.Text.Json.JsonDocument.Parse(fs);
-                    var mValuesArr = doc.RootElement.GetProperty("objectsById").GetProperty("m_values").GetProperty("Array");
-                    var mKeysArr = doc.RootElement.GetProperty("objectsById").GetProperty("m_keys").GetProperty("Array");
-
-                    using var insertCmd = connection.CreateCommand();
-                    insertCmd.Transaction = transaction;
-                    insertCmd.CommandText = "INSERT OR REPLACE INTO MapSubareas (MapId, SubAreaId) VALUES ($id, $subid);";
-                    insertCmd.Parameters.Add("$id", SqliteType.Integer);
-                    insertCmd.Parameters.Add("$subid", SqliteType.Integer);
-
-                    for (int i = 0; i < mKeysArr.GetArrayLength(); i++)
-                    {
-                        long mapId = mKeysArr[i].GetInt64();
-                        var data = mValuesArr[i].GetProperty("data");
-                        int subAreaId = data.TryGetProperty("subAreaId", out var sid) ? sid.GetInt32() : 0;
-
-                        insertCmd.Parameters["$id"].Value = mapId;
-                        insertCmd.Parameters["$subid"].Value = subAreaId;
-                        insertCmd.ExecuteNonQuery();
-                    }
-                }
-
-                transaction.Commit();
-                Console.WriteLine("[SQLite] Successfully populated JSON data.");
-            }
-            catch (Exception ex)
-            {
-                transaction.Rollback();
-                Console.WriteLine($"[-] Error populating from JSON: {ex.Message}");
-            }
-        }
-
-        public static void EnsureSpellsSeeded(SqliteConnection connection)
-        {
-            using var checkCmd = connection.CreateCommand();
-            checkCmd.CommandText = "SELECT COUNT(*) FROM Spells;";
-            long count = (long)checkCmd.ExecuteScalar();
-            if (count > 0) return;
-
-            Console.WriteLine("[DatabaseManager] Auto-seeding Spells, SpellLevels, and SpellVariants from JSON...");
-
-            string basePath = Paths.DataDir;
-            if (!Directory.Exists(basePath))
-            {
-                basePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dofus3_data");
-            }
-
-            if (!Directory.Exists(basePath)) return;
-
-            // Seed Spells
-            string spellsPath = Path.Combine(basePath, "spells.json");
-            if (File.Exists(spellsPath))
-            {
-                using var transaction = connection.BeginTransaction();
-                try
-                {
-                    using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(spellsPath));
-                    var root = doc.RootElement;
-                    if (root.TryGetProperty("references", out var refs) && refs.TryGetProperty("RefIds", out var refIds))
-                    {
-                        using var insertCmd = connection.CreateCommand();
-                        insertCmd.Transaction = transaction;
-                        insertCmd.CommandText = "INSERT OR REPLACE INTO Spells (Id, NameId, DescriptionId, IconId, TypeId) VALUES ($id, $nid, $did, $iid, $tid);";
-                        insertCmd.Parameters.Add("$id", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$nid", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$did", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$iid", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$tid", SqliteType.Integer);
-
-                        foreach (var item in refIds.EnumerateArray())
-                        {
-                            if (!item.TryGetProperty("data", out var d)) continue;
-                            int id = d.TryGetProperty("id", out var sid) ? sid.GetInt32() : 0;
-                            if (id <= 0) continue;
-                            insertCmd.Parameters["$id"].Value = id;
-                            insertCmd.Parameters["$nid"].Value = d.TryGetProperty("nameId", out var nid) ? nid.GetInt32() : 0;
-                            insertCmd.Parameters["$did"].Value = d.TryGetProperty("descriptionId", out var did) ? did.GetInt32() : 0;
-                            insertCmd.Parameters["$iid"].Value = d.TryGetProperty("iconId", out var iid) ? iid.GetInt32() : 0;
-                            insertCmd.Parameters["$tid"].Value = d.TryGetProperty("typeId", out var tid) ? tid.GetInt32() : 0;
-                            insertCmd.ExecuteNonQuery();
-                        }
-                    }
-                    transaction.Commit();
-                }
-                catch { transaction.Rollback(); }
-            }
-
-            // Seed SpellLevels
-            string slPath = Path.Combine(basePath, "spell_levels.json");
-            if (File.Exists(slPath))
-            {
-                using var transaction = connection.BeginTransaction();
-                try
-                {
-                    using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(slPath));
-                    var root = doc.RootElement;
-                    if (root.TryGetProperty("references", out var refs) && refs.TryGetProperty("RefIds", out var refIds))
-                    {
-                        using var insertCmd = connection.CreateCommand();
-                        insertCmd.Transaction = transaction;
-                        insertCmd.CommandText = "INSERT OR REPLACE INTO SpellLevels (Id, SpellId, Grade, MinPlayerLevel, APCost, MinRange, MaxRange, CastInLine, MaxCastPerTurn, MaxCastPerTarget, EffectsJson) VALUES ($id, $sid, $grade, $mpl, $ap, $minr, $maxr, $cil, $mcpt, $mcptg, $fx);";
-                        insertCmd.Parameters.Add("$id", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$sid", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$grade", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$mpl", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$ap", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$minr", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$maxr", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$cil", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$mcpt", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$mcptg", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$fx", SqliteType.Text);
-
-                        foreach (var item in refIds.EnumerateArray())
-                        {
-                            if (!item.TryGetProperty("data", out var d)) continue;
-                            int id = d.TryGetProperty("id", out var slid) ? slid.GetInt32() : 0;
-                            if (id <= 0) continue;
-
-                            string fxJson = "[]";
-                            if (d.TryGetProperty("effects", out var fxObj) && fxObj.TryGetProperty("Array", out var fxArr))
-                            {
-                                fxJson = fxArr.GetRawText();
-                            }
-
-                            insertCmd.Parameters["$id"].Value = id;
-                            insertCmd.Parameters["$sid"].Value = d.TryGetProperty("spellId", out var sid) ? sid.GetInt32() : 0;
-                            insertCmd.Parameters["$grade"].Value = d.TryGetProperty("grade", out var g) ? g.GetInt32() : 1;
-                            insertCmd.Parameters["$mpl"].Value = d.TryGetProperty("minPlayerLevel", out var mpl) ? mpl.GetInt32() : 0;
-                            insertCmd.Parameters["$ap"].Value = d.TryGetProperty("apCost", out var ap) ? ap.GetInt32() : 3;
-                            insertCmd.Parameters["$minr"].Value = d.TryGetProperty("minRange", out var minr) ? minr.GetInt32() : 0;
-                            insertCmd.Parameters["$maxr"].Value = d.TryGetProperty("range", out var maxr) ? maxr.GetInt32() : 1;
-                            insertCmd.Parameters["$cil"].Value = d.TryGetProperty("castInLine", out var cil) && cil.GetBoolean() ? 1 : 0;
-                            insertCmd.Parameters["$mcpt"].Value = d.TryGetProperty("maxCastPerTurn", out var mcpt) ? mcpt.GetInt32() : 0;
-                            insertCmd.Parameters["$mcptg"].Value = d.TryGetProperty("maxCastPerTarget", out var mcptg) ? mcptg.GetInt32() : 0;
-                            insertCmd.Parameters["$fx"].Value = fxJson;
-                            insertCmd.ExecuteNonQuery();
-                        }
-                    }
-                    transaction.Commit();
-                }
-                catch { transaction.Rollback(); }
-            }
-
-            // Seed SpellVariants
-            string svPath = Path.Combine(basePath, "spell_variants.json");
-            if (File.Exists(svPath))
-            {
-                using var transaction = connection.BeginTransaction();
-                try
-                {
-                    using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(svPath));
-                    var root = doc.RootElement;
-                    if (root.TryGetProperty("references", out var refs) && refs.TryGetProperty("RefIds", out var refIds))
-                    {
-                        var breedMap = new Dictionary<int, List<int>>();
-                        foreach (var item in refIds.EnumerateArray())
-                        {
-                            if (!item.TryGetProperty("data", out var d)) continue;
-                            int bid = d.TryGetProperty("breedId", out var b) ? b.GetInt32() : 0;
-                            if (bid <= 0) continue;
-                            if (!breedMap.ContainsKey(bid)) breedMap[bid] = new List<int>();
-
-                            if (d.TryGetProperty("spellIds", out var sObj) && sObj.TryGetProperty("Array", out var sArr))
-                            {
-                                foreach (var sid in sArr.EnumerateArray()) breedMap[bid].Add(sid.GetInt32());
-                            }
-                        }
-
-                        using var insertCmd = connection.CreateCommand();
-                        insertCmd.Transaction = transaction;
-                        insertCmd.CommandText = "INSERT OR REPLACE INTO SpellVariants (BreedId, SpellIdsJson) VALUES ($bid, $json);";
-                        insertCmd.Parameters.Add("$bid", SqliteType.Integer);
-                        insertCmd.Parameters.Add("$json", SqliteType.Text);
-
-                        foreach (var kvp in breedMap)
-                        {
-                            insertCmd.Parameters["$bid"].Value = kvp.Key;
-                            insertCmd.Parameters["$json"].Value = System.Text.Json.JsonSerializer.Serialize(kvp.Value.Distinct().ToList());
-                            insertCmd.ExecuteNonQuery();
-                        }
-                    }
-                    transaction.Commit();
-                }
-                catch { transaction.Rollback(); }
-            }
-        }
-
         // =========================================================================
         // COMBAT DATA QUERIES
         // =========================================================================
@@ -6573,36 +6011,6 @@ namespace Vulbis.Server
                 Console.WriteLine($"[DatabaseManager] Error reading MinPlayerLevel of spell {spellId}: {ex.Message}");
             }
             return 1;
-        }
-
-        /// <summary>
-        /// The map where the vendors are: the one with the most NPCs placed.
-        ///
-        /// It is looked up instead of written in. Today the Amakna Village wins (88212759) with 52 rows in
-        /// NpcSpawns against a single one for the next, so there is no tie to break; but if another map is
-        /// populated tomorrow, the one coming out of here will be the right one without having to touch the
-        /// command. It returns (0, 0) when there is no NPC placed.
-        /// </summary>
-        public static (long MapId, int Npcs) GetMapWithMostNpcSpawns()
-        {
-            try
-            {
-                using var connection = new SqliteConnection(WorldConnectionString);
-                connection.Open();
-
-                using var command = connection.CreateCommand();
-                command.CommandText =
-                    "SELECT MapId, COUNT(*) AS c FROM NpcSpawns " +
-                    "GROUP BY MapId ORDER BY c DESC, MapId ASC LIMIT 1;";
-
-                using var reader = command.ExecuteReader();
-                if (reader.Read()) return (reader.GetInt64(0), reader.GetInt32(1));
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[DatabaseManager] Could not look up the map with the most NPCs: {ex.Message}");
-            }
-            return (0, 0);
         }
 
         /// <summary>The subarea a map falls in, or zero. It is what the «PB» criterion asks.</summary>

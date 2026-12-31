@@ -11,7 +11,7 @@ namespace Vulbis.Server.Managers
     /// The sets, and what wearing several pieces of one is worth.
     ///
     /// A set gives nothing for one piece and more with each one after that, so the bonus is looked
-    /// up by how many are on at once. From the client's own data through extract_item_sets.py.
+    /// up by how many are on at once. From the client's own data through tools/importer.
     ///
     /// This is what the character sheet was missing once each item's own effects were being added
     /// up: the numbers came out short by a fixed amount everywhere — the captured account's
@@ -76,7 +76,7 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[ItemSets] {Path.GetFileName(path)} is not there; the sheet will " +
-                                  "be short by whatever the sets give. Run extract_item_sets.py.");
+                                  "be short by whatever the sets give. Run tools/importer.");
                 return;
             }
 

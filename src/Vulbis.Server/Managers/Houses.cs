@@ -49,7 +49,7 @@ namespace Vulbis.Server.Managers
     /// world graph of its own 2.73 client joins it to its other rooms (stairs, trapdoors, stars),
     /// and its way out is the room's door or a star no inside passage uses. They do not stand at
     /// their street's coordinates -- the burgo of Frigost keeps its 24 on a grid of their own,
-    /// x 0..16, y 0..35, when its streets run from -85 to 0 -- so tools/casas_mundo.py gives each
+    /// x 0..16, y 0..35, when its streets run from -85 to 0 -- so tools/importer gives each
     /// door one of its own subarea's houses (its area's when it has none: Bonta's and Brakmar's
     /// residences), the one at its coordinates first, then the one with its model's rooms, then
     /// the least used. 142 houses, 744 of the 765 doors behind one with a chest; the two doors the
@@ -163,7 +163,7 @@ namespace Vulbis.Server.Managers
 
             /// <summary>
             /// How many copies the building has, each with its owner and its copy of the same
-            /// interior: the highest instance the real server numbered on it ("instancias" in the
+            /// interior: the highest instance the real server numbered on it ("copies" in the
             /// data), one when none was seen. They are not floors: see the class's explanation.
             /// </summary>
             public int Copies { get; }
@@ -240,7 +240,7 @@ namespace Vulbis.Server.Managers
         private static Dictionary<int, Door> _byHouseId => Current.ByHouseId;
 
         /// <summary>
-        /// The other rooms of a house with its own interior (the data's "habitaciones"), each to
+        /// The other rooms of a house with its own interior (the data's "rooms"), each to
         /// the room one comes in by -- the Palacio de los Lagos encantados' fourteen. They are the
         /// house's as its entrance is: its chests, its owner. The ways between them are the client's
         /// own world graph's (interactive_teleports_worldgraph_2.73.json): its stars and doors.
@@ -278,24 +278,24 @@ namespace Vulbis.Server.Managers
         /// <summary>The loading proper, into the set being built (<see cref="Tables"/>).</summary>
         private static void Fill()
         {
-            string path = Paths.Resolve("casas_mundo_3.6.10.10.json");
+            string path = Paths.Resolve("houses.json");
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Houses] {Path.GetFileName(path)} is missing; without it there are no houses. " +
-                                  "Generate it with tools/casas_mundo.py.");
+                                  "Generate it with tools/importer.");
                 return;
             }
 
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("puertas", out var list)) return;
+                if (!doc.RootElement.TryGetProperty("doors", out var list)) return;
 
                 foreach (var entry in list.EnumerateArray())
                 {
-                    long mapId = entry.GetProperty("mapa").GetInt64();
-                    int elementId = entry.GetProperty("elemento").GetInt32();
-                    long interior = entry.TryGetProperty("interior", out var i) ? i.GetInt64() : 0;
+                    long mapId = entry.GetProperty("map").GetInt64();
+                    int elementId = entry.GetProperty("element").GetInt32();
+                    long interior = entry.TryGetProperty("inside", out var i) ? i.GetInt64() : 0;
 
                     // A door that leads nowhere is not declared: the player would click and nothing
                     // would happen, which is worse than not being able to click.
@@ -303,20 +303,17 @@ namespace Vulbis.Server.Managers
                     if (MapManager.GetMapInfo(interior) == null) continue;
 
                     int copies = 1;
-                    if (entry.TryGetProperty("instancias", out var flats))
-                    {
-                        foreach (var flat in flats.EnumerateArray()) copies = Math.Max(copies, flat.GetInt32());
-                    }
+                    if (entry.TryGetProperty("copies", out var flats)) copies = Math.Max(1, flats.GetInt32());
 
                     var door = new Door(
                         mapId, elementId,
-                        entry.TryGetProperty("casilla", out var c) ? c.GetInt32() : 0,
-                        entry.TryGetProperty("gfx", out var g) ? g.GetInt32() : 0,
+                        entry.TryGetProperty("cell", out var c) ? c.GetInt32() : 0,
+                        entry.TryGetProperty("drawing", out var g) ? g.GetInt32() : 0,
                         interior,
-                        entry.TryGetProperty("casa", out var h) ? h.GetInt32() : 0,
-                        entry.TryGetProperty("nombre", out var n) ? (n.GetString() ?? "") : "",
-                        entry.TryGetProperty("precio", out var pr) ? pr.GetInt64() : 0,
-                        entry.TryGetProperty("habitaciones", out var rm) ? rm.GetInt32() : 0,
+                        entry.TryGetProperty("model", out var h) ? h.GetInt32() : 0,
+                        entry.TryGetProperty("name", out var n) ? (n.GetString() ?? "") : "",
+                        entry.TryGetProperty("price", out var pr) ? pr.GetInt64() : 0,
+                        entry.TryGetProperty("rooms", out var rm) ? rm.GetInt32() : 0,
                         copies);
 
                     if (_byElement.ContainsKey((mapId, elementId))) continue;
@@ -328,7 +325,7 @@ namespace Vulbis.Server.Managers
                     }
                     doors.Add(door);
                 }
-                if (doc.RootElement.TryGetProperty("habitaciones", out var rooms))
+                if (doc.RootElement.TryGetProperty("rooms", out var rooms))
                 {
                     foreach (var entry in rooms.EnumerateObject())
                     {
@@ -338,16 +335,16 @@ namespace Vulbis.Server.Managers
                         foreach (long room in others) _hallOf[room] = hall;
                     }
                 }
-                if (doc.RootElement.TryGetProperty("salidas", out var exits))
+                if (doc.RootElement.TryGetProperty("exits", out var exits))
                 {
                     foreach (var entry in exits.EnumerateObject())
                     {
                         if (!long.TryParse(entry.Name, out long interior)) continue;
                         _exits[interior] = new Exit(
-                            entry.Value.GetProperty("elemento").GetInt32(),
-                            entry.Value.TryGetProperty("casilla", out var c) ? c.GetInt32() : 0,
-                            entry.Value.TryGetProperty("gfx", out var g) ? g.GetInt32() : 0,
-                            entry.Value.TryGetProperty("puerta", out var d) && d.GetBoolean());
+                            entry.Value.GetProperty("element").GetInt32(),
+                            entry.Value.TryGetProperty("cell", out var c) ? c.GetInt32() : 0,
+                            entry.Value.TryGetProperty("drawing", out var g) ? g.GetInt32() : 0,
+                            entry.Value.TryGetProperty("door", out var d) && d.GetBoolean());
                     }
                 }
             }

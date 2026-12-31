@@ -10,15 +10,15 @@ nunca terá. O importador os lê do cliente que você instalou, no seu computado
 | O quê | De onde vem | Quem muda |
 |---|---|---|
 | Itens, monstros, feitiços, missões, mapas e mais de 40 catálogos | Do cliente, lidos de novo a cada importação | O importador |
-| Que personagem diz o quê, onde ele fica, o que um passo de missão pede, correções | De `content/`, as **regras escritas à mão** | Qualquer pessoa, em um pull request |
-| Onde estão alguns personagens, lojas e recursos, e a aparência de alguns equipamentos | De anotações feitas com o jogo aberto. Nenhum arquivo do cliente as tem | Ainda dentro de `imported/`, veja abaixo |
+| Que personagem diz o quê, o que um passo de missão pede, o que algumas lojas vendem, correções | De `content/`, as **regras escritas à mão** | Qualquer pessoa, em um pull request |
+| Onde fica a maioria dos personagens, dos recursos e das lutas de masmorra, e a aparência dos equipamentos | De regras que partem dos mapas, dos desenhos e das missões do cliente | As regras do importador |
 
 As regras de `content/` usam só números: "na missão 1915, passo 3, fale com o personagem 4100". Elas nunca citam o jogo e
 por isso podem ser públicas. A importação não as escreve; só confere se o que elas citam ainda existe.
 
-> **O que falta.** O importador ainda parte de uma pasta `imported/` anterior, por causa da terceira linha: cerca de 25
-> arquivos que não estão em cliente nenhum. Todo o resto ele lê de novo, e esses ele copia como estão. Ainda não dá para
-> criar a primeira pasta do zero.
+Basta um cliente: nada é copiado de uma pasta anterior. O que as regras calculam fica perto do jogo original, mas não é
+idêntico. Faltam alguns personagens que só enfeitam um mapa, e uma passagem pode deixar você a alguns passos da porta. Para
+corrigir um caso, escreva-o em `content/`, que tem prioridade sobre as regras.
 
 ## Importar
 
@@ -28,12 +28,13 @@ por isso podem ser públicas. A importação não as escreve; só confere se o q
 cd tools/importer
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt        # no Windows: .venv\Scripts\pip
-.venv/bin/python importer.py --client /caminho/do/cliente --from /caminho/de/imported --output /caminho/novo
+.venv/bin/python importer.py --client /caminho/do/cliente --output /caminho/novo
 ```
 
-Leva alguns minutos. O arquivo `changes.md`, na pasta nova, diz quantos itens, monstros, mapas e outros são novos, mudaram
-ou não estão mais no cliente. Ele só aceita a [versão para a qual o Vulbis é feito](client.md). Se faltar no cliente novo muito do que havia no anterior, a importação para: o jogo
-provavelmente mudou a forma de uma tabela, e o importador precisa aprender a nova.
+Leva alguns minutos e só aceita a [versão para a qual o Vulbis é feito](client.md). Para importar de novo, acrescente
+`--from /caminho/de/imported` com a pasta em uso: o arquivo `changes.md`, na pasta nova, diz então quantos itens, monstros,
+mapas e outros são novos, mudaram ou sumiram. Se faltar muito do que havia na pasta, a importação para: o jogo provavelmente
+mudou a forma de uma tabela, e o importador precisa aprender a nova.
 
 ## Conferir as regras escritas à mão
 

@@ -39,12 +39,7 @@ namespace Vulbis.World.Content
     /// What identifies a placement: one NPC, on one map, on one cell.
     /// </summary>
     /// <remarks>
-    /// The cell has to be in the key, and leaving it out was a real bug for about ten minutes: the
-    /// same NPC can stand more than once on the same map. Measured over the 422 captured
-    /// placements — 18 pairs of (map, npc) carry more than one row, worth 26 placements in total,
-    /// and NPC 7629 stands three times on map 99090957, on cells 248, 263 and 277. Keyed by
-    /// (map, npc) those 26 collapsed into their neighbours and vanished from the world; keyed with
-    /// the cell there are exactly 422 distinct keys and no collisions at all.
+    /// The cell is in the key because the same NPC can stand more than once on a map.
     ///
     /// The cost is that moving an NPC is two authored rows — erase the old placement, add the new
     /// one — rather than one. That is the right trade: an ambiguous key silently loses data, and a
@@ -75,40 +70,14 @@ namespace Vulbis.World.Content
     /// Reads NPC placements out of the layers and merges them.
     /// </summary>
     /// <remarks>
-    /// Three files today:
-    ///
-    ///   base       imported/npc_spawns_derived.json   1,744 placements worked out from the client's
-    ///                                              quest catalogue by tools/derive_npc_spawns.py,
-    ///                                              66 of them with a cell somebody placed by hand
-    ///                                              in another emulator. Regenerable.
-    ///   measured   imported/npcs_reales.json          422 placements over 202 maps, read off the
-    ///                                              captures by tools/extraer_npcs_reales.py.
-    ///                                              Regenerable.
-    ///   authored   content/npcs/spawns.json        what a person decided. Never regenerated.
-    ///
-    /// The base file exists because the captures cover 327 NPCs out of 6,468 templates, and an NPC
-    /// nobody has walked past does not exist in the world at all — so the quest that needs them
-    /// cannot be started. The quest data puts 2,098 of them on a map, which is worth having even
-    /// though the cell that comes with it is a placeholder. Where both the base and the measured
-    /// file have an opinion about an NPC, they agree on the map 92.7% of the time; those overlaps
-    /// are dropped at generation time so a guessed cell cannot stand next to a captured one.
-    ///
-    /// The files do not share a spelling because they do not share a life: the measured file is
-    /// written by a Python tool that has always used Spanish keys, and renaming them would break
-    /// the tool for nothing. The other two are new, so they are in English like the rest of the
-    /// code from now on, and the authored one is the only one anybody types into.
+    /// The base is imported/npc_spawns.json: whom the client's quests put on a map, on a cell the importer
+    /// chooses, since no client says it (tools/importer/people.py). On top goes content/npcs/spawns.json: who else there
+    /// is, where they really stand, and whom to take away.
     /// </remarks>
     public static class NpcSpawnContent
     {
         /// <summary>The authored file, relative to the content root.</summary>
         public const string AuthoredFile = "npcs/spawns.json";
-
-        /// <summary>
-        /// What the OFFICIAL server shows on the maps somebody walked through with a packet capture
-        /// running: every NPC its map contents listed, with cell and facing. Read last: on those
-        /// maps it is the whole truth.
-        /// </summary>
-        public const string OfficialFile = "npcs/official.json";
 
         /// <summary>Facing south-east, which is what a placement with no orientation gets.</summary>
         private const int DefaultOrientation = 1;
@@ -116,117 +85,12 @@ namespace Vulbis.World.Content
         /// <summary>
         /// Reads the layers and merges them.
         /// </summary>
-        /// <remarks>
-        /// <paramref name="derivedPath"/> is last and optional even though its layer is the lowest,
-        /// which reads backwards. That is on purpose: <c>Load</c> already had two dozen call sites
-        /// when the base layer arrived, and reordering the parameters would have silently changed
-        /// what every one of them means — a measured file quietly read as authored is exactly the
-        /// kind of mistake the layers exist to prevent. The order they are read in does not matter
-        /// anyway; <see cref="ContentStore{TKey,TValue}"/> decides by layer, not by arrival.
-        /// </remarks>
-        public static ContentStore<NpcSpawnKey, NpcSpawn> Load(string? measuredPath, string? authoredPath,
-                                                               Action<string>? report = null,
-                                                               string? derivedPath = null,
-                                                               string? officialPath = null)
+        public static ContentStore<NpcSpawnKey, NpcSpawn> Load(string? derivedPath, string? authoredPath, Action<string>? report = null)
         {
             var store = new ContentStore<NpcSpawnKey, NpcSpawn>();
-
-            // Lowest layer first only for readability: ContentStore does not care about the order,
-            // precisely so that a change in startup order cannot silently undo an authored row.
             ReadDerived(store, derivedPath, report);
-            ReadMeasured(store, measuredPath, report);
             ReadAuthored(store, authoredPath, report);
-            // This one DOES depend on coming last: it replaces whole maps.
-            ReadOfficial(store, officialPath, report);
             return store;
-        }
-
-        /// <summary>
-        /// <c>{"maps":[{"map":id,"spawns":[{"npc","cell","orientation","criterion"?}]}]}</c>.
-        /// Every placement on a listed map that the list does not hold is taken out; the listed
-        /// ones are put exactly as given. The generator keeps the quest-gated NPCs the capturing
-        /// character could not see ("kept"), so a list is complete as written. Such a row is no
-        /// capture but a copy of what was known when the list was made: once spawns.json says for
-        /// which step of a quest that NPC stands there, and where, it is spawns.json that counts.
-        /// </summary>
-        private static void ReadOfficial(ContentStore<NpcSpawnKey, NpcSpawn> store, string? path,
-                                         Action<string>? report)
-        {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
-
-            var from = Origin.Authored(Path.GetFileName(path));
-            try
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("maps", out var maps)) return;
-
-                // Each override changes only its own map. Keep the store's iteration order:
-                // erasing the same keys in a different order can change later spawn ids.
-                var byMap = store.Rows.ToLookup(row => row.Key.MapId);
-                var visited = new HashSet<long>();
-                foreach (var map in maps.EnumerateArray())
-                {
-                    long mapId = Long(map, "map");
-                    if (mapId == 0 || !map.TryGetProperty("spawns", out var list)) continue;
-
-                    // A repeated map must see the previous override, not the initial layer.
-                    var here = visited.Add(mapId) ? byMap[mapId]
-                        : store.Rows.Where(row => row.Key.MapId == mapId).ToArray();
-                    var seen = new HashSet<int>();
-                    foreach (var entry in list.EnumerateArray())
-                        if (!entry.TryGetProperty("kept", out _)) seen.Add((int)Long(entry, "npc"));
-                    var placed = new HashSet<int>();
-                    foreach (var (key, row) in here)
-                        if (row.From.Layer == ContentLayer.Authored &&
-                            NamesAQuestState(row.Value.Criterion)) placed.Add(key.NpcId);
-
-                    var wanted = new Dictionary<NpcSpawnKey, NpcSpawn>();
-                    foreach (var entry in list.EnumerateArray())
-                    {
-                        int npcId = (int)Long(entry, "npc");
-                        int cell = (int)Long(entry, "cell");
-                        if (npcId == 0) continue;
-                        if (!seen.Contains(npcId) && placed.Contains(npcId)) continue;
-                        wanted[new NpcSpawnKey(mapId, npcId, cell)] = new NpcSpawn
-                        {
-                            MapId = mapId,
-                            NpcId = npcId,
-                            Cell = cell,
-                            Orientation = entry.TryGetProperty("orientation", out var o) && o.TryGetInt32(out int f)
-                                ? f : DefaultOrientation,
-                            Criterion = entry.TryGetProperty("criterion", out var shown) && shown.ValueKind == JsonValueKind.String
-                                ? shown.GetString() ?? ""
-                                : "",
-                            ReplacedBy = (int)Long(entry, "replacedBy"),
-                        };
-                    }
-
-                    var listed = new HashSet<int>();
-                    foreach (var key in wanted.Keys) listed.Add(key.NpcId);
-                    var there = new List<NpcSpawnKey>();
-                    foreach (var (key, row) in here)
-                    {
-                        if (wanted.ContainsKey(key)) continue;
-                        // The captures were walked outside the yearly events, so an NPC that only
-                        // comes with one -- the Kwismas boatman in Madrestam's port, «Sc=90001» --
-                        // could not be in them: an authored placement behind an event stays.
-                        if (row.From.Layer == ContentLayer.Authored && NamesAnEvent(row.Value.Criterion)) continue;
-                        // Nor could they see an NPC who only stands there for one step of a quest
-                        // (Mistigris on the Sramvil cliff, «Qa=1935&Qo>13431&Qo<13434»): the walking
-                        // character was not on that step, so the map's contents left him out. When the
-                        // official map does list that NPC, its own cell wins and the hand guess goes.
-                        if (row.From.Layer == ContentLayer.Authored && NamesAQuestState(row.Value.Criterion) &&
-                            !listed.Contains(key.NpcId)) continue;
-                        there.Add(key);
-                    }
-                    foreach (var key in there) store.Erase(key, from);
-                    foreach (var (key, spawn) in wanted) store.Override(key, spawn, from);
-                }
-            }
-            catch (Exception ex)
-            {
-                report?.Invoke($"[Content] {Path.GetFileName(path)} is unreadable: {ex.Message}");
-            }
         }
 
         /// <summary>
@@ -240,18 +104,6 @@ namespace Vulbis.World.Content
             if (first == second) return first;
             return $"({first})|({second})";
         }
-
-        /// <summary>Whether a criterion asks for a yearly event or content switch, «Sc=…».</summary>
-        internal static bool NamesAnEvent(string? criterion)
-            => !string.IsNullOrEmpty(criterion) && criterion.Contains("Sc=", StringComparison.Ordinal);
-
-        /// <summary>
-        /// Whether a criterion asks for a quest's state: active «Qa», on an objective «Qo»,
-        /// finished «Qf» or completable «Qc».
-        /// </summary>
-        internal static bool NamesAQuestState(string? criterion)
-            => !string.IsNullOrEmpty(criterion) &&
-               System.Text.RegularExpressions.Regex.IsMatch(criterion, @"(?<![A-Za-z])Q[aofc][=!<>]");
 
         /// <summary>
         /// The base layer: placements worked out from the quest catalogue.
@@ -291,44 +143,10 @@ namespace Vulbis.World.Content
                         Orientation = entry.TryGetProperty("orientation", out var o) && o.TryGetInt32(out int f)
                             ? f : DefaultOrientation,
                         // A quest giver stands there only once one of its quests is open to the
-                        // character, under way or done (tools/derived_npc_criteria.py).
+                        // character, under way or done.
                         Criterion = entry.TryGetProperty("criterion", out var shown) && shown.ValueKind == JsonValueKind.String
                             ? shown.GetString() ?? ""
                             : "",
-                    }, from);
-                }
-            }
-            catch (Exception ex)
-            {
-                report?.Invoke($"[Content] {Path.GetFileName(path)} is unreadable: {ex.Message}");
-            }
-        }
-
-        private static void ReadMeasured(ContentStore<NpcSpawnKey, NpcSpawn> store, string? path,
-                                         Action<string>? report)
-        {
-            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return;
-
-            var from = Origin.Measured(Path.GetFileName(path));
-            try
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("npcs", out var list)) return;
-
-                foreach (var entry in list.EnumerateArray())
-                {
-                    long mapId = Long(entry, "mapa");
-                    int npcId = (int)Long(entry, "npc");
-                    int cell = (int)Long(entry, "casilla");
-                    if (mapId == 0 || npcId == 0) continue;
-
-                    store.Put(new NpcSpawnKey(mapId, npcId, cell), new NpcSpawn
-                    {
-                        MapId = mapId,
-                        NpcId = npcId,
-                        Cell = cell,
-                        Orientation = entry.TryGetProperty("orientacion", out var o) && o.TryGetInt32(out int f)
-                            ? f : DefaultOrientation,
                     }, from);
                 }
             }
@@ -422,7 +240,7 @@ namespace Vulbis.World.Content
         /// is a rule rather than a convention because getting it wrong is invisible. An editor that
         /// wrote out every placement it was showing would produce a file with 422 rows in it, and
         /// from that moment the measured file would never reach the world again: re-running
-        /// <c>tools/extraer_npcs_reales.py</c> would fix a cell, and the fix would be shadowed by a
+        /// <c>tools/importer</c> would fix a cell, and the fix would be shadowed by a
         /// copy nobody remembered making.
         ///
         /// So only three things are written: rows that are not in the measured layer at all, rows

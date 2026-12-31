@@ -26,8 +26,9 @@ python tools/client.py check "D:/jogos/dofus-3.8.4.9"
 
 O launcher faz o mesmo para cada jogador: ele joga em uma cópia própria, que o atualizador não alcança.
 
-**O jogo não é nosso para distribuir.** O Vulbis não o distribui nem diz onde consegui-lo, e nem o repositório nem as
-versões publicadas podem conter arquivos dele.
+**Este projeto não fornece cliente.** O Vulbis é o servidor e o que funciona em volta dele. Ele não distribui o jogo nem diz
+onde consegui-lo, e o launcher não o baixa: cada jogador indica ao launcher uma cópia que já tem. Nem o repositório nem as
+versões publicadas podem conter arquivos do jogo.
 
 ## Um launcher que já conhece o seu servidor
 

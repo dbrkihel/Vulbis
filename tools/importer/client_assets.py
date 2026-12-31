@@ -1,5 +1,19 @@
 """Reads the tables and the maps of a client, through the type trees its bundles carry."""
+import os
 import re
+from collections import Counter
+from concurrent.futures import ProcessPoolExecutor
+
+WORKERS = min(12, os.cpu_count() or 1)
+
+
+def reads(unity):
+    """From here on, bundles are read as those of this version of the editor, which they do not say."""
+    import warnings
+    import UnityPy
+    from UnityPy.exceptions import UnityVersionFallbackWarning
+    warnings.simplefilter('ignore', UnityVersionFallbackWarning)
+    UnityPy.config.FALLBACK_UNITY_VERSION = unity
 
 
 def table_rows(root, pointed=False):
@@ -108,47 +122,70 @@ def _read_elements(row):
     return found, positions
 
 
-def read_maps(directory, expected):
+def map_scene(row):
+    """What a map plays and what it is drawn with: its staging sequences, the elements they name and its drawings.
+
+    A name (stagingId) stands on a layer's entry or on an animated element; its element is 0 when it cannot be clicked."""
+    refs = {ref['rid']: ref for ref in row.get('references', {}).get('RefIds', [])}
+    stagings = [(ref['data']['uniqueId'], ref['data']['id']) for ref in refs.values() if ref['type']['class'] == 'StagingSequence']
+    named, drawn = [], Counter()
+
+    def put(name, cell, data):
+        drawn[data.get('gfxId') or 0] += 1
+        if name:
+            named.append((name, int(cell or 0), int(data.get(INTERACTIVE_ID) or 0)))
+
+    for layer in ('backgroundMapElements', 'middlegroundMapElements', 'foregroundMapElements'):
+        for entry in row.get(layer) or []:
+            for ref in entry.get('mapElements') or []:
+                put(entry.get('stagingId'), entry.get('cellId'), refs.get(ref['rid'], {}).get('data') or {})
+    for entry in row.get('mapAnimatedElements') or []:
+        data = (refs.get(entry['rid'], {}).get('data') or {}) if set(entry) == {'rid'} else entry
+        put(data.get('stagingId'), data.get('cellId'), data)
+    moving = {ref['data'].get('gfxId') for ref in refs.values() if 'Animated' in ref['type']['class'] and (ref.get('data') or {}).get(INTERACTIVE_ID)}
+    return dict(stagings=stagings, named=named, drawn=drawn, moving=moving)
+
+
+def read_map(directory, key):
+    """One map's row, as the client writes it."""
     import UnityPy
+    for name, pointer in UnityPy.load(str(directory / f'mapdata_assets_world_{key >> 18}.bundle')).container.items():
+        if name == f'map_{key}.asset':
+            return pointer.deref().read_typetree()
+    raise ValueError(f'The client has no map {key}')
+
+
+def _bundle(job):
+    """The maps of one bundle, and where each of their elements is drawn."""
+    import UnityPy
+    path, unity = job
+    reads(unity)
+    maps, positions = {}, {}
+    for name, pointer in UnityPy.load(str(path)).container.items():
+        match = re.fullmatch(r'map_(\d+)\.asset', name)
+        if not match:
+            continue
+        key = match[1]
+        row = pointer.deref().read_typetree()
+        if key in maps or key != str(row['id']):
+            raise ValueError(f'Duplicate or mismatched map {name} in {path}')
+        found, drawn = _read_elements(row)
+        maps[key] = dict(map_geometry(row), **map_scene(row), elements=sorted(found.values(), key=lambda element: element['e']))
+        positions.update(((key, element), at) for element, at in drawn.items())
+    return maps, positions
+
+
+def read_maps(directory, expected, unity):
     import element_copies
     maps, positions = {}, {}
-    for path in sorted(directory.glob('mapdata_assets_*.bundle')):
-        for name, pointer in UnityPy.load(str(path)).container.items():
-            match = re.fullmatch(r'map_(\d+)\.asset', name)
-            if not match:
-                continue
-            key = match[1]
-            row = pointer.deref().read_typetree()
-            if key in maps or key != str(row['id']):
-                raise ValueError(f'Duplicate or mismatched map {name} in {path}')
-            found, drawn = _read_elements(row)
-            maps[key] = dict(map_geometry(row), elements=sorted(found.values(), key=lambda element: element['e']))
-            positions.update(((key, element), at) for element, at in drawn.items())
+    with ProcessPoolExecutor(WORKERS) as pool:
+        for some, drawn in pool.map(_bundle, [(path, unity) for path in sorted(directory.glob('mapdata_assets_*.bundle'))], chunksize=8):
+            if maps.keys() & some.keys():
+                raise ValueError('The same map in two bundles')
+            maps.update(some)
+            positions.update(drawn)
     if maps.keys() != expected:
         raise ValueError('Map geometry IDs differ from the client metadata catalogue')
     # The elements a map draws for its neighbours get their home cell too, the one the official server sends.
     element_copies.resolve({key: row['elements'] for key, row in maps.items()}, positions)
     return maps
-
-
-def normalized(value):
-    """Stage v1 uses snake-case row keys and `flags` for Unity's `m_flags`."""
-    if isinstance(value, list):
-        return [normalized(item) for item in value]
-    if isinstance(value, dict):
-        return {('flags' if k == 'm_flags' else re.sub(r'(?<!^)([A-Z])', r'_\1', k).lower()): normalized(v)
-                for k, v in sorted(value.items())}
-    return value
-
-
-def extract(content, unity):
-    """The breeds, their looks and the maps. `unity`: the version of the editor, which the bundles leave out."""
-    import UnityPy
-    UnityPy.config.FALLBACK_UNITY_VERSION = unity
-    data = content / 'Data'
-    assets = {'schema_version': 1}
-    for key, table in [('breeds', 'breeds'), ('heads', 'heads'), ('bodies', 'bodies'),
-                       ('map_info', 'mapsinformation'), ('scrolls', 'mapscrollactions')]:
-        assets[key] = normalized(read_table(data, table))
-    assets['maps'] = read_maps(content / 'Map/Data', assets['map_info'].keys())
-    return assets

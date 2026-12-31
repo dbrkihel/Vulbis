@@ -10,7 +10,7 @@ namespace Vulbis.Server.Managers
     /// <summary>
     /// The boxes an item opens into: its effect 222, "¿Qué hay ahí dentro?", names one of the
     /// client's random drop groups in its value and how many draws in its die
-    /// (imported/random_drop_groups_*.json, extract_random_drops.py).
+    /// (imported/random_drop_groups.json, tools/importer).
     /// </summary>
     /// <remarks>
     /// Entries with a negative weight are always granted. Each draw picks one positive-weight

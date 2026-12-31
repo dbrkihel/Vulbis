@@ -18,7 +18,7 @@ namespace Vulbis.Server.Managers
     ///
     /// What is not in that list it draws in grey. Here they all go, which is what is asked.
     ///
-    /// The ids come from titles_ornaments.json, which tools/extract_titulos.py generates by reading the
+    /// The ids come from titles_ornaments.json, which tools/importer generates by reading the
     /// client's `titles` and `ornaments` tables.
     /// </summary>
     public static class Titles
@@ -169,7 +169,7 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Titles] {Path.GetFileName(path)} is missing; there will be neither titles nor " +
-                                  "ornaments. Generate it with tools/extract_titulos.py.");
+                                  "ornaments. Generate it with tools/importer.");
                 return;
             }
 

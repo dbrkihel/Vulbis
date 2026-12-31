@@ -255,7 +255,7 @@ namespace Vulbis.Server.Managers
         /// point of having both: 284 says "de oficio". The dungeon door was sending 284 for a
         /// CHARACTER level check, so a level 8 player at a level 10 door was told their profession
         /// was not good enough -- which sends them off to level a trade that has nothing to do with
-        /// it. Measured in imported/mensajes_3.6.10.10.json, table 1.
+        /// it. Measured in imported/messages.json, table 1.
         /// </remarks>
         public const int LevelTooLow = 3;
 
@@ -265,7 +265,7 @@ namespace Vulbis.Server.Managers
         /// <summary>
         /// «…» Goes with <see cref="Warning"/>:
         /// a reply's price or fee the character cannot pay. INFERRED from its words (table 1 of
-        /// imported/mensajes_3.6.10.10.json); no capture refuses a payment to an NPC.
+        /// imported/messages.json); no capture refuses a payment to an NPC.
         /// </summary>
         public const int NotEnoughKamas = 82;
 
@@ -292,7 +292,7 @@ namespace Vulbis.Server.Managers
         /// is the cap. Goes with <see cref="Warning"/>.
         /// </summary>
         /// <remarks>
-        /// The type matters more than usual in this one: in imported/mensajes_3.6.10.10.json id 203 of
+        /// The type matters more than usual in this one: in imported/messages.json id 203 of
         /// table 0 is «No tienes el nivel requerido», a completely different sentence. It is the
         /// same number saying two things depending on the type it is sent with, so sending it with
         /// <see cref="Info"/> by mistake would tell the player he lacks level.
@@ -344,19 +344,19 @@ namespace Vulbis.Server.Managers
 
         private static void Load()
         {
-            string path = Paths.Resolve("mensajes_3.6.10.10.json");
+            string path = Paths.Resolve("messages.json");
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Messages] {Path.GetFileName(path)} is missing; the notices will still " +
                                   "go out, but the log will not say what they say. " +
-                                  "Generate it with tools/extraer_mensajes.py.");
+                                  "Generate it with tools/importer.");
                 return;
             }
 
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("mensajes", out var byType)) return;
+                if (!doc.RootElement.TryGetProperty("messages", out var byType)) return;
 
                 foreach (var type in byType.EnumerateObject())
                 {

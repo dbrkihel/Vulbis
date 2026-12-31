@@ -17,7 +17,7 @@ namespace Vulbis.Server.Managers
     /// <remarks>
     /// The floors' maps are dark in the client's data -- their "T_filtre" overlay drawn, their
     /// lamps at alpha 0, the machine's screen at 0 -- and their stagings light them (read off the
-    /// client's maps, tools/extract_raid_stagings.py):
+    /// client's maps, tools/importer):
     ///
     ///   "Light_0" and "Light_4" set the darkest and the brightest band; "Light_N_UP" and
     ///   "Light_N_DOWN" the bands between, coming up or going down (the up one with its sound),

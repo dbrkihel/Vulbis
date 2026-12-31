@@ -131,7 +131,7 @@ namespace Vulbis.Server.Managers
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("mapas", out var mapas)) return;
+                if (!doc.RootElement.TryGetProperty("maps", out var mapas)) return;
 
                 foreach (var entrada in mapas.EnumerateArray())
                 {
@@ -139,12 +139,12 @@ namespace Vulbis.Server.Managers
                     {
                         MapId = entrada.GetProperty("id").GetInt64(),
                         SubAreaId = entrada.TryGetProperty("subarea", out var sa) ? sa.GetInt32() : 0,
-                        Name = entrada.TryGetProperty("nombre", out var nm) ? (nm.GetString() ?? "") : "",
+                        Name = entrada.TryGetProperty("name", out var nm) ? (nm.GetString() ?? "") : "",
                     };
 
                     // The client's red ones are our blue, and the other way round. See the comment above.
-                    Leer(entrada, "rojas", arena.Blue);
-                    Leer(entrada, "azules", arena.Red);
+                    Leer(entrada, "red", arena.Blue);
+                    Leer(entrada, "blue", arena.Red);
 
                     // Only the named ones are arenas the game fights on. The 46 without a name are
                     // leftovers, and three of them (230170117, 230432261, 230694405) are not even

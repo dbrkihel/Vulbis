@@ -528,6 +528,7 @@ namespace Vulbis.Server.Managers
             //
             // Giny's rule: every element with a teleport is clickable, be the graphic a sun, a
             // staircase or a door. All are declared alike and resolved by their ElementId.
+            TeleportManager.LeaveToTheirSystems(route => _byElement.ContainsKey((route.SourceMapId, route.ElementId)));
             foreach (var route in TeleportManager.All)
             {
                 if (route.NpcId != 0) continue;

@@ -52,11 +52,10 @@ namespace Vulbis.Server
         public bool VulbisCoinDrops { get; set; }
 
         /// <summary>
-        /// The sellers of Ankama's tournament server, who have nearly every piece of equipment for next
-        /// to nothing by Amakna's zaap. Off, equipment comes from crafting, monsters and other players,
-        /// as on an ordinary server.
+        /// The stalls by Amakna Village's zaap, with nearly every piece of equipment (<see cref="Managers.Stalls"/>).
+        /// Off, equipment comes from crafting, monsters and other players.
         /// </summary>
-        public bool TournamentSellers { get; set; } = true;
+        public bool VillageStalls { get; set; } = true;
 
         /// <summary>No subscription: every account has full access for good, and the shop sells no subscription.</summary>
         public bool FreeSubscription { get; set; }

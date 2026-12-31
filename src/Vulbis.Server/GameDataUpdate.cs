@@ -14,11 +14,8 @@ internal static class GameDataUpdate
     [
         "ItemTemplates", "ItemEffects", "MonsterTemplates", "Monsters", "NpcTemplates", "SpellTemplates", "Spells", "SpellLevels",
         "SpellVariants", "Skills", "Recipes", "RecipeIngredients", "SkillCraftableItems", "SubAreaTemplates", "SubAreas", "Effects",
-        "Translations",
+        "Translations", "Jobs", "SkillModifiableItemTypes", "MapPositions", "MapTemplates", "MapScrolls", "MapSubareas",
     ];
-
-    /// <summary>The ones that also hold what was written by hand: only what is new comes in.</summary>
-    private static readonly string[] OnlyNew = ["MapPositions", "MapTemplates", "MapScrolls", "MapSubareas", "Dungeons"];
 
     /// <param name="fresh">The folder the importer made.</param>
     /// <param name="imported">The server's own, which is replaced.</param>
@@ -54,10 +51,6 @@ internal static class GameDataUpdate
             }
             using var transaction = db.BeginTransaction();
             foreach (string table in FromClient) changed[table] = Merge(db, transaction, table, replace: true);
-            // Before the dungeons themselves. Its rooms go by their place in it, and the server puts them in another order:
-            // one that is already here would end with rooms of both.
-            changed["DungeonRooms"] = Merge(db, transaction, "DungeonRooms", replace: false, "DungeonId NOT IN (SELECT Id FROM main.Dungeons)");
-            foreach (string table in OnlyNew) changed[table] = Merge(db, transaction, table, replace: false);
             Swap(imported, previous, next);
             try { transaction.Commit(); }
             catch

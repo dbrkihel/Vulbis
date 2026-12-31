@@ -30,7 +30,7 @@ namespace Vulbis.Server.Managers
     /// and played again, at its end, to whoever of the raid loads that map. What only happens
     /// once -- the red of a wrong flower, the flash of a lost life -- is played, not kept.
     ///
-    /// The sequences of each map are the client's (tools/extract_raid_stagings.py), and so are the
+    /// The sequences of each map are the client's (tools/importer), and so are the
     /// names its elements carry for them: where each named piece stands, and which clickable
     /// element it is when it is one (<see cref="ElementsOf"/>).
     /// </remarks>
@@ -143,7 +143,7 @@ namespace Vulbis.Server.Managers
 
         /// <summary>
         /// The pedestals' objects a map has drawn for good, and where: the Guardián's arena has the
-        /// eight, one beside each of its glyphs (tools/extract_raid_stagings.py).
+        /// eight, one beside each of its glyphs (tools/importer).
         /// </summary>
         public static IReadOnlyList<(string Name, int Cell)> ObjectsOf(long mapId)
             => Loaded.Objects.TryGetValue(mapId, out var objects) ? objects : Array.Empty<(string, int)>();

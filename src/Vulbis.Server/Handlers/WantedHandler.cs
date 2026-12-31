@@ -17,7 +17,7 @@ namespace Vulbis.Server.Handlers
     /// </summary>
     /// <remarks>
     /// The jailer's conversation is the client's own sentences, chained the way their texts were
-    /// written (tools/extract_wanted.py): «When were they last seen?» → his first answer → «I could
+    /// written (tools/importer): «When were they last seen?» → his first answer → «I could
     /// pay you» → his second, with a «500 kamas for news of X» for each criminal the player is after
     /// → the report found → «Listen carefully» → seen, or not. «Livrer X.» is offered to whoever
     /// carries X -- caught, not yet handed over -- and ends the quest. INFERRED: the order of the

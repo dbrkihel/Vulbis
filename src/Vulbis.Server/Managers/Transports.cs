@@ -13,7 +13,7 @@ namespace Vulbis.Server.Managers
     /// 100 kamas").
     /// </summary>
     /// <remarks>
-    /// imported/transportes_3.6.10.11.json, from tools/extraer_transportes.py: the stops are the
+    /// imported/transports.json, from tools/importer: the stops are the
     /// client's transport hints (category 9) of one name, the vehicle the element drawn at those
     /// stops and nowhere else, the fare the one text naming the driver and a price.
     ///
@@ -49,34 +49,34 @@ namespace Vulbis.Server.Managers
             _networks.Clear();
             _byMap.Clear();
             ReadRings();
-            string path = Paths.Resolve("transportes_3.6.10.11.json");
+            string path = Paths.Resolve("transports.json");
             if (!File.Exists(path))
             {
-                Console.WriteLine($"[Transports] {Path.GetFileName(path)} is missing: no karts. Generate it with tools/extraer_transportes.py.");
+                Console.WriteLine($"[Transports] {Path.GetFileName(path)} is missing: no karts. Generate it with tools/importer.");
                 return;
             }
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                foreach (var red in doc.RootElement.GetProperty("redes").EnumerateArray())
+                foreach (var red in doc.RootElement.GetProperty("networks").EnumerateArray())
                 {
                     var stops = new List<Stop>();
-                    foreach (var p in red.GetProperty("paradas").EnumerateArray())
+                    foreach (var p in red.GetProperty("stops").EnumerateArray())
                     {
-                        long map = p.GetProperty("mapa").GetInt64();
-                        var vehicle = new Interactives.Element(p.GetProperty("elemento").GetInt32(),
-                                                               p.GetProperty("casilla").GetInt32(),
+                        long map = p.GetProperty("map").GetInt64();
+                        var vehicle = new Interactives.Element(p.GetProperty("element").GetInt32(),
+                                                               p.GetProperty("cell").GetInt32(),
                                                                p.GetProperty("gfx").GetInt32());
-                        var maps = p.TryGetProperty("mapas", out var m)
+                        var maps = p.TryGetProperty("maps", out var m)
                             ? m.EnumerateArray().Select(x => x.GetInt64()).ToList()
                             : new List<long> { map };
                         if (!maps.Contains(map)) maps.Add(map);
-                        stops.Add(new Stop(map, vehicle, p.GetProperty("subzona").GetInt32(), maps));
+                        stops.Add(new Stop(map, vehicle, p.GetProperty("subarea").GetInt32(), maps));
                     }
                     var network = new Network
                     {
-                        Name = red.GetProperty("nombre").GetString() ?? "",
-                        Cost = red.GetProperty("coste").GetInt32(),
+                        Name = red.GetProperty("name").GetString() ?? "",
+                        Cost = red.GetProperty("cost").GetInt32(),
                         Stops = stops,
                     };
                     _networks.Add(network);

@@ -36,7 +36,7 @@ public static class BreedLookCatalog
             if (!File.Exists(Paths.BreedLooksJson))
             {
                 Console.WriteLine($"[Looks] Cannot find {Path.GetFileName(Paths.BreedLooksJson)}. " +
-                    "Run tools/extract_breed_looks.py to generate it.");
+                    "Run tools/importer to generate it.");
                 return new ReadOnlyDictionary<int, IReadOnlyDictionary<int, BreedLook>>(new Dictionary<int, IReadOnlyDictionary<int, BreedLook>>());
             }
             using var document = JsonDocument.Parse(File.ReadAllText(Paths.BreedLooksJson));

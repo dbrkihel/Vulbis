@@ -19,7 +19,7 @@ namespace Vulbis.Server.Managers
     /// spell for the fight (its effect 722, CharacterLearnSpellTemporary): the universal one
     /// "Domesticación de Montura", the reinforced ones "Domesticación de Dragopavos"... in a circle,
     /// the multipliers twice each. Which net gives which spell, what each takes and how far, is the
-    /// client's data (tools/extract_breeding.py, captureNets).
+    /// client's data (tools/importer, captureNets).
     ///
     /// THE SPELL "Consume una red de captura para atrapar a la montura objetivo al final del
     /// combate. Utilizable una única vez por combate." It spends the net as it is cast, and every

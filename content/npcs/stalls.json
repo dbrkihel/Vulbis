@@ -1,0 +1,27 @@
+{
+  "map": 88212759,
+  "stalls": [
+    {"npc": 5548, "sells": "Hats", "cell": 100, "orientation": 1, "types": [16]},
+    {"npc": 5543, "sells": "Amulets", "cell": 102, "orientation": 1, "types": [1]},
+    {"npc": 5547, "sells": "Belts", "cell": 104, "orientation": 1, "types": [10]},
+    {"npc": 5517, "sells": "Shields", "cell": 106, "orientation": 3, "types": [82]},
+    {"npc": 5528, "sells": "Weapons from level 100", "cell": 108, "orientation": 3, "types": [2, 3, 4, 5, 6, 7, 8, 19, 22, 271], "levels": [100, 200]},
+    {"npc": 5546, "sells": "Cloaks", "cell": 129, "orientation": 1, "types": [17]},
+    {"npc": 5544, "sells": "Rings", "cell": 131, "orientation": 1, "types": [9]},
+    {"npc": 5545, "sells": "Boots", "cell": 133, "orientation": 3, "types": [11]},
+    {"npc": 5542, "sells": "Weapons to level 99", "cell": 135, "orientation": 3, "types": [2, 3, 4, 5, 6, 7, 8, 19, 22, 271], "levels": [1, 99]},
+    {"npc": 7377, "sells": "Seemyools", "cell": 382, "orientation": 1, "types": [332]},
+    {"npc": 7378, "sells": "Rhineetles", "cell": 384, "orientation": 1, "types": [333]},
+    {"npc": 5550, "sells": "Pets and petsmounts", "cell": 386, "orientation": 3, "types": [18, 121]},
+    {"npc": 7374, "sells": "Dragoturkeys", "cell": 411, "orientation": 1, "types": [331]},
+    {"npc": 5551, "sells": "Scrolls", "cell": 413, "orientation": 3, "types": [75, 76]},
+    {"npc": 5549, "sells": "Dofus and prysmaradites", "cell": 415, "orientation": 3, "types": [23, 217]},
+    {"npc": 7565, "sells": "Ceremonial cloaks", "cell": 438, "orientation": 1, "types": [247, 300]},
+    {"npc": 7563, "sells": "Ceremonial weapons", "cell": 440, "orientation": 1, "types": [251]},
+    {"npc": 5520, "sells": "Trophies", "cell": 442, "orientation": 3, "types": [151]},
+    {"npc": 7566, "sells": "Ceremonial pets and mounts", "cell": 444, "orientation": 3, "types": [249, 250, 324]},
+    {"npc": 7562, "sells": "Ceremonial hats", "cell": 465, "orientation": 1, "types": [246]},
+    {"npc": 7564, "sells": "Ceremonial shields", "cell": 467, "orientation": 1, "types": [248]},
+    {"npc": 7574, "sells": "Appearance potions and the mimisymbic", "cell": 469, "orientation": 3, "items": [13518, 10861, 10860, 16147, 14485, 10862]}
+  ]
+}

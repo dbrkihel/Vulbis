@@ -46,7 +46,7 @@ namespace Vulbis.Server.Handlers
     ///   inp -> ilr 114.3 s    following
     /// </code>
     ///
-    /// The client's own list of message names (imported/nombres_reales_3.6.10.10.tsv) has the
+    /// The client's own list of message names has the
     /// matching pairs: FightAutoJoinActivationRequest/Response, FightAutoJoinDeactivationRequest
     /// and FightAutoJoinDeactivatedResponse, FightAutoReadyActivationRequest/Response and
     /// FightAutoReadyDeactivationResponse. So both are the server's to keep and to act on.

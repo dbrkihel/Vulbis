@@ -30,7 +30,7 @@ namespace Vulbis.Server.Managers
     /// so any of them up to ten levels above the monster. A rarity with nothing at that level drops
     /// ordinary equipment instead, and failing that, a consumable.
     ///
-    /// The families are the client's item types (imported/item_types_3.6.10.11.json): super types 1
+    /// The families are the client's item types (imported/item_types.json): super types 1
     /// to 5, 7, 10 and 11 are equipment, 6 consumables, 12 mounts and pets, category 5 cosmetics,
     /// and type 23 the dofus. A consumable is one the client lets you use and sell, which leaves out
     /// quest papers, obsolete dream items and full soul stones; equipment leaves out the ethereal

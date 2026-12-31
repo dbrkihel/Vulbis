@@ -14,9 +14,9 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// <para>
-    /// THE HALLS are the client's (imported/guild_halls_*.json, tools/extract_guild_halls.py): each the
+    /// THE HALLS are the client's (imported/guild_halls.json, tools/importer): each the
     /// street map its door stands on and the indoor maps of its subarea, the rooms, the Function Room
-    /// the street door leads to. Their doors are passages (imported/guild_hall_doors_*.json) that
+    /// the street door leads to. Their doors are passages (imported/guild_hall_doors.json) that
     /// TeleportManager declares like any other; how they were paired is the tool's to say.
     /// </para>
     /// <para>
@@ -198,7 +198,7 @@ namespace Vulbis.Server.Managers
             var levels = new List<int>();
             try
             {
-                string path = Paths.Resolve("guild_level_rewards_3.6.10.11.json");
+                string path = Paths.Resolve("guild_level_rewards.json");
                 if (!File.Exists(path)) return levels;
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 foreach (var reward in doc.RootElement.GetProperty("rewards").EnumerateArray())
@@ -211,43 +211,6 @@ namespace Vulbis.Server.Managers
             }
             levels.Sort();
             return levels;
-        }
-
-        /// <summary>The halls' door passages, as TeleportManager takes them.</summary>
-        public static IEnumerable<InteractiveTeleport> Doors()
-        {
-            string path = Paths.GuildHallDoorsJson;
-            var doors = new List<InteractiveTeleport>();
-            if (!File.Exists(path))
-            {
-                Console.WriteLine($"[Guild halls] {path} not found: the halls have no doors.");
-                return doors;
-            }
-            try
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                foreach (var route in doc.RootElement.GetProperty("routes").EnumerateArray())
-                {
-                    doors.Add(new InteractiveTeleport
-                    {
-                        SourceMapId = route.GetProperty("sourceMapId").GetInt64(),
-                        ElementId = route.GetProperty("elementId").GetInt32(),
-                        SourceCellId = route.GetProperty("sourceCellId").GetInt32(),
-                        GfxId = route.GetProperty("gfxId").GetInt32(),
-                        InteractiveType = TeleportManager.ReadInteractiveType(route),
-                        SkillId = route.GetProperty("skillId").GetInt32(),
-                        DestinationMapId = route.GetProperty("destinationMapId").GetInt64(),
-                        DestinationCellId = route.GetProperty("destinationCellId").GetInt32(),
-                        SourceVersion = route.TryGetProperty("sourceVersion", out var v) ? v.GetString() ?? "" : "",
-                        Confidence = route.TryGetProperty("confidence", out var c) ? c.GetString() ?? "" : "",
-                    });
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Guild halls] Could not read {path}: {ex.Message}");
-            }
-            return doors;
         }
     }
 }

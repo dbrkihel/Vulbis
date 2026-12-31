@@ -95,11 +95,11 @@ namespace Vulbis.Server.Managers
             _byGfx.Clear();
             _byMap.Clear();
 
-            string path = Paths.Resolve("zaapis_3.6.10.10.json");
+            string path = Paths.Resolve("zaapis.json");
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Zaapis] {Path.GetFileName(path)} is missing; without it there are no zaapis. " +
-                                  "Generate it with tools/extraer_zaapis.py.");
+                                  "Generate it with tools/importer.");
                 return;
             }
 
@@ -109,13 +109,13 @@ namespace Vulbis.Server.Managers
                 foreach (var city in doc.RootElement.EnumerateObject())
                 {
                     var destinations = new List<Destination>();
-                    if (city.Value.TryGetProperty("destinos", out var list))
+                    if (city.Value.TryGetProperty("stops", out var list))
                     {
                         foreach (var d in list.EnumerateArray())
                         {
                             destinations.Add(new Destination(
-                                d.GetProperty("mapa").GetInt64(),
-                                d.TryGetProperty("subzona", out var s) ? s.GetInt32() : 0));
+                                d.GetProperty("map").GetInt64(),
+                                d.TryGetProperty("subarea", out var s) ? s.GetInt32() : 0));
                         }
                     }
 

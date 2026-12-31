@@ -8,52 +8,6 @@ using Vulbis.World.Quests;
 
 namespace Vulbis.World.Achievements
 {
-    /// <summary>
-    /// What finishes an objective the client names but does not describe.
-    /// </summary>
-    /// <remarks>
-    /// 322 achievements point at objective ids that are not in the client's objective table: the
-    /// server judges them by itself. What they want is still written in the achievement's own name
-    /// and description, and <c>imported/achievement_links_3.6.10.10.json</c> is that, read out.
-    /// </remarks>
-    public sealed class AchievementLink
-    {
-        public const string Explore = "explore";
-        public const string Level = "level";
-        public const string JobLevel = "jobLevel";
-        public const string Craft = "craft";
-        public const string Quest = "quest";
-        public const string Monster = "monster";
-
-        public string Kind { get; init; } = "";
-
-        /// <summary>The subarea to enter, for <see cref="Explore"/>.</summary>
-        public int Subarea { get; init; }
-
-        /// <summary>The level to reach, for <see cref="Level"/> and <see cref="JobLevel"/>.</summary>
-        public int LevelNeeded { get; init; }
-
-        /// <summary>How many jobs at that level, for <see cref="JobLevel"/>.</summary>
-        public int Jobs { get; init; }
-
-        /// <summary>How many items to craft, for <see cref="Craft"/>.</summary>
-        public int Count { get; init; }
-
-        public int QuestId { get; init; }
-        public int MonsterId { get; init; }
-
-        public override string ToString() => Kind switch
-        {
-            Explore => $"explore subarea {Subarea}",
-            Level => $"reach level {LevelNeeded}",
-            JobLevel => $"reach level {LevelNeeded} in {Jobs} job(s)",
-            Craft => $"craft {Count} item(s)",
-            Quest => $"finish quest {QuestId}",
-            Monster => $"beat monster {MonsterId}",
-            _ => Kind,
-        };
-    }
-
     /// <summary>One thing an achievement wants done. All of them have to hold.</summary>
     public sealed class AchievementObjective
     {
@@ -66,12 +20,6 @@ namespace Vulbis.World.Achievements
 
         /// <summary>The criterion's terms, read once at load.</summary>
         public IReadOnlyList<CriterionTerm> Terms { get; init; } = Array.Empty<CriterionTerm>();
-
-        /// <summary>
-        /// For the objectives the client does not describe, what finishes them. Null for every
-        /// objective that carries a criterion of its own.
-        /// </summary>
-        public AchievementLink? Link { get; init; }
     }
 
     /// <summary>What an achievement hands over.</summary>
@@ -157,10 +105,9 @@ namespace Vulbis.World.Achievements
     /// The achievement catalogue: 2,780 of them, with 8,946 objectives and 6,394 rewards.
     /// </summary>
     /// <remarks>
-    /// Read out of <c>imported/achievements_3.6.10.10.json</c>, which
-    /// <c>tools/extract_achievements.py</c> flattens from four Unity dumps the repository does not
-    /// carry, plus <c>imported/achievement_links_3.6.10.10.json</c> for the 272 objectives the client
-    /// names but does not describe. Shared between the server, which grants them, and the editor,
+    /// Read out of <c>imported/achievements.json</c>, which
+    /// <c>tools/importer</c> flattens from four Unity dumps the repository does not
+    /// carry. Shared between the server, which grants them, and the editor,
     /// which shows them.
     ///
     /// <b>What an achievement is, in one line:</b> a list of criteria, all of which must hold, and
@@ -210,9 +157,6 @@ namespace Vulbis.World.Achievements
         public int Count => _byId.Count;
         public int ObjectiveCount { get; private set; }
         public int RewardCount { get; private set; }
-
-        /// <summary>How many objectives the client does not describe were tied to something.</summary>
-        public int LinkedCount { get; private set; }
 
         /// <summary>How many are earned by finishing quests. The join the whole thing hangs on.</summary>
         public int FromQuestsCount { get; private set; }
@@ -284,7 +228,7 @@ namespace Vulbis.World.Achievements
             if (!File.Exists(path))
             {
                 report?.Invoke($"{Path.GetFileName(path)} is not there; no achievement will ever be " +
-                               "granted. Run tools/extract_achievements.py to build it.");
+                               "granted. Run tools/importer to build it.");
                 return;
             }
 
@@ -312,7 +256,6 @@ namespace Vulbis.World.Achievements
                 var objectives = ReadObjectives(root, Say, resolveCriterion);
                 ApplyAuthoredCriteria(objectives, report);
                 var eachCharacter = ReadEachCharacter(report);
-                var links = ReadLinks(report);
                 var rewards = ReadRewards(root);
 
                 if (!root.TryGetProperty("achievements", out var table)) return;
@@ -329,11 +272,6 @@ namespace Vulbis.World.Achievements
                         if (objectives.TryGetValue(objectiveId, out var objective))
                         {
                             mine.Add(objective);
-                        }
-                        else if (links.TryGetValue(objectiveId, out var link))
-                        {
-                            mine.Add(new AchievementObjective { Id = objectiveId, AchievementId = id, Link = link });
-                            LinkedCount++;
                         }
                         else unsaid.Add(objectiveId);
                     }
@@ -359,11 +297,6 @@ namespace Vulbis.World.Achievements
                         foreach (int quest in QuestCatalogue.FinishedQuests(objective.Criterion))
                         {
                             if (!quests.Contains(quest)) quests.Add(quest);
-                        }
-
-                        if (objective.Link?.Kind == AchievementLink.Quest && !quests.Contains(objective.Link.QuestId))
-                        {
-                            quests.Add(objective.Link.QuestId);
                         }
 
                         foreach (int badge in Obtained(objective.Criterion))
@@ -429,19 +362,6 @@ namespace Vulbis.World.Achievements
                     // look for 8518 being earned, any more than Qf!123 waits for quest 123.
                     if (term.Comparison == '!') continue;
                     Index(term.Op, term.Key, achievement.Id);
-                }
-
-                var link = objective.Link;
-                if (link == null) continue;
-
-                switch (link.Kind)
-                {
-                    case AchievementLink.Explore: Index(ExploreKey, link.Subarea, achievement.Id); break;
-                    case AchievementLink.Level: Index("PL", 0, achievement.Id); break;
-                    case AchievementLink.JobLevel: Index(JobKey, 0, achievement.Id); break;
-                    case AchievementLink.Craft: Index(CraftKey, 0, achievement.Id); break;
-                    case AchievementLink.Quest: Index("Qf", link.QuestId, achievement.Id); break;
-                    case AchievementLink.Monster: Index("EM", link.MonsterId, achievement.Id); break;
                 }
             }
         }
@@ -601,47 +521,6 @@ namespace Vulbis.World.Achievements
             }
 
             return ids;
-        }
-
-        /// <summary>The objectives the client does not describe, from the link file. Empty when it is not there.</summary>
-        private static Dictionary<int, AchievementLink> ReadLinks(Action<string>? report)
-        {
-            var links = new Dictionary<int, AchievementLink>();
-            string path = Paths.AchievementLinksJson;
-            if (!File.Exists(path))
-            {
-                report?.Invoke($"{Path.GetFileName(path)} is not there; exploration, level and job " +
-                               "achievements cannot be earned. Run tools/extract_achievement_links.py.");
-                return links;
-            }
-
-            try
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("objectives", out var table)) return links;
-
-                foreach (var entry in table.EnumerateObject())
-                {
-                    if (!int.TryParse(entry.Name, out int id)) continue;
-                    var row = entry.Value;
-                    links[id] = new AchievementLink
-                    {
-                        Kind = Text(row, "kind"),
-                        Subarea = (int)Long(row, "subarea"),
-                        LevelNeeded = (int)Long(row, "level"),
-                        Jobs = (int)Long(row, "jobs"),
-                        Count = (int)Long(row, "count"),
-                        QuestId = (int)Long(row, "quest"),
-                        MonsterId = (int)Long(row, "monster"),
-                    };
-                }
-            }
-            catch (Exception ex)
-            {
-                report?.Invoke($"{Path.GetFileName(path)} is unreadable: {ex.Message}");
-            }
-
-            return links;
         }
 
         private static Dictionary<int, AchievementReward> ReadRewards(JsonElement root)

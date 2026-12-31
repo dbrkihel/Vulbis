@@ -77,6 +77,11 @@ On a system without `apt`, set up your own proxy: HTTPS for the domain, forwardi
 The owner creates them, with the command above. To let anybody create one from the launcher, set `"OpenRegistration":
 true`.
 
+## Village stalls
+
+A new server has stalls beside Amakna Village's zaap that sell nearly every piece of equipment. To leave equipment to
+crafting, monsters and trade, set `"VillageStalls": false`.
+
 ## Where things are
 
 | Path | What it holds |

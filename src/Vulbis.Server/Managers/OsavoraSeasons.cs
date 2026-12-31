@@ -15,7 +15,7 @@ namespace Vulbis.Server.Managers
     /// DofusPourLesNoobs (Quêtes d'Osavora): «une saison par semaine», changing «tous les lundis à
     /// 8 heure», in that order. The 3.6 client plays no season by itself -- no string of its code
     /// names them -- while 146 of the dimension's 149 maps carry sequences named after them
-    /// (imported/osavora_seasons_*.json, extract_osavora_seasons.py): the server plays the season's
+    /// (imported/osavora_seasons.json, tools/importer): the server plays the season's
     /// sequence, as it plays a raid's (hpm).
     /// </para>
     /// <para>

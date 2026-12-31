@@ -10,15 +10,15 @@ will. The importer reads it from the client you installed, on your computer.
 | What | Where it comes from | Who changes it |
 |---|---|---|
 | Items, monsters, spells, quests, maps and more than 40 catalogues | The client, read again on every import | The importer |
-| Which character says what, where it stands, what a quest step asks for, corrections | `content/`, the **rules written by hand** | Anybody, in a pull request |
-| Where some characters, shops and harvests are, and what some pieces of equipment look like | Notes taken from the game while it was played. No client file has them | Still inside `imported/`, below |
+| Which character says what, what a quest step asks for, what some shops sell, corrections | `content/`, the **rules written by hand** | Anybody, in a pull request |
+| Where most characters, harvests and dungeon fights are, and how equipment looks | Worked out by rules from the client's maps, drawings and quests | The rules in the importer |
 
 The rules in `content/` go by number only: "in quest 1915, step 3, talk to character 4100". They never quote the game, so
 they can be public. An import does not write them; it only checks that what they name still exists.
 
-> **What is missing.** The importer still starts from an earlier `imported/` folder, because of the third row: about 25
-> files that are in no client. It reads everything else again, and copies those as they are. A first folder cannot be made
-> from nothing yet.
+A client alone is enough: nothing is copied from an earlier folder. What the rules work out is close to the original game,
+not identical. Some characters that only decorate a map are missing, and a passage may leave you a few steps from the door.
+To correct one, write it in `content/`, which wins over the rules.
 
 ## Import
 
@@ -28,12 +28,13 @@ You need Python 3.11 or newer and about 2 GB free. The client is only read.
 cd tools/importer
 python -m venv .venv
 .venv/bin/pip install -r requirements.txt        # on Windows: .venv\Scripts\pip
-.venv/bin/python importer.py --client /path/to/client --from /path/to/imported --output /path/to/new
+.venv/bin/python importer.py --client /path/to/client --output /path/to/new
 ```
 
-It takes some minutes. `changes.md`, in the new folder, tells how many items, monsters, maps and so on are new, changed or
-no longer in the client. It only takes the [version Vulbis is made for](client.md). If the new client seems to lack much of what the earlier one had, the import stops: the game
-probably changed the form of a table, and the importer has to learn it.
+It takes some minutes, and only accepts the [version Vulbis is made for](client.md). To import again, add
+`--from /path/to/imported` with the folder in use: `changes.md`, in the new folder, then tells how many items, monsters,
+maps and so on are new, changed or gone. If much of what the folder had is missing, the import stops: the game probably
+changed the form of a table, and the importer has to learn it.
 
 ## Check the rules written by hand
 

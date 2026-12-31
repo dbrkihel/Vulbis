@@ -44,7 +44,7 @@ def known(imported):
         with closing(sqlite3.connect(world)) as db:
             for kind, query in TABLES.items():
                 ids[kind] = {int(row[0]) for row in db.execute(query)}
-    book, = imported.glob('quests_*.json')
+    book = imported / 'quests.json'
     book = json.loads(book.read_bytes())
     ids['quest'], ids['objective'] = {int(key) for key in book['quests']}, {int(key) for key in book['objectives']}
     summary = imported / 'import.json'

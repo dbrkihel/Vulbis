@@ -125,7 +125,6 @@ namespace Vulbis.World.Achievements
             if (Has(objective.AchievementId)) return Answer.True;
 
             var facts = Facts();
-            if (objective.Link != null) return StateOf(objective.Link, facts);
             if (objective.Criterion.Length == 0) return Answer.Unknown;
 
             return Criterion.Evaluate(objective.Criterion, condition => JudgeOne(condition, facts));
@@ -269,9 +268,8 @@ namespace Vulbis.World.Achievements
             if (achievement == null) return false;
 
             // An achievement whose objectives could not be read at all is not earned by having
-            // nothing: 322 of them name objectives the client does not describe, and the link file
-            // ties 272 of those to something. Treating an empty list as "done" would hand the other
-            // 50 out on login, with whatever items they carry.
+            // nothing: 322 of them name objectives the client does not describe. Treating an empty list as
+            // "done" would hand them out on login, with whatever items they carry.
             if (achievement.Objectives.Count == 0) return false;
 
             var facts = Facts();
@@ -295,7 +293,6 @@ namespace Vulbis.World.Achievements
         /// </remarks>
         private bool Holds(AchievementObjective objective, IQuestFacts facts)
         {
-            if (objective.Link != null) return Holds(objective.Link, facts);
             if (objective.Criterion.Length == 0) return false;
 
             return Criterion.Evaluate(objective.Criterion, condition => JudgeOne(condition, facts))
@@ -308,49 +305,6 @@ namespace Vulbis.World.Achievements
             var verdict = QuestCriterion.Judge(condition.ToString(), facts);
             if (verdict.Broke || !verdict.FullyJudged) return Content.Answer.Unknown;
             return verdict.Met ? Content.Answer.True : Content.Answer.False;
-        }
-
-        private static bool Holds(AchievementLink link, IQuestFacts facts) => link.Kind switch
-        {
-            AchievementLink.Explore => (facts.Count(AchievementCatalogue.ExploreKey, link.Subarea, "") ?? 0) > 0,
-            AchievementLink.Level => facts.Level >= link.LevelNeeded,
-            AchievementLink.JobLevel => (facts.Count(AchievementCatalogue.JobKey, link.LevelNeeded, "") ?? 0) >= link.Jobs,
-            AchievementLink.Craft => (facts.Scalar(AchievementCatalogue.CraftKey) ?? 0) >= link.Count,
-            AchievementLink.Quest => facts.Finished(link.QuestId),
-            AchievementLink.Monster => (facts.Count("EM", link.MonsterId, "") ?? 0) > 0,
-            _ => false,
-        };
-
-        private static Answer StateOf(AchievementLink link, IQuestFacts facts)
-        {
-            long? count = link.Kind switch
-            {
-                AchievementLink.Explore => facts.Count(AchievementCatalogue.ExploreKey, link.Subarea, ""),
-                AchievementLink.JobLevel => facts.Count(AchievementCatalogue.JobKey, link.LevelNeeded, ""),
-                AchievementLink.Craft => facts.Scalar(AchievementCatalogue.CraftKey),
-                AchievementLink.Monster => facts.Count("EM", link.MonsterId, ""),
-                _ => null,
-            };
-
-            if (link.Kind is AchievementLink.Explore or AchievementLink.JobLevel or AchievementLink.Craft
-                or AchievementLink.Monster)
-            {
-                if (!count.HasValue) return Answer.Unknown;
-                long needed = link.Kind switch
-                {
-                    AchievementLink.JobLevel => link.Jobs,
-                    AchievementLink.Craft => link.Count,
-                    _ => 1,
-                };
-                return count.Value >= needed ? Answer.True : Answer.False;
-            }
-
-            return link.Kind switch
-            {
-                AchievementLink.Level => facts.Level >= link.LevelNeeded ? Answer.True : Answer.False,
-                AchievementLink.Quest => facts.Finished(link.QuestId) ? Answer.True : Answer.False,
-                _ => Answer.Unknown,
-            };
         }
 
         // ─── Progress, for the window ─────────────────────────────────────────────
@@ -391,31 +345,14 @@ namespace Vulbis.World.Achievements
             long maximum = 1;
             long current = 0;
 
-            if (objective.Link != null)
+            // A tally with a real threshold is drawn as a bar: "Ez>1,99" is out of 100. A
+            // plain yes-or-no, "Ef>3567,0" or "PL>189", is out of 1.
+            foreach (var term in objective.Terms)
             {
-                switch (objective.Link.Kind)
-                {
-                    case AchievementLink.Craft:
-                        maximum = Math.Max(1, objective.Link.Count);
-                        current = facts.Scalar(AchievementCatalogue.CraftKey) ?? 0;
-                        break;
-                    case AchievementLink.JobLevel:
-                        maximum = Math.Max(1, objective.Link.Jobs);
-                        current = facts.Count(AchievementCatalogue.JobKey, objective.Link.LevelNeeded, "") ?? 0;
-                        break;
-                }
-            }
-            else
-            {
-                // A tally with a real threshold is drawn as a bar: "Ez>1,99" is out of 100. A
-                // plain yes-or-no, "Ef>3567,0" or "PL>189", is out of 1.
-                foreach (var term in objective.Terms)
-                {
-                    if (term.Comparison != '>' || term.Threshold < 1) continue;
-                    maximum = term.Threshold + 1;
-                    current = facts.Count(term.Op, term.Key, term.Flag) ?? 0;
-                    break;
-                }
+                if (term.Comparison != '>' || term.Threshold < 1) continue;
+                maximum = term.Threshold + 1;
+                current = facts.Count(term.Op, term.Key, term.Flag) ?? 0;
+                break;
             }
 
             // Earned is earned: an achievement already obtained shows full, even when the thing

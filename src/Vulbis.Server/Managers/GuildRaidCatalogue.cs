@@ -8,8 +8,8 @@ using Vulbis.Launcher;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// The guild raids as the client's own data defines them (imported/guild_raids_*.json, extracted
-    /// from the client bundles by extract_guild_raids.py): what each raid costs, how long it runs,
+    /// The guild raids as the client's own data defines them (imported/guild_raids.json, extracted
+    /// from the client bundles by tools/importer): what each raid costs, how long it runs,
     /// how many may go, its groups, its goals, the weekly frieze of rewards and the ladder's.
     /// </summary>
     /// <remarks>

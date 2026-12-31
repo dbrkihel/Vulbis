@@ -474,7 +474,7 @@ namespace Vulbis.Server.Managers
 
         /// <summary>
         /// Whether this world can tell the spells that go through a prison's walls: its SpellLevels
-        /// has the client's ignorePrisonGlyph (client 3.8 on, AssetImport/catalogue.py), or a test
+        /// has the client's ignorePrisonGlyph (client 3.8 on, tools/importer), or a test
         /// wrote some. Without it no spell can be told, and the prisons' spell rule is not applied
         /// (FightPrisons.MayCast): the Titan's own machinery, which goes through them, would be stopped.
         /// </summary>

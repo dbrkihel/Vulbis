@@ -11,12 +11,10 @@ namespace Vulbis.Server.Managers
     ///
     /// There are two files and they should not be confused:
     ///
-    ///   cosmetics.json       the CATALOGUE, taken from the client: 2,409 items spread over the 12
-    ///                        types the client marks as category 5 (hats, capes, shields, outfits,
-    ///                        wings, shoulder pads, pets, petsmounts and so on).
-    ///   cosmetic_skins.json  each one's LOOK, which is NOT in the client and was measured by
-    ///                        comparing the look block before and after equipping in the real
-    ///                        captures.
+    ///   cosmetics.json    the CATALOGUE, taken from the client: the items spread over the types the client marks
+    ///                     as category 5 (hats, capes, shields, outfits, wings, shoulder pads, pets, petsmounts...).
+    ///   item_looks.json   each one's LOOK, which no table of the client has: tools/importer/looks.py works it out
+    ///                     from the client's pictures, and content/items/looks.json puts right what it got wrong.
     ///
     /// From the captures it is also known how each kind of garment changes the look, and not all do it
     /// the same:
@@ -122,8 +120,6 @@ namespace Vulbis.Server.Managers
         private static readonly Dictionary<int, int> _slots = new Dictionary<int, int>();
         private static readonly Dictionary<int, Dictionary<int, int>> _slotsByVariant
             = new Dictionary<int, Dictionary<int, int>>();
-        private static readonly List<int> _titles = new List<int>();
-        private static readonly List<int> _ornaments = new List<int>();
         private static readonly Dictionary<int, int> _appearanceBones = new Dictionary<int, int>();
         private static readonly Dictionary<int, string> _appearanceLooks = new();
 
@@ -145,8 +141,8 @@ namespace Vulbis.Server.Managers
         /// from inside Initialize itself. Everyone reading a look at that moment saw the same
         /// wreckage, which is how one racy loader failed tests that had nothing to do with it.
         ///
-        /// Reloading was never the point anyway: cosmetics.json and cosmetic_skins.json are
-        /// measurements that do not change while the server is up, and there was nothing to gain
+        /// Reloading was never the point anyway: cosmetics.json and item_looks.json are
+        /// tables that do not change while the server is up, and there was nothing to gain
         /// from reading them twice.
         /// </remarks>
         public static void Initialize() => Ensure();
@@ -162,7 +158,6 @@ namespace Vulbis.Server.Managers
                     LoadCatalogue();
                     LoadFightAppearances();
                     LoadLooks();
-                    LoadRealLooks();
 
                     int resueltas = 0;
                     foreach (var gid in _catalogue.Keys)
@@ -173,10 +168,8 @@ namespace Vulbis.Server.Managers
                     }
 
                     Console.WriteLine($"[Appearances] {_catalogue.Count} garments in the catalogue, " +
-                                      $"{resueltas} measured ({100 * resueltas / Math.Max(1, _catalogue.Count)}%), " +
+                                      $"{resueltas} with a look ({100 * resueltas / Math.Max(1, _catalogue.Count)}%), " +
                                       $"{_auras.Count} auras.");
-
-                    CheckMeasuredAgainstOffered();
                 }
                 finally
                 {
@@ -184,28 +177,6 @@ namespace Vulbis.Server.Managers
                     // half-built tables; and in a finally so a missing file counts as tried.
                     _loaded = true;
                 }
-            }
-        }
-
-        /// <summary>
-        /// The titles and ornaments the real server accepted have to be among those offered. If
-        /// titles_ornaments.json is ever regenerated and one is lost, this says so instead of leaving a title
-        /// that exists but cannot be put on.
-        /// </summary>
-        private static void CheckMeasuredAgainstOffered()
-        {
-            if (_titles.Count == 0 && _ornaments.Count == 0) return;
-
-            int faltanTítulos = 0, faltanOrnamentos = 0;
-            var ofrecidos = new HashSet<long>(Titles.All);
-            var ofrecidosOrn = new HashSet<long>(Titles.AllOrnaments);
-            foreach (int id in _titles) if (!ofrecidos.Contains(id)) faltanTítulos++;
-            foreach (int id in _ornaments) if (!ofrecidosOrn.Contains(id)) faltanOrnamentos++;
-
-            if (faltanTítulos > 0 || faltanOrnamentos > 0)
-            {
-                Console.WriteLine($"[Appearances][WARNING] {faltanTítulos} titles and {faltanOrnamentos} " +
-                                  $"ornaments measured in the captures are not among the ones offered.");
             }
         }
 
@@ -260,7 +231,12 @@ namespace Vulbis.Server.Managers
 
         private static void LoadLooks()
         {
-            string path = Paths.CosmeticSkinsJson;
+            LoadLooks(Paths.ItemLooksJson);
+            LoadLooks(Paths.WrittenItemLooksJson);
+        }
+
+        private static void LoadLooks(string path)
+        {
             if (!File.Exists(path)) return;
 
             try
@@ -273,8 +249,8 @@ namespace Vulbis.Server.Managers
                 ReadPairs(root, "slots", _slots);
                 ReadLooks(root, "pets", _pets);
                 ReadLooks(root, "mounts", _mounts);
-                ReadIds(root, "titles", _titles);
-                ReadIds(root, "ornaments", _ornaments);
+                // A mimisymbic wears a real petsmount as an appearance one. Their gids never collide.
+                ReadLooks(root, "petsmounts", _mounts);
 
                 if (root.TryGetProperty("variants", out var variants))
                 {
@@ -311,27 +287,6 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        /// <summary>
-        /// A mimisymbic wears a real pet or petsmount as an appearance one, so the real ones' measured
-        /// looks go in the same tables. Their gids never collide with the appearance ones'.
-        /// </summary>
-        private static void LoadRealLooks()
-        {
-            string path = Paths.EquipmentSkinsJson;
-            if (!File.Exists(path)) return;
-
-            try
-            {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                ReadLooks(doc.RootElement, "pets", _pets);
-                ReadLooks(doc.RootElement, "mounts", _mounts);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Appearances] Could not read the real items' look: {ex.Message}");
-            }
-        }
-
         /// <summary>The looks that do not go through skins: pets and mounts.</summary>
         private static void ReadLooks(JsonElement root, string name, Dictionary<int, PieceLook> into)
         {
@@ -357,15 +312,6 @@ namespace Vulbis.Server.Managers
                     Colors = colores,
                     ColorsFromWearer = delPortador,
                 };
-            }
-        }
-
-        private static void ReadIds(JsonElement root, string name, List<int> into)
-        {
-            if (!root.TryGetProperty(name, out var block) || block.ValueKind != JsonValueKind.Array) return;
-            foreach (var v in block.EnumerateArray())
-            {
-                if (v.TryGetInt32(out int id)) into.Add(id);
             }
         }
 

@@ -261,13 +261,10 @@ public sealed class InteractiveTriggersTests
             File.ReadAllText(Paths.ContentFile(InteractiveTriggers.GatesFile)));
         using var elements = JsonDocument.Parse(File.ReadAllText(Paths.Resolve("interactive_elements.json")));
         var routes = new HashSet<(long, int)>();
-        foreach (string file in new[] { Paths.InteractiveTeleportsJson, Paths.WorldGraphTeleportsJson })
-        {
-            using var catalog = JsonDocument.Parse(File.ReadAllText(file));
-            foreach (var route in catalog.RootElement.GetProperty("routes").EnumerateArray())
-                if (route.GetProperty("enabled").GetBoolean())
-                    routes.Add((route.GetProperty("sourceMapId").GetInt64(), route.GetProperty("sourceCellId").GetInt32()));
-        }
+        using var catalog = JsonDocument.Parse(File.ReadAllText(Paths.TeleportsJson));
+        foreach (var route in catalog.RootElement.GetProperty("routes").EnumerateArray())
+            if (route.GetProperty("enabled").GetBoolean())
+                routes.Add((route.GetProperty("sourceMapId").GetInt64(), route.GetProperty("sourceCellId").GetInt32()));
 
         var targets = maps.SelectMany(engine.TargetsOn).Where(t => t.Cells.Length > 0).ToArray();
         Assert.Equal(78, targets.Length);

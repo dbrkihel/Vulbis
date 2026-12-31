@@ -40,7 +40,6 @@ namespace Vulbis.Server.Network
             Float(kfw, 5, house.TaxPercentage);
             kfw.VarIfNotZero(6, house.HoursOnSale);
             Float(kfw, 7, house.TaxModificationPercentage);
-            kfw.VarIfNotZero(8, house.Unknown8);
             if (house.ItemTypes.Count > 0) kfw.Packed(9, Longs(house.ItemTypes));
             if (house.Lots.Count > 0) kfw.Packed(10, Longs(house.Lots));
             return kfw;

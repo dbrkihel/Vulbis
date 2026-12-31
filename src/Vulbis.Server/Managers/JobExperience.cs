@@ -70,7 +70,7 @@ namespace Vulbis.Server.Managers
 
         /// <summary>
         /// The craft XP ratio of every item type that has one, from the client's ItemTypeData
-        /// (imported/item_types_3.6.10.11.json, written by AssetImport/catalogue.py): potions and bread 5,
+        /// (imported/item_types.json, written by tools/importer): potions and bread 5,
         /// oils 2, keys 60, trophies 300... A type the data does not list, or lists with -1, has none.
         /// </summary>
         private static readonly Lazy<IReadOnlyDictionary<int, int>> TypeCraftXpRatios = new(ReadTypeRatios);

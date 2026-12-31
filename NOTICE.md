@@ -1,5 +1,8 @@
 # Notice
 
+The code of Vulbis is under the [GPL-3.0](LICENSE). Its name, logo, icons and banners are not: see
+[`brand/LICENSE.md`](brand/LICENSE.md).
+
 Vulbis builds on the work below. Each notice must stay with every copy of the code it covers.
 
 ## JondoEmu

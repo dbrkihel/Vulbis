@@ -19,7 +19,7 @@ namespace Vulbis.Server.Managers
     /// <remarks>
     /// The subareas' names are in world.db (SubAreaTemplates, then Translations); the areas' are
     /// not -- only their nameId, in the client's AreasDataRoot, which is what
-    /// imported/areas_3.6.10.10.json keeps, because dofus3_data/ does not ship.
+    /// imported/areas.json keeps.
     /// </remarks>
     public static class MapSearch
     {
@@ -129,7 +129,7 @@ namespace Vulbis.Server.Managers
             var names = new Dictionary<int, string>();
             try
             {
-                string path = Paths.Resolve("areas_3.6.10.10.json");
+                string path = Paths.Resolve("areas.json");
                 if (!File.Exists(path)) return names;
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 foreach (var area in doc.RootElement.GetProperty("areas").EnumerateObject())

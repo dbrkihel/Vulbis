@@ -50,7 +50,7 @@ internal sealed class TemporisHost : IAsyncDisposable
         string database = Path.Combine(root, Paths.DatabaseFolder, "world.db");
         string catalogue = Path.Combine(root, "catalogue.json");
         foreach (string path in new[] { root, Path.Combine(root, Paths.DatabaseFolder), database,
-            Path.Combine(root, ".vulbis-root"), catalogue, Path.Combine(root, Paths.DataFolder, "quests_3.6.10.10.json"),
+            Path.Combine(root, ".vulbis-root"), catalogue, Path.Combine(root, Paths.DataFolder, "quests.json"),
             Path.Combine(root, "content", "quests", "objectives.json") })
         {
             if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)

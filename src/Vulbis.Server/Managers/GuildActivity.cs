@@ -13,7 +13,7 @@ namespace Vulbis.Server.Managers
     /// gathered this week, and each member's tokens ("gremichas") of the week.
     /// </summary>
     /// <remarks>
-    /// THE TIERS are the client's (imported/guild_missions_*.json, extract_guild_missions.py): five, each
+    /// THE TIERS are the client's (imported/guild_missions.json, tools/importer): five, each
     /// with four milestones of activity points and the guild experience each milestone gives.
     ///
     /// THE RULES are the DofusPourLesNoobs guilds guide's, and the captures agree where they reach:

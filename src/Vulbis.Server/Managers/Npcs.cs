@@ -213,50 +213,18 @@ namespace Vulbis.Server.Managers
 
         private static void Read(SqliteConnection connection)
         {
-            using var spawns = connection.CreateCommand();
-            spawns.CommandText =
-                "SELECT MapId, NpcId, CellId, Orientation, Look, BoneId FROM NpcSpawns ORDER BY MapId, Id;";
-            using (var reader = spawns.ExecuteReader())
+            // The stalls first: nobody else is put on their map unless content/ says so.
+            foreach (var stall in Stalls.All)
             {
-                while (reader.Read())
+                if (!_byMap.TryGetValue(Stalls.MapId, out var here)) _byMap[Stalls.MapId] = here = new List<Spawn>();
+                here.Add(new Spawn
                 {
-                    // The sellers another has absorbed are not placed on the map: their catalogue already
-                    // is in the one kept, and leaving them there would be the same shop window twice
-                    // on two adjacent cells.
-                    if (Vendors.IsAbsorbed(reader.GetInt32(1)) || NpcShops.IsSentAway(reader.GetInt32(1))) continue;
-
-                    long mapId = reader.GetInt64(0);
-                    if (!_byMap.TryGetValue(mapId, out var here))
-                    {
-                        here = new List<Spawn>();
-                        _byMap[mapId] = here;
-                    }
-
-                    // Where Vulbis puts it rules over what the table says.
-                    //
-                    // NpcSpawns's placement was generated for 52 sellers in
-                    // contiguous blocks of five per family, and when they were merged by category 29
-                    // stopped being seeded without recalculating anything: of each block the first remained and
-                    // four gaps in a row behind it. The good cells are in
-                    // imported/vendedores_vulbis.json, which is versioned.
-                    int npcId = reader.GetInt32(1);
-                    var sitio = Vendors.PlacementOf(npcId);
-
-                    var spawn = new Spawn
-                    {
-                        MapId = mapId,
-                        NpcId = npcId,
-                        Cell = sitio?.Cell ?? reader.GetInt32(2),
-                        Orientation = sitio?.Orientation ?? reader.GetInt32(3),
-                        ContextualId = ActorIds.NpcDelMapa(here.Count),
-                        RawLook = reader.IsDBNull(4) ? "" : reader.GetString(4),
-                        BoneId = reader.IsDBNull(5) ? 0 : reader.GetInt32(5),
-                    };
-
-                    // The row's Look rules, and if it comes empty the template's is used.
-                    ReadLook(spawn.RawLook, spawn);
-                    here.Add(spawn);
-                }
+                    MapId = Stalls.MapId,
+                    NpcId = stall.NpcId,
+                    Cell = stall.Cell,
+                    Orientation = stall.Orientation,
+                    ContextualId = ActorIds.NpcDelMapa(here.Count),
+                });
             }
 
             // Only the templates that are needed: there are 6,468 in the base and a few are used here.
@@ -309,35 +277,11 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>
-        /// Seeds the NPCs that Ankama places around the world, through the content layers.
+        /// Puts everybody in the world where <see cref="Vulbis.World.Content.NpcSpawnContent"/> says.
         /// </summary>
         /// <remarks>
-        /// The world's NPCs, with the cell and the orientation they had on Ankama's server.
-        ///
-        /// They are not placed by eye. Each time the player entered a map, the real server
-        /// declared in the jss the NPCs there were; sweeping the 305 captures gives 422 on 202
-        /// maps, of 327 distinct templates, and this is that sweep as is.
-        ///
-        /// The look does not come in the file because it comes from the template —all 327 have a Look— and
-        /// the dialogue does not either: 246 of the 327 bring one written in NpcTemplates and the NPC
-        /// handler already knows how to read it. The other 81 stay silent.
-        ///
-        /// It is NOT checked that the cell is walkable, and on purpose: an NPC can be standing
-        /// on a cell the player does not step on, and in fact only 151 of the 422 are. What
-        /// rules is the capture.
-        ///
-        /// If a map already had NPCs seeded from NpcSpawns —the Amakna zaap one, with our
-        /// sellers— it is left as it is and nothing is added to it. In the captures that map does not have
-        /// a single NPC, so today nothing is overwritten, but the rule holds for the day it does.
-        ///
-        /// This used to read imported/npcs_reales.json straight off the disk. It now goes through
-        /// NpcSpawnContent, which merges that file — the measured layer, 422 placements read off
-        /// the captures — with content/npcs/spawns.json, the authored one. Same placements, plus
-        /// whatever a person has decided on top, and every row remembers which of the two it came
-        /// from.
-        ///
-        /// Nothing else changes: the map is still seeded before the templates are loaded, so each
-        /// spawn inherits its look further down.
+        /// It runs before the templates are read, so that each gets its look. A map with stalls takes only whom
+        /// content/ puts there.
         ///
         /// One content tree serves every client version, so a row may name an NPC or a map this
         /// world does not have (the Source NPCs of a newer client, on a base without them). Such a
@@ -347,30 +291,22 @@ namespace Vulbis.Server.Managers
         private static void SembrarLosDelMundo(SqliteConnection connection)
         {
             var spawns = Vulbis.World.Content.NpcSpawnContent.Load(
-                Paths.WorldNpcsJson,
+                Paths.NpcSpawnsJson,
                 Paths.ContentFile(Vulbis.World.Content.NpcSpawnContent.AuthoredFile),
-                Console.WriteLine,
-                Paths.WorldNpcsDerivedJson,
-                Paths.ContentFile(Vulbis.World.Content.NpcSpawnContent.OfficialFile));
+                Console.WriteLine);
 
             if (spawns.Count == 0)
             {
-                Console.WriteLine("[NPCs] No world placements at all: neither the measured file " +
-                                  "nor the authored one had any.");
+                Console.WriteLine("[NPCs] Nobody is placed in the world.");
                 return;
             }
 
-            // Maps that already carry NPCs of ours are left alone by the measured placements. Today
-            // that is only the Amakna zaap map, with the vendors; the captures put no NPC there, so
-            // nothing is overwritten, but the rule holds for the day one is. An authored placement
-            // still goes in beside the vendors: «Proteger y servir» has its thief Bella Kah on that
-            // very map, [-1,0].
             var nuestros = new HashSet<long>(_byMap.Keys);
             var templates = IdsIn(connection, "SELECT Id FROM NpcTemplates;");
             var maps = IdsIn(connection, "SELECT MapId FROM MapPositions;");
             var absent = new List<string>();
 
-            int puestos = 0, saltados = 0, absorbidos = 0;
+            int puestos = 0, saltados = 0;
             try
             {
                 foreach (var (_, row) in spawns.Rows)
@@ -392,16 +328,6 @@ namespace Vulbis.Server.Managers
                         absent.Add($"{entrada.NpcId}@{mapId}");
                         continue;
                     }
-
-                    // An absorbed seller is not seeded HERE either, not only in NpcSpawns.
-                    //
-                    // The seller maps of Ankama's tournament server are in the
-                    // captures -that is where the catalogue came from- so the 29 absorbed ones came back
-                    // in through this door. And with an empty shop, because their catalogue went to
-                    // the one that absorbed them: on opening them the server says «has a shop
-                    // action but sells nothing» and the player gets nothing.
-                    if (Vendors.IsAbsorbed(quien)) { absorbidos++; continue; }
-                    if (NpcShops.IsSentAway(quien)) continue;
 
                     if (!_byMap.TryGetValue(mapId, out var aqui))
                     {
@@ -425,10 +351,10 @@ namespace Vulbis.Server.Managers
 
                 Count += puestos;
                 var censo = spawns.Census();
-                Console.WriteLine($"[NPCs] {puestos} from the world, where Ankama had them" +
+                Console.WriteLine($"[NPCs] {puestos} in the world" +
                                   (saltados > 0 ? $", {saltados} on a map of ours" : "") +
-                                  (absorbidos > 0 ? $", {absorbidos} absorbed by another vendor" : "") + ".");
-                Console.WriteLine($"[Content] npc spawns: {censo[Vulbis.World.Content.ContentLayer.Measured]} measured, " +
+                                  ".");
+                Console.WriteLine($"[Content] npc spawns: {censo[Vulbis.World.Content.ContentLayer.Base]} from the client's quests, " +
                                   $"{censo[Vulbis.World.Content.ContentLayer.Authored]} authored, " +
                                   $"{spawns.ErasedCount} erased by hand.");
                 if (absent.Count > 0)

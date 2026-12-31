@@ -9,7 +9,7 @@ namespace Vulbis.Server
     /// <summary>
     /// Character experience table: how much accumulated experience is needed to reach each level.
     /// It comes from the client bundles
-    /// (data_assets_characterxpmappingsdataroot.asset.bundle) through extract_character_xp.py.
+    /// (data_assets_characterxpmappingsdataroot.asset.bundle) through tools/importer.
     ///
     /// The first values line up with what was already hardcoded in the kri -- level 2 = 110 and
     /// level 3 = 650 -- and with the official end-of-fight capture, which for a level 3 character
@@ -86,7 +86,7 @@ namespace Vulbis.Server
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[ExperienceTable] WARNING: {path} not found. " +
-                                  "Experience cannot be computed; run extract_character_xp.py.");
+                                  "Experience cannot be computed; run tools/importer.");
                 return;
             }
 

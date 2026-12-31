@@ -8,7 +8,7 @@ using Vulbis.Launcher;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// What the client's own data says about alliances (imported/alliances_*.json, extract_alliances.py):
+    /// What the client's own data says about alliances (imported/alliances.json, tools/importer):
     /// the four ranks an alliance is born with, the eighteen rights, and the tax collectors' names.
     /// </summary>
     /// <remarks>

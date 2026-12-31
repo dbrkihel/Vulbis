@@ -80,8 +80,7 @@ namespace Vulbis.Server.Managers
 
                 Console.WriteLine($"[Achievements] {book.Count:N0} achievements, {book.ObjectiveCount:N0} objectives, " +
                                   $"{book.RewardCount:N0} rewards, {book.FromQuestsCount:N0} " +
-                                  $"earned by finishing quests, {book.LinkedCount} server objectives " +
-                                  "tied to areas, levels and jobs.");
+                                  $"earned by finishing quests.");
             }
         }
 

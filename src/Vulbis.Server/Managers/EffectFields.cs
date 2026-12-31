@@ -1,8 +1,7 @@
 using Vulbis.Launcher;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
@@ -29,15 +28,29 @@ namespace Vulbis.Server.Managers
     ///   ERROR [Hyperlink] Error while trying to convert an hyperlink of type spellNoLvl,
     ///   parameters , and text .
     ///
-    /// The table learnt from the capture (item_effect_fields.json: 121 effects of the captured inventory, plus
-    /// 197, the mutation's «f6 { f2: monster, f3: grade }» of the orbalantir's iua, and 148, the follower's,
-    /// whose first number says what follows) always rules when it has an entry. For the rest it is decided with the Effects table itself, and the rule was checked against the
-    /// 670 effects of the captured inventory.
+    /// Almost all of them follow from the Effects table (<see cref="Shape"/>). The ones that do not are
+    /// <see cref="_fields"/>, and there it rules.
     /// </summary>
     public static class EffectFields
     {
-        /// <summary>Which field each effect uses, learnt from the capture. It rules over the rule.</summary>
-        private static readonly Dictionary<int, int> _fields = new Dictionary<int, int>();
+        /// <summary>The effects whose field the Effects table does not tell. It rules over the rule.</summary>
+        private static readonly Dictionary<int, int> _fields = new(
+            new (int Field, int[] Effects)[]
+            {
+                // A label by itself: «Linked to the character», «Linked to the account».
+                (NoValue, [981, 982]),
+                // «Maged by #4», «Crafted by #4»: a name.
+                (AsString, [985, 988, 3809]),
+                // «Received on #1», «Exchangeable: #1».
+                (AsDate, [805, 983]),
+                // A loose number even when it is zero, or when its row has more than one.
+                (AsNumber, [101, 221, 222, 237, 350, 795, 851, 949, 1177, 1178, 2818, 2825, 3008, 3829, 3831, 3833, 3834, 3835, 3836, 4054]),
+                // A weapon's damage is a range even when both ends are the same.
+                (AsRange, [91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 1110, 2822]),
+                // What names something by up to three numbers: a follower, a mutation, an item and how many, a job,
+                // a soul and its grade, a spell, a pet's level and experience.
+                (AsDice, [148, 193, 197, 209, 614, 621, 623, 705, 812, 1175, 2819, 2821]),
+            }.SelectMany(group => group.Effects, (group, effect) => KeyValuePair.Create(effect, group.Field)));
 
         /// <summary>Category and UseDice of each effect, which is what the rest is decided with.</summary>
         private static readonly Dictionary<int, (int Category, bool UseDice)> _kind =
@@ -65,34 +78,8 @@ namespace Vulbis.Server.Managers
 
         public static void Initialize()
         {
-            _fields.Clear();
             _kind.Clear();
             _weaponCriticalBonuses.Clear();
-
-            string path = Paths.EffectFieldsJson;
-            if (!File.Exists(path))
-            {
-                Console.WriteLine($"[EffectFields] {Path.GetFileName(path)} is not there; it will be decided " +
-                                  "with the Effects table alone, which is right but not in every case.");
-            }
-            else
-            {
-                try
-                {
-                    using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                    foreach (var entry in doc.RootElement.EnumerateObject())
-                    {
-                        if (int.TryParse(entry.Name, out int effect) && entry.Value.TryGetInt32(out int field))
-                        {
-                            _fields[effect] = field;
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[EffectFields] Could not read {Path.GetFileName(path)}: {ex.Message}");
-                }
-            }
 
             try
             {
@@ -121,8 +108,7 @@ namespace Vulbis.Server.Managers
                 Console.WriteLine($"[EffectFields] Could not read the Effects table: {ex.Message}");
             }
 
-            Console.WriteLine($"[EffectFields] {_fields.Count} effects with their shape learnt from the " +
-                              $"capture, {_kind.Count} classified by the Effects table.");
+            Console.WriteLine($"[EffectFields] {_kind.Count} effects.");
         }
 
         /// <summary>

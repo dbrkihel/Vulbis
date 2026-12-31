@@ -189,7 +189,7 @@ namespace Vulbis.Server.Handlers
                 // six anomaly costs are identical to those of the normal zaap to that same map. One
                 // ends up at the entry of the place the anomaly opens on (AnomalyHandler).
                 (target, anomalyArrival) = AnomalyHandler.Arrival(anomaly.SubAreaId);
-                what = $"anomaly «{anomaly.Name}» (subarea {anomaly.SubAreaId})";
+                what = $"anomaly «subarea {anomaly.SubAreaId}» (subarea {anomaly.SubAreaId})";
             }
             else if (kind == PrismProtocol.DestinationKind)
             {

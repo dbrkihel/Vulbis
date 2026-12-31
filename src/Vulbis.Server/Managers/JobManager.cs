@@ -1,8 +1,5 @@
-using Vulbis.Launcher;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
@@ -15,7 +12,7 @@ namespace Vulbis.Server.Managers
         public bool HasLegendaryCraft { get; init; }
     }
 
-    /// <summary>Imports and indexes the 3.6.10.10 profession catalogue.</summary>
+    /// <summary>Indexes the client's professions.</summary>
     public static class JobManager
     {
         private static IReadOnlyDictionary<int, JobDefinition> _byId =
@@ -27,65 +24,8 @@ namespace Vulbis.Server.Managers
 
         public static void Initialize()
         {
-            ImportIfAvailable();
             LoadFromDatabase();
             Console.WriteLine($"[Jobs] {_byId.Count} jobs loaded.");
-        }
-
-        private static void ImportIfAvailable()
-        {
-            string path = Paths.JobsJson;
-            if (!File.Exists(path))
-            {
-                Console.WriteLine($"[Jobs] {path} is missing; the catalogue already in the database is used.");
-                return;
-            }
-
-            try
-            {
-                using var document = JsonDocument.Parse(File.ReadAllText(path));
-                var rows = new List<JobDefinition>();
-                foreach (var data in DofusDudeCatalog.Rows(document))
-                {
-                    rows.Add(new JobDefinition
-                    {
-                        Id = DofusDudeCatalog.Int32(data, "id"),
-                        NameId = DofusDudeCatalog.Int64(data, "nameId"),
-                        IconId = DofusDudeCatalog.Int32(data, "iconId", -1),
-                        HasLegendaryCraft = DofusDudeCatalog.Boolean(data, "hasLegendaryCraft"),
-                    });
-                }
-                if (rows.Count == 0) throw new InvalidOperationException("The jobs catalogue is empty.");
-
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-                using var transaction = connection.BeginTransaction();
-                using var insert = connection.CreateCommand();
-                insert.Transaction = transaction;
-                insert.CommandText = @"INSERT INTO Jobs(Id, NameId, IconId, HasLegendaryCraft)
-                    VALUES($id, $name, $icon, $legendary)
-                    ON CONFLICT(Id) DO UPDATE SET
-                        NameId=excluded.NameId,
-                        IconId=excluded.IconId,
-                        HasLegendaryCraft=excluded.HasLegendaryCraft;";
-                insert.Parameters.Add("$id", SqliteType.Integer);
-                insert.Parameters.Add("$name", SqliteType.Integer);
-                insert.Parameters.Add("$icon", SqliteType.Integer);
-                insert.Parameters.Add("$legendary", SqliteType.Integer);
-                foreach (var row in rows)
-                {
-                    insert.Parameters["$id"].Value = row.Id;
-                    insert.Parameters["$name"].Value = row.NameId;
-                    insert.Parameters["$icon"].Value = row.IconId;
-                    insert.Parameters["$legendary"].Value = row.HasLegendaryCraft ? 1 : 0;
-                    insert.ExecuteNonQuery();
-                }
-                transaction.Commit();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Jobs] Import cancelled, the database's catalogue is kept: {ex.Message}");
-            }
         }
 
         private static void LoadFromDatabase()

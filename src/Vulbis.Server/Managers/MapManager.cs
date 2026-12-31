@@ -600,7 +600,7 @@ namespace Vulbis.Server
 
         /// <summary>
         /// The arenas a subarea with none of its own fights on: the family of arenas drawn most like
-        /// its maps, out of the client's map bundles (tools/extract_open_world_arenas.py). Empty
+        /// its maps, out of the client's map bundles (tools/importer). Empty
         /// when the subarea is not in the file.
         /// </summary>
         public static IReadOnlyList<long> OpenWorldArenasOf(int subAreaId)

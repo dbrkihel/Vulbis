@@ -61,18 +61,10 @@ namespace Vulbis.Server.Managers
     }
 
     /// <summary>
-    /// Imports, validates and indexes the passages taken from Giny 2.68.
+    /// The passages between maps: the client's own (imported/teleports.json, from its world graph), with ours laid on
+    /// top (content/interactives/teleports.json) and the cells of the floor that move whoever stops on them.
     ///
-    /// The normalised json is the source that is versioned; SQLite is the working copy the
-    /// server queries. It is reimported on EVERY start, so touching the table by hand is of no
-    /// use: what rules is the json.
-    ///
-    /// Houses are rejected here on purpose: their jqw protocol and their return state belong to
-    /// <see cref="Houses"/> and HouseHandler, and putting them through here would break them.
-    ///
-    /// Of 1,678 candidates 1,586 remain active. The ones that drop do so for what
-    /// Validate says: 55 are ambiguous —two destinations for the same element— and 37 point to a map
-    /// that does not exist in 3.6.10.10. That filter is what makes a Dofus 2 dump usable.
+    /// Houses are left out on purpose: their protocol and their way back belong to <see cref="Houses"/> and HouseHandler.
     /// </summary>
     public static class TeleportManager
     {
@@ -94,12 +86,7 @@ namespace Vulbis.Server.Managers
 
         public static void Initialize()
         {
-            // The catalogue's criteria have a column of their own; a base without it -- one fresh out
-            // of imported/world.zip, or a test's that never went through DatabaseManager.Initialize --
-            // gains it before anything is written or read.
-            DatabaseManager.EnsureInteractiveTeleportSchema();
-            ImportIfAvailable();
-            LoadFromDatabase();
+            Load();
             // The per-cell index detects duplicates and also serves the floor passages. Those
             // are triggered after the last jrw is confirmed, while still answering the
             // jqi: normal exits through the edge thus keep their jsq/jqk exchange.
@@ -180,6 +167,22 @@ namespace Vulbis.Server.Managers
                 Console.WriteLine($"[Teleport] {taken.Count} route(s) of the dimensions' portals back and Gargandias's temple left to their own ways.");
         }
 
+        /// <summary>
+        /// An element that a system of the server has declared -- a paddock's gate, the Travelers' Tower, a
+        /// workshop -- is that system's: the plain passage the client's graph gives it goes. One written by
+        /// hand in teleports.json stays, beside what the system offers.
+        /// </summary>
+        internal static void LeaveToTheirSystems(Func<InteractiveTeleport, bool> declared)
+        {
+            var taken = _byElement.Values.Where(r => r.NpcId == 0 && r.Confidence != "authored" && declared(r)).ToList();
+            if (taken.Count == 0) return;
+            var gone = taken.ToHashSet();
+            _byElement = _byElement.Where(x => !gone.Contains(x.Value)).ToDictionary(x => x.Key, x => x.Value);
+            _byCell = _byCell.Where(x => !gone.Contains(x.Value)).ToDictionary(x => x.Key, x => x.Value);
+            _byMap = _byMap.ToDictionary(x => x.Key, x => (IReadOnlyList<InteractiveTeleport>)x.Value.Where(r => !gone.Contains(r)).ToList());
+            Console.WriteLine($"[Teleport] {taken.Count} route(s) of the client left to the system that declares their element.");
+        }
+
         public static bool TryGet(long mapId, int elementId, out InteractiveTeleport route)
             => _byElement.TryGetValue((mapId, elementId), out route!);
 
@@ -215,152 +218,48 @@ namespace Vulbis.Server.Managers
             return asked;
         }
 
-        internal sealed class ImportRow
-        {
-            public required InteractiveTeleport Route { get; init; }
-            public bool RequestedEnabled { get; init; }
-
-            /// <summary>A graph route for an element Giny sends somewhere else: it goes first, so it wins.</summary>
-            public bool OverridesGiny { get; init; }
-
-            public bool Enabled { get; set; }
-            public string ValidationStatus { get; set; } = "pending";
-        }
-
         /// <summary>
-        /// Merges the catalogues and leaves them in the base.
-        ///
-        /// They are up to THREE and the order matters: first Giny's, which brings the measured arrival
-        /// cell; then the running client's own world graph, when its data root ships one (3.8.2.5
-        /// does, for its whole world, La Source's maps included, which the older ones never had); and
-        /// last the 2.73 graph's.
-        /// The two graphs can only approximate the arrival cell, and the client's own graph is
-        /// newer than the 2.73 dump, so it goes before it. When two speak of the same element the
-        /// first wins, and the later one is left switched off with the reason written.
-        ///
-        /// Each route keeps the criterion its catalogue writes (the graph's transitions carry one:
-        /// «(Qa=1938|Qf=1938)», «PO&lt;17277,1»), and TeleportHandler and the floor trigger refuse
-        /// whoever does not meet it, as they do for an authored passage's.
-        ///
-        /// Except where they disagree on the map: the graph is the client's own data, of a later
-        /// version, and Giny's map ids have moved under it -- the Hakam tree's lianas went to Amakna.
-        /// Those graph routes carry «overridesGiny» and are taken before Giny's.
-        ///
-        /// Everything discarded is stored all the same, with its ValidationStatus, so that a route that
-        /// disappears can be looked at instead of guessing why it is not there.
+        /// The passages of the client's world graph that can be taken in this world. The graph gives no arrival cell:
+        /// the importer works out a likely one. Each keeps the criterion the client writes («(Qa=1938|Qf=1938)»),
+        /// which TeleportHandler and the floor trigger judge, as they do an authored passage's.
         /// </summary>
-        private static void ImportIfAvailable()
+        private static List<InteractiveTeleport> OfTheClient()
         {
-            var catalogos = new (string Ruta, string Nombre)[]
+            var taken = new List<InteractiveTeleport>();
+            string path = Paths.TeleportsJson;
+            if (!File.Exists(path))
             {
-                (Paths.InteractiveTeleportsJson, "Giny 2.68"),
-                // Absent on 3.6.10.10, whose data root has no such file: no routes from it.
-                (Paths.ClientWorldGraphTeleportsJson, "client graph"),
-                (Paths.WorldGraphTeleportsJson, "graph 2.73"),
-            };
-
-            var rows = new List<ImportRow>();
-            int housesSkipped = 0;
-
-            try
-            {
-                foreach (var (ruta, nombre) in catalogos)
-                {
-                    if (!File.Exists(ruta))
-                    {
-                        Console.WriteLine($"[Teleport] The {nombre} catalogue is missing ({ruta}).");
-                        continue;
-                    }
-
-                    using var document = JsonDocument.Parse(File.ReadAllText(ruta));
-                    JsonElement root = document.RootElement;
-                    if (!root.TryGetProperty("schemaVersion", out var schema) || schema.GetInt32() != 1)
-                        throw new InvalidOperationException($"{nombre}: schemaVersion other than 1.");
-                    if (!root.TryGetProperty("routes", out var routes) || routes.ValueKind != JsonValueKind.Array)
-                        throw new InvalidOperationException($"{nombre}: the routes property is not a list.");
-
-                    int leidas = 0;
-                    foreach (var entry in routes.EnumerateArray())
-                    {
-                        var route = Read(entry);
-                        if (IsHouse(route.SourceMapId, route.ElementId))
-                        {
-                            housesSkipped++;
-                            continue;
-                        }
-                        rows.Add(new ImportRow
-                        {
-                            Route = route,
-                            RequestedEnabled = entry.TryGetProperty("enabled", out var enabled) && enabled.GetBoolean(),
-                            OverridesGiny = entry.TryGetProperty("overridesGiny", out var overrides)
-                                            && overrides.ValueKind == JsonValueKind.True,
-                        });
-                        leidas++;
-                    }
-                    Console.WriteLine($"[Teleport] {nombre} catalogue: {leidas} routes read.");
-                }
-
-                if (rows.Count == 0)
-                {
-                    Console.WriteLine("[Teleport] No catalogue; the one in SQLite is kept.");
-                    return;
-                }
-
-                // The graph's routes against Giny first, the rest in their catalogues' order.
-                rows = rows.OrderBy(r => r.OverridesGiny ? 0 : 1).ToList();
-
-                // Two destinations for the same element within the SAME catalogue: it cannot be chosen
-                // for us, so none is activated.
-                var ambiguous = rows
-                    .Where(x => x.RequestedEnabled)
-                    .GroupBy(x => (x.Route.SourceMapId, x.Route.ElementId, x.Route.SourceVersion))
-                    .Where(x => x.Count() > 1)
-                    .Select(x => (x.Key.SourceMapId, x.Key.ElementId))
-                    .ToHashSet();
-
-                // What has already been activated, so that the second catalogue does not overwrite the first. Both
-                // keys are watched: the element, and the cell —two passages on the same cell
-                // would leave the per-cell index not knowing which to go to—.
-                var elementoTomado = new HashSet<(long, int)>();
-                var celdaTomada = new HashSet<(long, int)>();
-
-                int enabledCount = 0;
-                foreach (var row in rows)
-                {
-                    var errors = Validate(row.Route);
-
-                    if (!row.RequestedEnabled &&
-                        string.Equals(row.Route.Confidence, "ambiguous", StringComparison.OrdinalIgnoreCase))
-                        errors.Add("ambiguous-source");
-                    if (ambiguous.Contains((row.Route.SourceMapId, row.Route.ElementId)))
-                        errors.Add("ambiguous-source");
-
-                    var porElemento = (row.Route.SourceMapId, row.Route.ElementId);
-                    var porCelda = (row.Route.SourceMapId, row.Route.SourceCellId);
-                    if (row.RequestedEnabled && errors.Count == 0)
-                    {
-                        if (elementoTomado.Contains(porElemento)) errors.Add("already-covered");
-                        else if (celdaTomada.Contains(porCelda)) errors.Add("duplicate-source-cell");
-                    }
-
-                    row.Enabled = row.RequestedEnabled && errors.Count == 0;
-                    row.ValidationStatus = errors.Count == 0 ? "ok" : string.Join(",", errors);
-                    if (row.Enabled)
-                    {
-                        elementoTomado.Add(porElemento);
-                        celdaTomada.Add(porCelda);
-                        enabledCount++;
-                    }
-                }
-
-                ReplaceDatabase(rows);
-                Console.WriteLine($"[Teleport] Imported {rows.Count} routes, {enabledCount} active, " +
-                                  $"{housesSkipped} houses ignored.");
+                Console.WriteLine($"[Teleport] {Path.GetFileName(path)} is missing: only the passages written by hand lead anywhere.");
+                return taken;
             }
-            catch (Exception ex)
+            var elements = new Dictionary<(long, int), InteractiveTeleport>();
+            var cells = new HashSet<(long, int)>();
+            var refused = new SortedDictionary<string, int>();
+            using var document = JsonDocument.Parse(File.ReadAllText(path));
+            foreach (var entry in document.RootElement.GetProperty("routes").EnumerateArray())
             {
-                Console.WriteLine($"[Teleport] Import cancelled; SQLite is kept: {ex.Message}");
+                if (!entry.GetProperty("enabled").GetBoolean()) continue;
+                var route = Read(entry);
+                if (IsHouse(route.SourceMapId, route.ElementId)) continue;
+                var errors = Validate(route);
+                // An element's further rows, each with its criterion: the first that holds leads.
+                if (errors.Count == 0 && elements.TryGetValue((route.SourceMapId, route.ElementId), out var last))
+                {
+                    last.Otherwise = route;
+                    elements[(route.SourceMapId, route.ElementId)] = route;
+                    continue;
+                }
+                if (errors.Count == 0 && !cells.Add((route.SourceMapId, route.SourceCellId))) errors.Add("the cell has a passage already");
+                if (errors.Count == 0)
+                {
+                    taken.Add(route);
+                    elements[(route.SourceMapId, route.ElementId)] = route;
+                }
+                else refused[errors[0]] = refused.GetValueOrDefault(errors[0]) + 1;
             }
+            Console.WriteLine($"[Teleport] {taken.Count} passages of the client's world graph" +
+                              (refused.Count == 0 ? "." : $"; left out: {string.Join(", ", refused.Select(r => $"{r.Value} {r.Key}"))}."));
+            return taken;
         }
 
         private static InteractiveTeleport Read(JsonElement entry)
@@ -373,10 +272,7 @@ namespace Vulbis.Server.Managers
                 ElementId = entry.GetProperty("elementId").GetInt32(),
                 SourceCellId = entry.GetProperty("sourceCellId").GetInt32(),
                 GfxId = entry.GetProperty("gfxId").GetInt32(),
-                // The type is part of the element's identity on the client side. 538 Giny routes
-                // carry a direct Dofus 3.6 measurement, notably gfx 3507 with type -1.
-                // Overwriting it with zero does leave f11/f15 on the wire, but the client no longer
-                // attaches the declaration to the exit drawing.
+                // Part of the element's identity for the client: with another, it does not attach the way out to its drawing.
                 InteractiveType = ReadInteractiveType(entry),
                 SkillId = entry.GetProperty("skillId").GetInt32(),
                 DestinationMapId = destinationMapId,
@@ -414,8 +310,7 @@ namespace Vulbis.Server.Managers
             if (route.SourceMapId <= 0 || route.DestinationMapId <= 0) errors.Add("invalid-map");
             if (route.ElementId <= 0) errors.Add("invalid-element");
             if (route.DestinationCellId < 0 || route.DestinationCellId > 559) errors.Add("invalid-cell");
-            // -1 is a valid, measured proto type: on the wire it becomes ulong.MaxValue.
-            // The positive values also come from the captures (doors, transports, etc.).
+            // -1 is a type too: on the wire it becomes ulong.MaxValue.
             if (route.InteractiveType < -1) errors.Add("invalid-type");
             if (route.SkillId != UseSkill && route.SkillId != ExitSkill) errors.Add("unexpected-skill");
             if (IsReservedInteractive(route.SourceMapId, route.ElementId))
@@ -439,7 +334,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>
-        /// One of Giny's old «Teleport» entries may really be a zaap, a zaapi or some
+        /// An entry of the graph may really be a zaap, a zaapi or some
         /// other element whose real protocol we already know. Those stay in their manager, which
         /// knows how to do it right; only the generic passages come in here.
         /// </summary>
@@ -455,140 +350,39 @@ namespace Vulbis.Server.Managers
             foreach (var element in Bins.On(mapId))
                 if (element.Id == elementId) return true;
             // The Temple of Alliances' door: 3.6 offers it with skill 184 and only to whoever carries
-            // the gem, where the 2.68 route has it as a plain passage (114). Left active, its cell
+            // the gem. As a plain passage, its cell
             // would also let anybody walk in without the gem.
             if (mapId == Handlers.AllianceHandler.TempleMap && elementId == Handlers.AllianceHandler.TempleDoor)
                 return true;
             // The localization room's models: 3.6 launches a legendary hunt with them («Localizar
-            // una fisura»), where the 2.68 routes took straight into the dimension.
+            // una fisura»): they are no plain passage.
             if (mapId == TravelersTower.FissureRoom && TravelersTower.ModelOf(elementId) != null)
                 return true;
             return false;
         }
 
-        private static void ReplaceDatabase(IReadOnlyList<ImportRow> rows)
-        {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-            connection.Open();
-            using var transaction = connection.BeginTransaction();
-            using (var clear = connection.CreateCommand())
-            {
-                clear.Transaction = transaction;
-                clear.CommandText = "DELETE FROM InteractiveTeleports;";
-                clear.ExecuteNonQuery();
-            }
-
-            using var insert = connection.CreateCommand();
-            insert.Transaction = transaction;
-            insert.CommandText = @"
-                INSERT INTO InteractiveTeleports
-                    (SourceMapId,ElementId,SourceCellId,GfxId,InteractiveType,SkillId,
-                     DestinationMapId,DestinationCellId,SourceVersion,Confidence,ValidationStatus,Enabled,
-                     Criterion)
-                VALUES
-                    ($source,$element,$sourceCell,$gfx,$type,$skill,
-                     $destination,$destinationCell,$version,$confidence,$status,$enabled,
-                     $criterion);";
-            foreach (string name in new[] { "$source", "$element", "$sourceCell", "$gfx", "$type", "$skill",
-                                             "$destination", "$destinationCell", "$version", "$confidence",
-                                             "$status", "$enabled", "$criterion" })
-                insert.Parameters.Add(new SqliteParameter(name, null));
-
-            foreach (var row in OnePerPassage(rows))
-            {
-                var route = row.Route;
-                insert.Parameters["$source"].Value = route.SourceMapId;
-                insert.Parameters["$element"].Value = route.ElementId;
-                insert.Parameters["$sourceCell"].Value = route.SourceCellId;
-                insert.Parameters["$gfx"].Value = route.GfxId;
-                insert.Parameters["$type"].Value = route.InteractiveType;
-                insert.Parameters["$skill"].Value = route.SkillId;
-                insert.Parameters["$destination"].Value = route.DestinationMapId;
-                insert.Parameters["$destinationCell"].Value = route.DestinationCellId;
-                insert.Parameters["$version"].Value = route.SourceVersion;
-                insert.Parameters["$confidence"].Value = route.Confidence;
-                insert.Parameters["$status"].Value = row.ValidationStatus;
-                insert.Parameters["$enabled"].Value = row.Enabled ? 1 : 0;
-                insert.Parameters["$criterion"].Value = route.Criterion;
-                insert.ExecuteNonQuery();
-            }
-            transaction.Commit();
-        }
-
-        /// <summary>
-        /// One row per passage, the most the table can hold: its key is (map, element, destination
-        /// map, destination cell), and two catalogues can name the very same passage. The client's
-        /// own graph repeats most of the 2.73 dump (3,739 of 3.8.2.5's 6,448 rows have a 2.73 row's
-        /// key), and a second insert of a key would cancel the whole import. The row switched on is
-        /// the one kept -- an element has one at most --, else the first catalogue's, whose status
-        /// says why it is off.
-        /// </summary>
-        internal static List<ImportRow> OnePerPassage(IReadOnlyList<ImportRow> rows)
-        {
-            var at = new Dictionary<(long, int, long, int), int>();
-            var kept = new List<ImportRow>(rows.Count);
-            foreach (var row in rows)
-            {
-                var key = (row.Route.SourceMapId, row.Route.ElementId,
-                           row.Route.DestinationMapId, row.Route.DestinationCellId);
-                if (!at.TryGetValue(key, out int index))
-                {
-                    at.Add(key, kept.Count);
-                    kept.Add(row);
-                }
-                else if (row.Enabled && !kept[index].Enabled)
-                {
-                    kept[index] = row;
-                }
-            }
-            return kept;
-        }
-
-        private static void LoadFromDatabase()
+        private static void Load()
         {
             var byElement = new Dictionary<(long, int), InteractiveTeleport>();
             var byMap = new Dictionary<long, List<InteractiveTeleport>>();
             var byCell = new Dictionary<(long, int), InteractiveTeleport>();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = @"
-                SELECT SourceMapId,ElementId,SourceCellId,GfxId,InteractiveType,SkillId,
-                       DestinationMapId,DestinationCellId,SourceVersion,Confidence,Criterion
-                FROM InteractiveTeleports WHERE Enabled=1 ORDER BY SourceMapId,ElementId;";
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
+            foreach (var route in OfTheClient())
             {
-                var route = new InteractiveTeleport
-                {
-                    SourceMapId = reader.GetInt64(0), ElementId = reader.GetInt32(1),
-                    SourceCellId = reader.GetInt32(2), GfxId = reader.GetInt32(3),
-                    InteractiveType = reader.GetInt32(4), SkillId = reader.GetInt32(5),
-                    DestinationMapId = reader.GetInt64(6), DestinationCellId = reader.GetInt32(7),
-                    SourceVersion = reader.GetString(8), Confidence = reader.GetString(9),
-                    Criterion = reader.GetString(10)
-                };
-                if (!byElement.TryAdd((route.SourceMapId, route.ElementId), route))
-                    throw new InvalidOperationException(
-                        $"Two active teleports for {route.SourceMapId}/{route.ElementId}.");
+                byElement.Add((route.SourceMapId, route.ElementId), route);
+                byCell.Add((route.SourceMapId, route.SourceCellId), route);
                 if (!byMap.TryGetValue(route.SourceMapId, out var list))
                     byMap.Add(route.SourceMapId, list = new List<InteractiveTeleport>());
                 list.Add(route);
-                if (!byCell.TryAdd((route.SourceMapId, route.SourceCellId), route))
-                    throw new InvalidOperationException(
-                        $"Two Teleport routes for {route.SourceMapId}/{route.SourceCellId}.");
             }
 
             AplicarLosNuestros(byElement, byMap, byCell);
             AddRaidPassages(byElement, byMap, byCell);
-            AddGuildHallDoors(byElement, byMap, byCell);
             AddFloorPassages(byCell);
             LeaveTheTempleToToday(byElement, byMap, byCell);
             LeaveTheStatuesToTheirWays(byElement, byMap, byCell);
             LeaveTheirWaysToTheTowerAndTheTemple(byElement, byMap, byCell);
 
-            // Persisted rows and authored overrides may predate the house catalogue.
-            // Enforce ownership on the final indexes as well as during catalogue import.
+            // An authored passage may be a house's door too.
             foreach (var route in byElement.Values.Where(r => IsHouse(r.SourceMapId, r.ElementId)).ToArray())
             {
                 byElement.Remove((route.SourceMapId, route.ElementId));
@@ -606,14 +400,9 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>
-        /// The passages a person has decided, on top of the 3,815 extracted ones.
+        /// The passages a person has decided, on top of the client's.
         /// </summary>
         /// <remarks>
-        /// Without this the editor writes a file nobody reads. The InteractiveTeleports table is
-        /// rebuilt every time world.db is remade, so a passage added there disappears
-        /// on the next regeneration without a word; that is why ours lives in
-        /// content/interactives/teleports.json and is laid ON TOP at start.
-        ///
         /// It is replaced per element, not added: an element is a door and a door leads to one
         /// place. And if our version changes the origin cell, the old entry has to be removed
         /// from the per-cell index or two routes remain for the same cell and the start blows up,
@@ -789,34 +578,6 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>
-        /// The guild halls' doors (GuildHalls.Doors): the street's into the Function Room and the
-        /// rooms' between them, declared with the skill 184 the capture's jss gives them. A route
-        /// the data already has wins.
-        /// </summary>
-        private static void AddGuildHallDoors(Dictionary<(long, int), InteractiveTeleport> byElement,
-                                              Dictionary<long, List<InteractiveTeleport>> byMap,
-                                              Dictionary<(long, int), InteractiveTeleport> byCell)
-        {
-            int added = 0;
-            foreach (var route in GuildHalls.Doors())
-            {
-                if (byElement.ContainsKey((route.SourceMapId, route.ElementId))) continue;
-                if (MapManager.GetMapInfo(route.DestinationMapId) == null) continue;
-                if (Interactives.ByElementId(route.SourceMapId, route.ElementId).Id == 0) continue;
-                // The hall's own zaap is no door: Bonta's 540446 (217055492) was paired, inferred, with
-                // the street, where the official server opens the zaap list on it (type 16, skill 114).
-                if (Interactives.ZaapElements(route.SourceMapId).Any(z => z.Id == route.ElementId)) continue;
-                byElement[(route.SourceMapId, route.ElementId)] = route;
-                if (!byMap.TryGetValue(route.SourceMapId, out var list))
-                    byMap.Add(route.SourceMapId, list = new List<InteractiveTeleport>());
-                list.Add(route);
-                byCell.TryAdd((route.SourceMapId, route.SourceCellId), route);
-                added++;
-            }
-            if (added > 0) Console.WriteLine($"[Teleports] {added} guild hall door(s).");
-        }
-
-        /// <summary>
         /// The floor passages (<see cref="FloorPassages"/>): cells that move whoever stops on
         /// them, with no element.
         /// </summary>
@@ -832,18 +593,18 @@ namespace Vulbis.Server.Managers
             string authoredFile = Paths.ContentFile(FloorPassages.AuthoredFile);
             int authored = AddFloorPassages(byCell, FloorPassages.Load(authoredFile, report),
                                             "authored", loud: true);
-            // Then the 2.73 graph's, the dungeons' and caves' stairs and holes: an authored one or an
+            // Then the graph's, the dungeons' and caves' stairs and holes: an authored one or an
             // element's passage on the same cell wins, and the cells the authored file removes --
             // a place rebuilt since -- keep none.
             var removed = FloorPassages.LoadRemoved(authoredFile, report);
-            var fromGraph = FloorPassages.Load(Paths.WorldGraphFloorPassagesJson, report)
+            var fromGraph = FloorPassages.Load(Paths.FloorPassagesJson, report)
                                          .Where(p => !removed.Contains((p.SourceMapId, p.SourceCell)))
                                          .ToList();
-            int graph = AddFloorPassages(byCell, fromGraph, "graph-2.73-approx", loud: false);
+            int graph = AddFloorPassages(byCell, fromGraph, "graph", loud: false);
 
             if (authored + graph > 0)
                 Console.WriteLine($"[Teleports] {authored} floor passage(s) from content/interactives/floor_passages.json, " +
-                                  $"{graph} from the 2.73 world graph.");
+                                  $"{graph} from the client's world graph.");
         }
 
         private static int AddFloorPassages(Dictionary<(long, int), InteractiveTeleport> byCell,

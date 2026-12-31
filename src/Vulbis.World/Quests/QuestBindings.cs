@@ -236,7 +236,7 @@ namespace Vulbis.World.Quests
         /// What the client is told the element IS. Minus one unless a row says otherwise.
         /// </summary>
         /// <remarks>
-        /// Measured, not chosen. <c>imported/tipos_interactivos_3.6.10.10.json</c> is built from the
+        /// Measured, not chosen. <c>imported/tipos_interactivos.json</c> is built from the
         /// captures — graphic to the type the server declared for it — and graphic 3518, which is
         /// the stele of Incarnam, appears 32 times and carries -1 every one of them, with no
         /// disagreement between captures. A zaap is 16 and an anomaly vestige is 359; a thing that

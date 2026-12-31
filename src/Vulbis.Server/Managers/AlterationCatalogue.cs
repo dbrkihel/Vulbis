@@ -7,8 +7,8 @@ using Vulbis.Launcher;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// The client's alterations, as its own data has them (imported/alterations_*.json,
-    /// extract_alterations.py): what each one is under, and what it does.
+    /// The client's alterations, as its own data has them (imported/alterations.json,
+    /// tools/importer): what each one is under, and what it does.
     /// </summary>
     /// <remarks>
     /// <para>

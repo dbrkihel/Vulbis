@@ -34,7 +34,6 @@ namespace Vulbis.World.Content
             var census = new Dictionary<ContentLayer, int>
             {
                 [ContentLayer.Base] = 0,
-                [ContentLayer.Measured] = 0,
                 [ContentLayer.Authored] = 0,
             };
             foreach (var row in _rows.Values) census[row.From.Layer]++;

@@ -8,7 +8,7 @@ namespace Vulbis.Server.Managers
 {
     /// <summary>
     /// The idle animations of the client's IdlesDataRoot (imported/idles.json, written by
-    /// tools/extract_idles.py): what the appearance window's idles tab offers.
+    /// tools/importer): what the appearance window's idles tab offers.
     /// </summary>
     /// <remarks>
     /// AppearanceIdlesTab.KnownIdle takes an idle whose «known» is set with nothing unlocked: each
@@ -35,7 +35,7 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Idles] {Path.GetFileName(path)} is missing; nobody can change idle. " +
-                                  "Generate it with tools/extract_idles.py.");
+                                  "Generate it with tools/importer.");
                 return idles;
             }
             try

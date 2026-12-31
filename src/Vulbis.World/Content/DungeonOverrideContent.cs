@@ -26,6 +26,7 @@ namespace Vulbis.World.Content
         {
             "name", "minLevel", "optimalLevel", "difficulty", "entrance", "exit", "rooms",
             "bosses", "keyring", "required", "autoGroup", "quarry", "roster", "empty", "sizes", "lineups",
+            "admissionQuest",
         };
         private static readonly HashSet<string> AuthoredOnly = new(StringComparer.Ordinal)
         {

@@ -13,7 +13,7 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// The pairing is the players' own: DofusDB's treasure hunt helper, read once along every row
-    /// of the world (tools/extract_hunt_pois.py, imported/hunt_pois.json). It fits the capture's
+    /// of the world (tools/importer, imported/hunt_landmarks.json). It fits the capture's
     /// hunt: its first step, «882 to the south» from [2,4], is the «Champiñón rayado», which
     /// DofusDB shows first that way on [2,11], seven maps on -- within the ten a step may go.
     /// </remarks>
@@ -38,7 +38,7 @@ namespace Vulbis.Server.Managers
             {
                 if (_byMap != null) return _byMap;
                 var byMap = new Dictionary<long, IReadOnlyList<int>>();
-                string path = Paths.HuntPoisJson;
+                string path = Paths.HuntLandmarksJson;
                 try
                 {
                     if (File.Exists(path))

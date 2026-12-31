@@ -311,8 +311,8 @@ namespace Vulbis.World.Quests
     /// The quest catalogue: 1,976 quests, 2,225 steps, 15,547 objectives.
     /// </summary>
     /// <remarks>
-    /// Read out of <c>imported/quests_3.6.10.10.json</c>, which
-    /// <c>tools/extract_quests.py</c> flattens from six Unity dumps the repository does not carry.
+    /// Read out of <c>imported/quests.json</c>, which
+    /// <c>tools/importer</c> flattens from six Unity dumps the repository does not carry.
     /// Nothing here talks to <c>world.db</c> except through the text lookup.
     ///
     /// Everything is a translation key on disk and a string here, resolved through
@@ -492,7 +492,7 @@ namespace Vulbis.World.Quests
             if (!File.Exists(path))
             {
                 report?.Invoke($"{Path.GetFileName(path)} is not there; the quest section will be " +
-                               "empty. Run tools/extract_quests.py to build it.");
+                               "empty. Run tools/importer to build it.");
                 return;
             }
 

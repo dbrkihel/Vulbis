@@ -1,17 +1,17 @@
 """The client's own tables -- items, sets, recipes, monsters, spells, quests... -- in the form the server reads.
 
-The shipped world and the catalogues in imported/ are copies of these tables, taken from client 3.6.10.11. A newer
-client reads its own: the server has to hand out the items, spells and monsters that client knows, with its
-numbers. What is written by hand beside them -- dungeon rooms in walking order, an NPC added on purpose, the
-comments of a catalogue -- is kept, and so is a row the client dropped, since saves and content may name it.
+The server has to hand out the items, spells and monsters its players' client knows, with its numbers, so all of them come
+from that client. A server already in use keeps the rows its new client has no more, since characters may hold them (GameDataUpdate).
 """
 import json
 import re
 from collections import defaultdict
 
+import known
 from client_assets import read_table
 
 NO_COORD = -2147483648
+OUTDOORS = 1 << 21  # of a map's flags
 
 # Fields 3.8 calls something else, under the name 3.6 gave them, which is the one the server reads. What 3.8
 # has and 3.6 did not keeps its own name.
@@ -78,18 +78,13 @@ def put(db, table, rows):
     rows = list(rows)
     if not rows:
         raise ValueError(f'The client has no rows for {table}')
-    db.executemany(f'INSERT OR REPLACE INTO {table} VALUES ({",".join("?" * len(rows[0]))})', rows)
+    db.executemany(f'INSERT INTO {table} VALUES ({",".join("?" * len(rows[0]))})', rows)
     return len(rows)
 
 
 def items(db, tables):
     count = put(db, 'ItemTemplates', ((key, int(row['nameId']), row['typeId'], json.dumps(unity(row), ensure_ascii=False))
                                       for key, row in tables('items').items()))
-    # An item points at its effects by a number of the file it came from. Those of the rows that stay, stay.
-    used = {ref['rid'] for data, in db.execute('SELECT Data FROM ItemTemplates')
-            for ref in json.loads(data).get('possibleEffects', {}).get('Array', [])}
-    db.executemany('DELETE FROM ItemEffects WHERE Rid = ?',
-                   [(rid,) for rid, in db.execute('SELECT Rid FROM ItemEffects').fetchall() if rid not in used])
     put(db, 'ItemEffects', ((rid, row['effectId'], row.get('diceNum', 0), row.get('diceSide', 0), row.get('value', 0))
                             for rid, row in tables.pointed('items').items() if 'effectId' in row))
     return count
@@ -114,16 +109,6 @@ def spells(db, tables):
     put(db, 'Spells', ((key, int(row['nameId']), int(row['descriptionId']), row['iconId'], row['typeId'])
                        for key, row in tables('spells').items()))
 
-    # Whether a level's spell goes through the prisons' walls (3.8's ignorePrisonGlyph: the Titans' machinery,
-    # the kill of Zuhul's square). Only a client that has the field gets the column: without it the server
-    # cannot tell those spells, and leaves the prisons' spell rule alone.
-    levels = tables('spelllevels')
-    prison = any('ignorePrisonGlyph' in row for row in levels.values())
-    columns = {name for _, name, *_ in db.execute('PRAGMA table_info(SpellLevels)')}
-    if prison and 'IgnorePrisonGlyph' not in columns:
-        db.execute('ALTER TABLE SpellLevels ADD COLUMN IgnorePrisonGlyph INTEGER NOT NULL DEFAULT 0')
-        columns.add('IgnorePrisonGlyph')
-
     def level(key, row):
         flags = row['m_flags']
         return (key, row['spellId'], row['grade'], row['minPlayerLevel'], row['apCost'], row['minRange'], row['range'],
@@ -131,11 +116,9 @@ def spells(db, tables):
                 *(int(bool(flags & bit)) for bit in (2, 4, 8, 16, 32)), row['criticalHitProbability'],
                 row['initialCooldown'], row['globalCooldown'], row['minCastInterval'], row['maxStack'],
                 row['spellBreed'], row['statesCriterion'], compact(row['criticalEffect']),
-                *((int(bool(row.get('ignorePrisonGlyph'))),) if 'IgnorePrisonGlyph' in columns else ()))
+                int(bool(row['ignorePrisonGlyph'])))
 
-    # A spell's ranks are the client's: one it dropped would still count as a rank to learn.
-    db.executemany('DELETE FROM SpellLevels WHERE SpellId = ?', [(key,) for key in tables('spells')])
-    put(db, 'SpellLevels', (level(key, row) for key, row in levels.items()))
+    put(db, 'SpellLevels', (level(key, row) for key, row in tables('spelllevels').items()))
     pairs = defaultdict(list)
     for _, row in sorted(tables('spellvariants').items()):
         pairs[row['breedId']].extend(spell for spell in row['spellIds'] if spell not in pairs[row['breedId']])
@@ -145,9 +128,7 @@ def spells(db, tables):
 
 def recipes(db, tables):
     rows = tables('recipes')
-    db.execute('DELETE FROM Recipes')
-    db.execute('DELETE FROM RecipeIngredients')
-    db.execute('DELETE FROM SkillCraftableItems')
+    put(db, 'Jobs', ((key, int(row['nameId']), row['iconId'], int(row['hasLegendaryCraft'])) for key, row in tables('jobs').items()))
     put(db, 'Skills', ((key, int(row['nameId']), row['parentJobId'], row['elementActionId'], row['levelMin'],
                         row['gatheredRessourceItem'], row['cursor'], row['range'], row['useAnimation'],
                         *(int(row[flag]) for flag in ('useRangeInClient', 'clientDisplay', 'availableInHouse',
@@ -155,6 +136,8 @@ def recipes(db, tables):
                        for key, row in tables('skills').items()))
     put(db, 'SkillCraftableItems', ((key, item, position) for key, row in tables('skills').items()
                                     for position, item in enumerate(row['craftableItemIds'])))
+    put(db, 'SkillModifiableItemTypes', ((key, kind, position) for key, row in tables('skills').items()
+                                         for position, kind in enumerate(row['modifiableItemTypeIds'])))
     put(db, 'RecipeIngredients', ((key, position, *pair) for key, row in rows.items()
                                   for position, pair in enumerate(zip(row['ingredientIds'], row['quantities'], strict=True))))
     return put(db, 'Recipes', ((key, int(row['resultNameId']), row['resultTypeId'], row['resultLevel'], row['jobId'],
@@ -175,24 +158,28 @@ def effects(db, tables, text):
                                for key, row in tables('effects').items()))
 
 
-def dungeons(db, tables, text):
-    """Only the new ones: the rooms of the others are written in the order they are walked, which the client's are not."""
-    known = {key for key, in db.execute('SELECT Id FROM Dungeons')}
-    new = {key: row for key, row in tables('dungeons').items() if key not in known}
-    if new:
-        put(db, 'Dungeons', ((key, text.get(int(row['nameId']), ''), row['minLevel'], row['optimalPlayerLevel'],
-                              row['difficulty'], row['entranceMapId'], row['exitMapId'], ','.join(map(str, row['bosses'])))
-                             for key, row in new.items()))
-        put(db, 'DungeonRooms', ((key, position, room) for key, row in new.items()
-                                 for position, room in enumerate(row['mapIds'])))
-    return len(new)
+def maps(db, tables, assets, text):
+    """The maps, and the one at each side of each: the neighbour its own drawing has or, without one, the one the scroll table says."""
+    rows, scrolls = tables('mapsinformation'), tables('mapscrollactions')
+
+    def beyond(key, neighbours):
+        table = scrolls.get(key, {})
+        for side, own in zip(('right', 'bottom', 'left', 'top'), neighbours):
+            yield next((other for other in (own, table.get(f'{side}MapId')) if other and other > 0 and other != key and other in rows), 0)
+
+    put(db, 'MapTemplates', ((key, row['subAreaId'], compact(row)) for key, row in rows.items()))
+    put(db, 'MapPositions', ((key, row['posX'], row['posY'], row['subAreaId'], int(bool(row['m_flags'] & OUTDOORS)), text.get(int(row['nameId']), ''))
+                             for key, row in rows.items()))
+    put(db, 'MapSubareas', ((key, row['subAreaId']) for key, row in rows.items()))
+    return put(db, 'MapScrolls', ((int(key), *beyond(int(key), row['neighbors'])) for key, row in assets['maps'].items()))
 
 
-def world(db, tables, text):
-    """The world's tables that come whole from the client."""
-    return dict(items=items(db, tables), monsters=monsters(db, tables), npcs=npcs(db, tables), spells=spells(db, tables),
-                recipes=recipes(db, tables), subareas=subareas(db, tables), effects=effects(db, tables, text),
-                new_dungeons=dungeons(db, tables, text))
+def world(db, tables, assets, text):
+    """The world's tables, all of them the client's."""
+    counts = dict(items=items(db, tables), monsters=monsters(db, tables), npcs=npcs(db, tables), spells=spells(db, tables),
+                  recipes=recipes(db, tables), subareas=subareas(db, tables), effects=effects(db, tables, text), maps=maps(db, tables, assets, text))
+    db.executemany('INSERT INTO Translations (Key, Text) VALUES (?, ?)', text.items())
+    return counts
 
 
 # ─── The catalogues of imported/ ──────────────────────────────────────────────
@@ -201,7 +188,7 @@ def rolled(row):
     return [row['effectId'], row.get('diceNum', 0), row.get('diceSide', 0), row.get('value', 0)]
 
 
-def item_sets(tables, old, text):
+def item_sets(tables, text):
     pointed, sets = tables.pointed('itemsets'), {}
     for key, row in sorted(tables('itemsets').items()):
         bonuses = {}
@@ -216,51 +203,51 @@ def item_sets(tables, old, text):
     return sets
 
 
-def item_types(tables, old, text):
-    return dict(old, types=[dict(id=key, name=text.get(int(row['nameId'])), superTypeId=row['superTypeId'],
+def item_types(tables, text):
+    return dict(types=[dict(id=key, name=text.get(int(row['nameId'])), superTypeId=row['superTypeId'],
                                  categoryId=row['categoryId'], craftXpRatio=row.get('craftXpRatio', -1),
                                  evolutiveTypeId=row['evolutiveTypeId'],
                                  isInEncyclopedia=bool(row['isInEncyclopedia']))
                             for key, row in sorted(tables('itemtypes').items())])
 
 
-def weapon_zones(tables, old, text):
+def weapon_zones(tables, text):
     weapon = 2
     return {str(key): row['rawZone'] or 'P' for key, row in sorted(tables('itemtypes').items()) if row['superTypeId'] == weapon}
 
 
-def alterations(tables, old, text):
+def alterations(tables, text):
     pointed = tables.pointed('alterations')
-    return dict(old, categories={str(key): row['parentId'] for key, row in tables('alterationcategories').items()},
+    return dict(categories={str(key): row['parentId'] for key, row in tables('alterationcategories').items()},
                 alterations={str(key): dict(category=row['categoryId'], nameId=int(row['nameId']), criterion=row['criterions'],
                                             effects=[rolled(pointed[ref['rid']]) for ref in row['possibleEffects']])
                              for key, row in sorted(tables('alterations').items())})
 
 
-def random_drops(tables, old, text):
-    return dict(old, groups=[dict(id=key, displayChances=bool(row['displayChances']),
+def random_drops(tables, text):
+    return dict(groups=[dict(id=key, displayChances=bool(row['displayChances']),
                                   items=[dict(itemId=i['itemId'], weight=i['probability'], minQuantity=i['minQuantity'],
                                               maxQuantity=i['maxQuantity']) for i in row['randomDropItems']])
                              for key, row in sorted(tables('randomdropgroups').items())])
 
 
-def emotes(tables, old, text):
-    return dict(old, emotes={str(key): trim(dict(
+def emotes(tables, text):
+    return dict(emotes={str(key): trim(dict(
         name=int(row['nameId']), anim=row['animName'], staticAnim=row['persistantAnimName'], cooldown=row['cooldown'],
         duration=row['duration'], allowOnMount=int(row['allowOnMount']), aura=int(row['aura']),
         persistent=int(row['persistancy']), criterion=row['criterion'], spellLevel=row['spellLevelId']))
         for key, row in sorted(tables('emoticons').items())})
 
 
-def titles(tables, old, text):
-    return dict(old, titles=sorted(tables('titles')), ornaments=sorted(tables('ornaments')))
+def titles(tables, text):
+    return dict(titles=sorted(tables('titles')), ornaments=sorted(tables('ornaments')))
 
 
-def npc_messages(tables, old, text):
-    return dict(old, mensajes={str(key): str(row['messageId']) for key, row in sorted(tables('npcmessages').items())})
+def npc_messages(tables, text):
+    return dict(messages={str(key): str(row['messageId']) for key, row in sorted(tables('npcmessages').items())})
 
 
-def effect_weights(tables, old, text):
+def effect_weights(tables, text):
     def number(value):
         return int(value) if value == int(value) else value
     return {str(key): [number(round(float(row['effectPowerRate']), 4)), row['category'], int(row['useDice']),
@@ -272,7 +259,7 @@ STATE_FLAGS = ('preventsSpellCast', 'preventsFight', 'cantBeMoved', 'cantBePushe
 NO_PORTALS = 33
 
 
-def spell_states(tables, old, text):
+def spell_states(tables, text):
     states = {}
     for key, row in sorted(tables('spellstates').items()):
         flags = {flag: True for flag in STATE_FLAGS if row[flag] == 1}
@@ -285,16 +272,16 @@ def spell_states(tables, old, text):
     return states
 
 
-def spell_variants(tables, old, text):
+def spell_variants(tables, text):
     return dict(references=dict(RefIds=[dict(data=dict(id=key, breedId=row['breedId'], spellIds=dict(Array=row['spellIds'])))
                                         for key, row in sorted(tables('spellvariants').items())]))
 
 
-def achievements(tables, old, text):
+def achievements(tables, text):
     def goods(row):
         counts = row['itemsQuantityReward']
         return [[item, counts[at] if at < len(counts) else 1] for at, item in enumerate(row['itemsReward'])]
-    return dict(old, achievements={str(key): trim(dict(
+    return dict(achievements={str(key): trim(dict(
         name=int(row['nameId']), description=int(row['descriptionId']), category=row['categoryId'], level=row['level'],
         points=row['points'], order=row['order'], accountWide=int(bool(row['accountLinked'])),
         objectives=row['objectiveIds'], rewards=row['rewardIds'])) for key, row in tables('achievements').items()},
@@ -309,7 +296,7 @@ def achievements(tables, old, text):
                     for key, row in tables('achievementcategories').items()})
 
 
-def quests(tables, old, text):
+def quests(tables, text):
     def objective(row):
         wanted, place = row['parameters'], row['coords']
         values = [wanted[f'parameter{at}'] for at in range(5)]
@@ -318,7 +305,7 @@ def quests(tables, old, text):
         here = [place['x'], place['y']]
         return trim(dict(step=row['stepId'], type=row['typeId'], map=row['mapId'], coords=[] if NO_COORD in here else here,
                          dialog=row['dialogId'], dungeonOnly=int(wanted['dungeonOnly']), params=values))
-    return dict(old, quests={str(key): trim(dict(
+    return dict(quests={str(key): trim(dict(
         name=int(row['nameId']), category=row['categoryId'], levelMin=row['levelMin'], levelMax=row['levelMax'],
         repeatType=row['repeatType'], repeatLimit=row['repeatLimit'], followable=int(row['followable']),
         dungeon=int(row['isDungeonQuest']), event=int(row['isEvent']), party=int(row['isPartyQuest']), type=row['type'],
@@ -341,7 +328,7 @@ def quests(tables, old, text):
                     for key, row in tables('questcategories').items()})
 
 
-def dungeon_list(tables, old, text):
+def dungeon_list(tables, text):
     def entry(row):
         return dict(name=text.get(int(row['nameId'])), minLevel=row['minLevel'], optimalLevel=row['optimalPlayerLevel'],
                     difficulty=row['difficulty'], entrance=row['entranceMapId'], exit=row['exitMapId'], rooms=row['mapIds'],
@@ -349,11 +336,10 @@ def dungeon_list(tables, old, text):
                     required=[[one['id'], one['quantity'] or 1] for one in row['requiredObjects'] if one['id']],
                     achievements=row['achievements'], lobby=int(bool(row['availableInLobby'])),
                     autoGroup=int(bool(row['availableInAutomaticGroupSearch'])))
-    # What a dungeon says besides is written by hand: the quest that lets its first visitors in.
-    return {str(key): {**old.get(str(key), {}), **entry(row)} for key, row in sorted(tables('dungeons').items())}
+    return {str(key): entry(row) for key, row in sorted(tables('dungeons').items())}
 
 
-def spell_halos(tables, old, text):
+def spell_halos(tables, text):
     """The zones a fighter carries around with him (3.8): their shapes, and the spell each one casts on whoever
     comes in and on whoever goes out."""
     levels, shapes = tables.optional('spelllevels'), defaultdict(list)
@@ -373,7 +359,7 @@ def lineage_experience(formula, levels):
     return [int(float(factor[1]) * (level - 1) ** int(power[1]) + 0.5) for level in range(1, levels + 1)]
 
 
-def breed_lineages(tables, old, text):
+def breed_lineages(tables, text):
     """The lineages a Beliade picks from (3.8): the dragon beside them, what each level asks for and gives."""
     levels = tables('spelllevels')
 
@@ -389,204 +375,47 @@ def breed_lineages(tables, old, text):
         for key, row in sorted(tables.optional('breedlineages').items())}
 
 
-def client_version(tables):
-    """The version of the client the tables come from (StreamingAssets/version), None if it cannot be told."""
-    directory = getattr(tables, 'directory', None)
-    path = directory and directory.parents[1] / 'version'
-    if not path or not path.is_file():
-        return None
-    return dict(line.split('=', 1) for line in path.read_text().splitlines() if '=' in line).get('Version')
+def waypoints(tables, text):
+    """The zaaps, with their map and subarea."""
+    return [dict(id=key, mapId=row['mapId'], subAreaId=row['subAreaId'], activated=int(row['activated']))
+            for key, row in sorted(tables('waypoints').items())]
 
 
-def waypoints(tables, old, text):
-    """The zaaps of the client's table, with their map and subarea; a zaap the client dropped stays."""
-    rows = {row['id']: row for row in old}
-    rows.update({key: dict(id=key, mapId=row['mapId'], subAreaId=row['subAreaId'], activated=int(row['activated']))
-                 for key, row in tables('waypoints').items()})
-    return [rows[key] for key in sorted(rows)]
-
-
-def challenge_parts(criterion):
-    """A challenge's criterion cut into its two-letter codes, their operator and their arguments."""
-    return [dict(codigo=code, op=op, args=[one for one in rest.split(',') if one != ''])
-            for code, op, rest in re.findall(r'([A-Za-z]{2})([<>=!~#])([^&|()]*)', criterion or '')]
-
-
-def challenges(tables, old, text):
-    """The fight challenges, in the form first written out of client 3.6.10.10: the client's row with its
-    texts, its target monster's name and the dungeon that monster is the boss of, and conveniences read off the
-    activation criterion. The bonus a challenge pays is not in the client: the percentages seen on the wire
-    (porcentajes_vistos, with the message they were read from) are the old file's and stay with their row.
-    Its texts had plain spaces where the client's have no-break ones (they came from the 3.6.10.10 world.db):
-    these do too, so that a text the client did not change reads the same."""
-    def said(key):
-        found = text.get(int(key))
-        return found.replace('\xa0', ' ') if found is not None else None
-    monsters = {key: text.get(int(row['nameId'])) for key, row in tables('monsters').items()}
-    bosses = {}
-    for key, row in sorted(tables('dungeons').items()):
-        for boss in row['bosses']:
-            bosses.setdefault(boss, (key, text.get(int(row['nameId']))))
-    rows = dict(old['retos'])
-    for key, row in sorted(tables('challenges').items()):
+def challenges(tables, text):
+    """The fight challenges, with what their activation criterion asks for."""
+    def entry(row):
         criterion = row['activationCriterion'] or ''
-        parts = challenge_parts(criterion)
-        monster = row['targetMonsterId'] or 0
-        dungeon = bosses.get(monster)
-        seen = {name: value for name, value in rows.get(str(key), {}).items() if name in ('porcentajes_vistos', 'prueba')}
-        rows[str(key)] = {
-            'nombre': said(row['nameId']), 'descripcion': said(row['descriptionId']),
-            'nombre_id': row['nameId'], 'descripcion_id': row['descriptionId'], 'categoria': row['categoryId'],
-            'icono': row['iconId'], 'monstruo': monster, 'monstruo_nombre': monsters.get(monster) if monster else None,
-            'mazmorra': dungeon[0] if dungeon else None, 'mazmorra_nombre': dungeon[1] if dungeon else None,
-            'incompatibles': row['incompatibleChallenges'], 'activacion': criterion, 'activacion_partes': parts,
-            'cumplimiento': row['completionCriterion'] or '', 'solo_mazmorra': 'Gm=d' in criterion,
-            'monstruos_requeridos': sorted({int(part['args'][1]) for part in parts if part['codigo'] == 'GM'
-                                            and len(part['args']) > 1 and part['args'][1].lstrip('-').isdigit()}),
-            'nivel_umbral': max([int(part['args'][0]) for part in parts if part['codigo'] == 'GL'
-                                 and part['args'] and part['args'][0].lstrip('-').isdigit()], default=None),
-            'luchadores': [part['op'] + ','.join(part['args']) for part in parts if part['codigo'] == 'GN'],
-            **seen}
-    return dict(old, retos=dict(sorted(rows.items(), key=lambda item: int(item[0]))))
+        parts = [(code, sign, [int(one) for one in rest.split(',') if one.lstrip('-').isdigit()])
+                 for code, sign, rest in re.findall(r'([A-Za-z]{2})([<>=!~#])([^&|()]*)', criterion)]
+        return dict(name=text.get(int(row['nameId']), ''), description=text.get(int(row['descriptionId']), ''), category=row['categoryId'],
+                    incompatible=row['incompatibleChallenges'], activation=criterion, completion=row['completionCriterion'] or '',
+                    dungeonOnly='Gm=d' in criterion, monsters=sorted({values[1] for code, _, values in parts if code == 'GM' and len(values) > 1}),
+                    groupLevel=max((values[0] for code, _, values in parts if code == 'GL' and values), default=0))
+    return dict(challenges={str(key): entry(row) for key, row in sorted(tables('challenges').items())})
 
 
-def travel(tables, old, text):
-    """What the travel items need: the map and cell of each map reference, and the choices some of them propose
-    with each option's reward (tools/extract_travel.py's file)."""
-    references = dict(old['mapReferences'], **{str(key): dict(map=row['mapId'], cell=row['cellId'])
-                                               for key, row in tables('mapreferences').items()})
-    choices = dict(old['choices'], **{str(key): dict(
-        nameId=row['choiceNameId'], duration=row['duration'],
-        options=[dict(id=option['id'], descriptionId=option['descriptionId'], gfxId=option['gfxId'],
-                      rewardType=option['rewardType'], rewardValue=str(option['rewardValue'])) for option in row['options']])
-        for key, row in tables('choices').items()})
-    return dict(old, version=client_version(tables) or old['version'],
-                mapReferences=dict(sorted(references.items(), key=lambda item: int(item[0]))),
-                choices=dict(sorted(choices.items(), key=lambda item: int(item[0]))))
+def travel(tables, text):
+    """What the travel items need: the map and cell of each map reference, and the choices some of them propose."""
+    return dict(
+        mapReferences={str(key): dict(map=row['mapId'], cell=row['cellId']) for key, row in sorted(tables('mapreferences').items())},
+        choices={str(key): dict(nameId=row['choiceNameId'], duration=row['duration'], options=[
+            dict(id=option['id'], descriptionId=option['descriptionId'], gfxId=option['gfxId'], rewardType=option['rewardType'],
+                 rewardValue=str(option['rewardValue'])) for option in row['options']]) for key, row in sorted(tables('choices').items())})
 
 
 CATALOGUES = {
-    'item_sets.json': item_sets, 'item_types_3.6.10.11.json': item_types, 'weapon_zones.json': weapon_zones,
-    'alterations_3.6.10.11.json': alterations, 'random_drop_groups_3.6.10.11.json': random_drops,
-    'emotes_3.6.10.10.json': emotes, 'titles_ornaments.json': titles, 'npc_dialogos_3.6.10.10.json': npc_messages,
+    'item_sets.json': item_sets, 'item_types.json': item_types, 'weapon_zones.json': weapon_zones, 'alterations.json': alterations,
+    'random_drop_groups.json': random_drops, 'emotes.json': emotes, 'titles_ornaments.json': titles, 'npc_messages.json': npc_messages,
     'effect_weights.json': effect_weights, 'spell_states.json': spell_states, 'spell_variants.json': spell_variants,
-    'achievements_3.6.10.10.json': achievements, 'quests_3.6.10.10.json': quests, 'dungeons.json': dungeon_list,
-    'spell_halos.json': spell_halos, 'breed_lineages.json': breed_lineages,
-    'waypoints.json': waypoints, 'retos_3.6.10.10.json': challenges, 'travel_3.6.10.11.json': travel,
+    'achievements.json': achievements, 'quests.json': quests, 'dungeons.json': dungeon_list, 'spell_halos.json': spell_halos,
+    'breed_lineages.json': breed_lineages, 'waypoints.json': waypoints, 'challenges.json': challenges, 'travel.json': travel,
 }
-# Written in the layout of the file they replace, so that what the client did not change reads the same.
-KEEP_LAYOUT = {'waypoints.json', 'retos_3.6.10.10.json', 'travel_3.6.10.11.json'}
-
-
-def laid_out(value, like):
-    """value as JSON laid out as `like`, the text of the file it replaces: indented as it (or on one line), and
-    ending as it does."""
-    lines = like.split('\n', 2)
-    indented = like[:1] in ('{', '[') and len(lines) > 2 and lines[0] == like[:1]
-    indent = len(lines[1]) - len(lines[1].lstrip(' ')) if indented else 0
-    text = (json.dumps(value, ensure_ascii=False, indent=indent, allow_nan=False) if indent
-            else json.dumps(value, ensure_ascii=False, separators=(',', ':'), allow_nan=False))
-    return text + ('\n' if like.endswith('\n') else '')
-
-
-def catalogues(data, tables, text):
-    """The files of imported/ flattened from the client. They keep their names: the server asks for them by those."""
-    for name, build in CATALOGUES.items():
-        path = data / name
-        like = path.read_text(encoding='utf-8-sig')
-        value = build(tables, json.loads(like), text)
-        path.write_text(laid_out(value, like) if name in KEEP_LAYOUT else compact(value) + '\n', encoding='utf-8')
-    return len(CATALOGUES)
-
-
-# ─── The catalogues of imported/ made from the maps ──────────────────────────
 
 # Interactives.ZaapGfx: the zaap drawings the server recognises a zaap by.
 ZAAP_GFX = (301199, 74685)
-NEW_FILE = '{\n x\n'  # the layout of a file the shipped imported/ does not have: indented by one, like the others
 
 
-def interactive_elements(old, maps):
-    """Each map's interactive elements as this client draws them. A map it does not have keeps the ones it had."""
-    elements = dict(old)
-    for key, geometry in maps.items():
-        if geometry['elements']:
-            elements[key] = geometry['elements']
-        else:
-            elements.pop(key, None)
-    return elements
-
-
-def zaap_overrides(old, stops, elements):
-    """zaap_overrides.json: the element of a zaap the server does not recognise by its drawing. Besides the ones
-    written by hand, a zaap of the client's table whose map has one interactive element only: that one."""
-    overrides, notes = dict(old), list(old.get('_comentario', []))
-    for stop in stops:
-        key = str(stop['mapId'])
-        here = elements.get(key, [])
-        if key in overrides or len(here) != 1 or here[0]['g'] in ZAAP_GFX:
-            continue
-        element = here[0]
-        overrides[key] = element['e']
-        notes.append(f'{key} -> {element["e"]}: zaap {stop["id"]} of the client\'s waypoints table; the only interactive '
-                     f'element of its map (gfx {element["g"]}, cell {element["c"]}), a drawing that is not a zaap\'s. '
-                     'Written by tools/importer/catalogue.py.')
-    if len(notes) > len(old.get('_comentario', [])):
-        overrides['_comentario'] = notes
-    return overrides
-
-
-def boards(old, dungeons, known, maps, info):
-    """mazmorras_colocacion.json, with the boards of the rooms of the dungeons it was made without.
-
-    The rows it has stay: each room of client 3.6 was matched with an arena by name, placement or scenery. A dungeon the shipped catalogue does not have (`known`: its ids) puts each room's board four
-    ids past the room, in the room's subarea, flagging the red and blue cells the fight starts on (client 3.8's
-    La Source: 245628928 is fought on 245628932, 246153216 on 246153220); that rule takes those rooms, and a room
-    whose map four past is no such board stays out, for the server's own rule (MapManager.ResolveArenaMapId)."""
-    rows = {row['sala']: row for row in old['mapas']}
-    rooms = {room for row in dungeons.values() for room in row['mapIds']}
-    added = 0
-    for key, row in sorted(dungeons.items()):
-        if str(key) in known:
-            continue
-        for room in row['mapIds']:
-            board = maps.get(str(room + 4))
-            if room in rows or room + 4 in rooms or not board or not (board['red'] and board['blue']) \
-                    or info.get(str(room + 4), {}).get('sub_area_id') != info.get(str(room), {}).get('sub_area_id'):
-                continue
-            rows[room] = dict(sala=room, id=room + 4, como='twin4', rojas=board['red'], azules=board['blue'])
-            added += 1
-    if not added:
-        return old
-    return dict(old, _comment=old['_comment'] + [
-        f'twin4 ({added} rooms, by tools/importer/catalogue.py): a room of a dungeon new in client 3.8, fought on the map',
-        'four ids past it, in its subarea, which flags the red and blue cells.'], mapas=[rows[room] for room in sorted(rows)])
-
-
-def from_maps(data, tables, assets, streaming, known):
-    """The files of imported/ made from the client's maps and its world graph: interactive elements, the zaaps
-    recognised by their only element, the boards of new dungeons, and the teleport catalogue of the graph
-    (only for a client that ships it). `known`: the ids of the dungeons of the shipped imported/dungeons.json."""
-    import world_graph
-
-    def rewrite(name, build):
-        path = data / name
-        like = path.read_text(encoding='utf-8-sig') if path.is_file() else NEW_FILE
-        value = build(json.loads(like) if path.is_file() else None)
-        path.write_text(laid_out(value, like), encoding='utf-8')
-        return value
-
-    maps = assets['maps']
-    elements = rewrite('interactive_elements.json', lambda old: interactive_elements(old, maps))
-    stops = json.loads((data / 'waypoints.json').read_text(encoding='utf-8-sig'))
-    rewrite('zaap_overrides.json', lambda old: zaap_overrides(old, stops, elements))
-    rewrite('mazmorras_colocacion.json', lambda old: boards(old, tables('dungeons'), known, maps, assets['map_info']))
-    counts = dict(map_elements=sum(len(row) for row in elements.values()))
-    edges = world_graph.read(streaming)
-    if edges is not None:
-        rooms = {room for row in tables('dungeons').values() for room in row['mapIds']}
-        graph = world_graph.teleports(edges, elements, {key: row['walk'] for key, row in maps.items()},
-                                      {int(key) for key in maps}, rooms, client_version(tables))
-        rewrite('interactive_teleports_worldgraph_client.json', lambda old: graph)
-        counts['world_graph_routes'] = graph['enabledRoutes']
-    return counts
+def zaap_overrides(stops, elements):
+    """The element of each zaap the server does not recognise by its drawing: the only one of its map, or the one known."""
+    alone = {stop['mapId']: elements[stop['mapId']][0] for stop in stops if len(elements.get(stop['mapId'], [])) == 1}
+    return {**known.ZAAPS, **{place: element['e'] for place, element in alone.items() if element['g'] not in ZAAP_GFX}}

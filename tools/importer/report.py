@@ -1,14 +1,17 @@
 """What an import changed, for whoever has to decide whether to install it."""
 import json
 import sqlite3
+import tempfile
+import zipfile
 from contextlib import closing
 from dataclasses import dataclass, field
+from pathlib import Path
 
 # How many ids are written before the rest is only counted.
 SHOWN = 40
 # What a player notices first.
 NAMED = {'ItemTemplates': 'Items', 'MonsterTemplates': 'Monsters', 'NpcTemplates': 'Characters', 'SpellTemplates': 'Spells',
-         'Recipes': 'Recipes', 'MapPositions': 'Maps', 'SubAreas': 'Subareas', 'Dungeons': 'Dungeons', 'Translations': 'Texts'}
+         'Recipes': 'Recipes', 'MapTemplates': 'Maps', 'SubAreaTemplates': 'Subareas', 'Translations': 'Texts'}
 
 
 @dataclass
@@ -51,7 +54,7 @@ def compare(before, after, previous, data):
     """Every table and file that is not as it was."""
     with closing(sqlite3.connect(after)) as db:
         db.execute('ATTACH DATABASE ? AS old', (str(before),))
-        tables = [row[0] for row in db.execute("SELECT name FROM old.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name")]
+        tables = [row[0] for row in db.execute("SELECT name FROM main.sqlite_master WHERE type = 'table' AND name IN (SELECT name FROM old.sqlite_master) ORDER BY name")]
         changes = [change for change in (table_change(db, table) for table in tables) if change]
     for path in sorted(data.rglob('*')):
         name = path.relative_to(data).as_posix()
@@ -65,17 +68,25 @@ def compare(before, after, previous, data):
     return changes
 
 
-def dropped(before, tables, assets):
+def dropped(before, tables):
     """{what: (ids the new client no longer has, rows there were)}. They stay in the world: a character may have one."""
-    sources = {'ItemTemplates': 'items', 'MonsterTemplates': 'monsters', 'NpcTemplates': 'npcs', 'SpellTemplates': 'spells'}
+    sources = {'ItemTemplates': 'items', 'MonsterTemplates': 'monsters', 'NpcTemplates': 'npcs', 'SpellTemplates': 'spells', 'MapTemplates': 'mapsinformation'}
     result = {}
     with closing(sqlite3.connect(before)) as db:
         for table, name in sources.items():
             old = {int(row[0]) for row in db.execute(f'SELECT Id FROM {table}')}
             result[NAMED[table]] = (sorted(old - {int(key) for key in tables(name)}), len(old))
-        old = {int(row[0]) for row in db.execute('SELECT MapId FROM MapPositions')}
-        result[NAMED['MapPositions']] = (sorted(old - {int(key) for key in assets['map_info']}), len(old))
     return result
+
+
+def against(previous, data, tables):
+    """(what is not as it was in the folder in use, what the client has no more)."""
+    with tempfile.TemporaryDirectory() as directory:
+        worlds = []
+        for name, folder in (('before', previous), ('after', data)):
+            with zipfile.ZipFile(folder / 'world.zip') as archive:
+                worlds.append(Path(archive.extract('world.db', Path(directory) / name)))
+        return compare(*worlds, previous, data), dropped(worlds[0], tables)
 
 
 def listed(ids):

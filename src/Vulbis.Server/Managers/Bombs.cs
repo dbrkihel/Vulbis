@@ -33,9 +33,8 @@ namespace Vulbis.Server.Managers
     /// measured it off 96 detonations in the Wireshark captures and wrote the four rows down.
     ///
     /// The rows were right and the conclusion was wrong. The table is in the client, in a class
-    /// called <c>SpellBombData</c>, dumped to <c>dofus3_data/bomb_spells.json</c>; I had only
-    /// looked in the database. <c>tools/extract_bomb_spells.py</c> turns it into
-    /// <c>imported/bombas.json</c> and this reads that.
+    /// called <c>SpellBombData</c>; I had only looked in the database.
+    /// <c>tools/importer</c> turns it into <c>imported/bombs.json</c> and this reads that.
     ///
     /// What the swap bought, beyond deleting eight literals: it carries TEN bombs and not the four
     /// the Rogue throws, and two fields the measurement never gave me -- the chain-reaction spell
@@ -82,10 +81,10 @@ namespace Vulbis.Server.Managers
                             table[template] = new BombData
                             {
                                 Explosion = Number(entry.Value, "explosion"),
-                                OnTarget = Number(entry.Value, "alObjetivo"),
-                                ChainReaction = Number(entry.Value, "cadena"),
-                                Wall = Number(entry.Value, "muro"),
-                                ComboCoefficient = Number(entry.Value, "coeficienteDeCombo"),
+                                OnTarget = Number(entry.Value, "instant"),
+                                ChainReaction = Number(entry.Value, "chain"),
+                                Wall = Number(entry.Value, "wall"),
+                                ComboCoefficient = Number(entry.Value, "combo"),
                             };
                         }
                     }

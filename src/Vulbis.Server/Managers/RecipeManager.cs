@@ -1,8 +1,5 @@
-using Vulbis.Launcher;
 using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
@@ -71,103 +68,9 @@ namespace Vulbis.Server.Managers
 
         public static void Initialize()
         {
-            ImportIfAvailable();
             LoadFromDatabase();
             RestoreBalanceRecipes();
             Console.WriteLine($"[Recipes] {_byResult.Count} recipes loaded.");
-        }
-
-        private static void ImportIfAvailable()
-        {
-            string path = Paths.RecipesJson;
-            if (!File.Exists(path))
-            {
-                Console.WriteLine($"[Recipes] {path} is missing; the catalogue already in the database is used.");
-                return;
-            }
-
-            try
-            {
-                using var document = JsonDocument.Parse(File.ReadAllText(path));
-                var rows = new List<RecipeDefinition>();
-                foreach (var data in DofusDudeCatalog.Rows(document))
-                {
-                    var ingredientIds = DofusDudeCatalog.IntArray(data, "ingredientIds");
-                    var quantities = DofusDudeCatalog.IntArray(data, "quantities");
-                    if (ingredientIds.Count != quantities.Count)
-                        throw new InvalidOperationException(
-                            $"Recipe {DofusDudeCatalog.Int32(data, "resultId")}: ingredients and quantities do not match.");
-
-                    var recipe = new RecipeDefinition
-                    {
-                        ResultId = DofusDudeCatalog.Int32(data, "resultId"),
-                        ResultNameId = DofusDudeCatalog.Int64(data, "resultNameId"),
-                        ResultTypeId = DofusDudeCatalog.Int32(data, "resultTypeId"),
-                        ResultLevel = DofusDudeCatalog.Int32(data, "resultLevel"),
-                        JobId = DofusDudeCatalog.Int32(data, "jobId"),
-                        SkillId = DofusDudeCatalog.Int32(data, "skillId"),
-                    };
-                    for (int i = 0; i < ingredientIds.Count; i++)
-                        recipe.MutableIngredients.Add(new RecipeIngredient(ingredientIds[i], quantities[i]));
-                    rows.Add(recipe);
-                }
-                if (rows.Count == 0) throw new InvalidOperationException("The recipes catalogue is empty.");
-                Import(rows);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Recipes] Import cancelled, the database's catalogue is kept: {ex.Message}");
-            }
-        }
-
-        private static void Import(List<RecipeDefinition> rows)
-        {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-            connection.Open();
-            using var transaction = connection.BeginTransaction();
-            foreach (string table in new[] { "RecipeIngredients", "Recipes" })
-            {
-                using var delete = connection.CreateCommand();
-                delete.Transaction = transaction;
-                delete.CommandText = $"DELETE FROM {table};";
-                delete.ExecuteNonQuery();
-            }
-
-            using var recipeCommand = connection.CreateCommand();
-            recipeCommand.Transaction = transaction;
-            recipeCommand.CommandText = @"INSERT INTO Recipes
-                (ResultId,ResultNameId,ResultTypeId,ResultLevel,JobId,SkillId)
-                VALUES($result,$name,$type,$level,$job,$skill);";
-            foreach (string parameter in new[] { "$result", "$name", "$type", "$level", "$job", "$skill" })
-                recipeCommand.Parameters.Add(parameter, SqliteType.Integer);
-
-            using var ingredientCommand = connection.CreateCommand();
-            ingredientCommand.Transaction = transaction;
-            ingredientCommand.CommandText = @"INSERT INTO RecipeIngredients
-                (ResultId,Position,IngredientId,Quantity) VALUES($result,$position,$item,$quantity);";
-            ingredientCommand.Parameters.Add("$result", SqliteType.Integer);
-            ingredientCommand.Parameters.Add("$position", SqliteType.Integer);
-            ingredientCommand.Parameters.Add("$item", SqliteType.Integer);
-            ingredientCommand.Parameters.Add("$quantity", SqliteType.Integer);
-
-            foreach (var row in rows)
-            {
-                object[] values = { row.ResultId, row.ResultNameId, row.ResultTypeId,
-                                    row.ResultLevel, row.JobId, row.SkillId };
-                for (int i = 0; i < recipeCommand.Parameters.Count; i++)
-                    recipeCommand.Parameters[i].Value = values[i];
-                recipeCommand.ExecuteNonQuery();
-
-                for (int i = 0; i < row.Ingredients.Count; i++)
-                {
-                    ingredientCommand.Parameters["$result"].Value = row.ResultId;
-                    ingredientCommand.Parameters["$position"].Value = i;
-                    ingredientCommand.Parameters["$item"].Value = row.Ingredients[i].ItemId;
-                    ingredientCommand.Parameters["$quantity"].Value = row.Ingredients[i].Quantity;
-                    ingredientCommand.ExecuteNonQuery();
-                }
-            }
-            transaction.Commit();
         }
 
         private static void LoadFromDatabase()

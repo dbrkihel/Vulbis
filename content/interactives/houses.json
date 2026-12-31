@@ -1,0 +1,23 @@
+{
+  "doors": [19725, 19726, 19727, 19751, 21763, 21764, 21765, 21766, 21767, 21778, 21962, 21964, 21966, 21967, 21968, 29518, 29520, 30194, 31642, 31643, 31645, 31646, 35860, 35865, 38090, 38091, 38092, 38093, 42274, 44177, 44180, 62995, 67953, 67987, 304593, 304594, 304595, 304596, 304598, 701340],
+  "chests": [682, 12367, 15817, 46581],
+  "insideDoors": [44035],
+  "stars": [335, 3507, 3518, 3519, 3520, 3521, 3522, 30813, 32803, 33087, 39403, 44322],
+  "places": [
+    { "name": "Madrestam", "streets": [1, 482], "insides": [1], "models": [237, 239, 249, 255, 257], "copies": 1 },
+    { "name": "Amakna Village", "streets": [3, 4, 5, 10, 170, 479, 480, 481, 485], "insides": [10, 5], "models": [281, 284, 286, 288, 291, 292, 316], "copies": 1 },
+    { "name": "Amakna Castle", "streets": [180], "insides": [180], "models": [303, 307, 311, 312], "copies": 1 },
+    { "name": "Tainela", "streets": [30], "insides": [30], "models": [376, 377, 378, 379, 380, 381, 382], "copies": 2 },
+    { "name": "Sufokia", "streets": [32], "insides": [32], "models": [215, 213, 231], "copies": 2 },
+    { "name": "Astrub", "streets": [95], "insides": [95], "models": [394, 396, 398, 400], "copies": 6 },
+    { "name": "Breeder Village", "streets": [182, 235], "insides": [182], "models": [232, 234, 235, 236], "copies": 1 },
+    { "name": "Lakeside Palace", "streets": [231], "insides": [231], "models": [314], "copies": 1 },
+    { "name": "Coastal Village", "streets": [453, 454, 466], "insides": [466], "models": [261, 262, 263], "copies": 1 },
+    { "name": "Canopy Village", "streets": [469], "insides": [469], "indoors": [87556096, 87556098, 87556100, 87556102, 87556104, 87556106, 87557122, 87557124, 87557128, 87557130, 87558148, 87558154], "models": [258, 259, 260], "copies": 1 },
+    { "name": "Kanig Village", "streets": [519, 809], "insides": [519, 809], "models": [383, 385, 386], "copies": 1 },
+    { "name": "Permafrost Port", "streets": [600], "insides": [600], "models": [341, 345, 349], "copies": 1 },
+    { "name": "Frigost Village", "streets": [601, 602], "insides": [601], "models": [317, 321, 325], "copies": 1 },
+    { "name": "Bonta", "streets": [973, 974, 975, 976], "insides": [984], "models": [442, 445, 446, 414, 415, 416, 417, 418, 419, 420, 421, 422], "copies": 6 },
+    { "name": "Brakmar", "streets": [977, 978, 980, 982], "insides": [983], "models": [423, 428, 433, 435, 436, 437, 438, 439, 440, 441], "copies": 6 }
+  ]
+}

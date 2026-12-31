@@ -21,7 +21,7 @@ namespace Vulbis.Server.Managers
     ///   vitality                                  1, always
     ///   wisdom                                    3, always
     ///
-    /// From data_assets_breedsdataroot.asset.bundle through extract_breed_stats.py.
+    /// From data_assets_breedsdataroot.asset.bundle through tools/importer.
     /// </summary>
     public static class BreedStatCost
     {
@@ -80,7 +80,7 @@ namespace Vulbis.Server.Managers
             {
                 Console.WriteLine($"[BreedStatCost] WARNING: {Path.GetFileName(path)} is not there. " +
                                   "Spending points will use the shared default bands; run " +
-                                  "extract_breed_stats.py.");
+                                  "tools/importer.");
                 return;
             }
 

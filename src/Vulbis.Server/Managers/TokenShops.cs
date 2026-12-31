@@ -27,7 +27,7 @@ namespace Vulbis.Server.Managers
     ///
     /// What each token shop sells and at what price does NOT come from any capture: it is our
     /// content. That is why it lives in its own file, imported/tiendas_en_fichas.json, written by hand and
-    /// not generated. The normal catalogue, imported/npc_shops.json, is remade by tools/extraer_tiendas.py
+    /// not generated. The normal catalogue, imported/npc_shops.json, is remade by tools/importer
     /// every time it is measured again, so putting this there would be losing it on the next round.
     ///
     /// If the file is not there, or is empty, nothing happens: no shop charges in tokens and everything
@@ -68,58 +68,28 @@ namespace Vulbis.Server.Managers
             string path = Paths.TokenShopsJson;
             if (!File.Exists(path))
             {
-                Console.WriteLine("[Shops] No shop charges in tokens: there is no " +
-                                  $"{Path.GetFileName(path)}.");
+                Console.WriteLine($"[Shops] No shop charges in tokens: there is no {Path.GetFileName(path)}.");
                 return;
             }
 
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("tiendas", out var tiendas))
+                foreach (var entry in doc.RootElement.GetProperty("shops").EnumerateArray())
                 {
-                    Console.WriteLine("[Shops] The token shops file has no «tiendas».");
-                    return;
-                }
-
-                foreach (var entrada in tiendas.EnumerateObject())
-                {
-                    if (!int.TryParse(entrada.Name, out int npcId)) continue;
-
-                    var shop = new Shop();
-                    if (entrada.Value.TryGetProperty("moneda", out var moneda))
-                        shop.TokenGid = moneda.GetInt32();
-
-                    // Without a currency it is not a token shop. It is skipped instead of charging in kamas
-                    // by accident, which is what the client would do with an f3 at zero.
+                    int npcId = entry.GetProperty("npc").GetInt32();
+                    var shop = new Shop { TokenGid = entry.GetProperty("token").GetInt32() };
+                    // Without a token it would charge in kamas by accident.
                     if (shop.TokenGid <= 0)
                     {
-                        Console.WriteLine($"[Shops] Vendor {npcId} does not say which currency it asks for; " +
-                                          "ignored.");
+                        Console.WriteLine($"[Shops] Vendor {npcId} does not say which token it asks for; ignored.");
                         continue;
                     }
-
-                    if (entrada.Value.TryGetProperty("precio", out var suelto))
-                        shop.ShopPrice = suelto.GetInt64();
-
-                    if (entrada.Value.TryGetProperty("preciosPorTipo", out var porTipo))
-                    {
-                        foreach (var precio in porTipo.EnumerateObject())
-                        {
-                            if (!int.TryParse(precio.Name, out int tipo)) continue;
-                            shop.PricesByType[tipo] = precio.Value.GetInt64();
-                        }
-                    }
-
-                    if (entrada.Value.TryGetProperty("precios", out var precios))
-                    {
-                        foreach (var precio in precios.EnumerateObject())
-                        {
-                            if (!int.TryParse(precio.Name, out int gid)) continue;
-                            shop.Prices[gid] = precio.Value.GetInt64();
-                        }
-                    }
-
+                    if (entry.TryGetProperty("price", out var price)) shop.ShopPrice = price.GetInt64();
+                    if (entry.TryGetProperty("pricesByType", out var byType))
+                        foreach (var row in byType.EnumerateObject()) shop.PricesByType[int.Parse(row.Name)] = row.Value.GetInt64();
+                    if (entry.TryGetProperty("prices", out var prices))
+                        foreach (var row in prices.EnumerateObject()) shop.Prices[int.Parse(row.Name)] = row.Value.GetInt64();
                     _byNpc[npcId] = shop;
                 }
 

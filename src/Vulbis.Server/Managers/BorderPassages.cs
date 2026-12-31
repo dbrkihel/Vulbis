@@ -8,7 +8,7 @@ using Vulbis.Launcher;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// Map borders with a destination from the Dofus 2.73 world graph or from
+    /// Map borders with a destination from the client's world graph or from
     /// an authored correction (content/maps/borders.json).
     /// </summary>
     /// <remarks>
@@ -74,7 +74,7 @@ namespace Vulbis.Server.Managers
                 if (_byBorder != null) return _byBorder;
                 var all = new List<Passage>();
                 Read(Paths.ContentFile("maps/borders.json"), all);
-                Read(Paths.WorldGraphBorderPassagesJson, all);
+                Read(Paths.BorderPassagesJson, all);
                 _byBorder = all
                     .GroupBy(p => (p.Map, p.Way))
                     .ToDictionary(g => g.Key,

@@ -14,8 +14,8 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The client's 1,410 suggestions and their 19 categories (imported/activity_suggestions_*.json,
-    /// tools/extract_activity_suggestions.py): a category, a level, a map, a large card or not,
+    /// The client's 1,410 suggestions and their 19 categories (imported/activity_suggestions.json,
+    /// tools/importer): a category, a level, a map, a large card or not,
     /// and a date window for the seasonal ones.
     /// </para>
     /// <para>

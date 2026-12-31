@@ -13,7 +13,7 @@ internal static class Church
 {
     internal const long Map = 99094023;
     internal const int Priest = 163;
-    // The two marks on the carpet beside the priest (cell 330 in content/npcs/official.json).
+    // The two marks on the carpet beside the priest (cell 330).
     internal static bool AtAltar(int first, int second) => (first, second) is (329, 358) or (358, 329);
     private const int Ring = 1501;
     private sealed record Offer(long Character, long Partner, DateTime Until, bool Accepted);

@@ -10,7 +10,7 @@ namespace Vulbis.Server.Managers
 {
     /// <summary>
     /// The guild's weekly missions («Encargos»): twelve drawn each week from the client's catalogue
-    /// (imported/guild_missions_*.json, tools/extract_guild_missions.py), in the ranks and categories
+    /// (imported/guild_missions.json, tools/importer), in the ranks and categories
     /// the guild chose with its tier.
     /// </summary>
     /// <remarks>

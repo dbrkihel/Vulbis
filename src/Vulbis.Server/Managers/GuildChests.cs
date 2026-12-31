@@ -95,7 +95,7 @@ namespace Vulbis.Server.Managers
         /// <summary>
         /// How many tabs a guild has: the founding one, and one more for each «Pestaña de cofre» its
         /// level has reached -- the client's GuildLevelRewardData, picto "guildBank", at levels 3, 7
-        /// and 11 (imported/guild_level_rewards_*.json, tools/extract_guild_level_rewards.py).
+        /// and 11 (imported/guild_level_rewards.json, tools/importer).
         /// </summary>
         public static int TabsOf(long guildId)
         {
@@ -115,7 +115,7 @@ namespace Vulbis.Server.Managers
 
         private static IReadOnlyList<int> ReadTabLevels()
         {
-            string path = Vulbis.Launcher.Paths.Resolve("guild_level_rewards_3.6.10.11.json");
+            string path = Vulbis.Launcher.Paths.Resolve("guild_level_rewards.json");
             var levels = new List<int>();
             try
             {

@@ -7,6 +7,8 @@
 | `banner/` | Top of the pages, GitHub's social preview, Discord / Topo das páginas, prévia do GitHub, Discord |
 | `vulbis-colors.json`, `vulbis-tokens.css` | The colours, for programs and pages / As cores, para programas e páginas |
 
+**[Reserved licence / Licença reservada](LICENSE.md)**
+
 **English.** Titles are in Space Grotesk and text in Inter, both under the SIL Open Font License. Do not redraw, recolour
 or stretch the logo: use the version made for the background. The launcher draws the logo from the same shapes, in
 `src/Vulbis.Launcher/Brand.cs`.

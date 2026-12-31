@@ -260,7 +260,6 @@ namespace Vulbis.Protocol.Framing
             // Use a diagnostic copy; neither projection nor redaction changes dispatched bytes.
             byte[] shown = Vulbis.Server.Diagnostics.TrafficRedaction.Scrub(payload, payload.Length);
             bool mapped = Vulbis.Server.Diagnostics.GameTrafficFormatter.TryFormat(shown, out string name, out string fields);
-            if (name.Length == 0) name = Vulbis.Server.Managers.NameBinding.Of(opcode);
             if (name.Length == 0) name = Op.Label(opcode);
             if (name.Length == 0)
             {

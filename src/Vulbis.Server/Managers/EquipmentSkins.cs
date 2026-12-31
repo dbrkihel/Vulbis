@@ -12,8 +12,8 @@ namespace Vulbis.Server.Managers
     ///
     /// Not to be confused with <see cref="Cosmetics"/>, which is about appearance garments (Merkasako):
     /// those are indexed by the cosmetic garment's gid, and this by the real item's TEMPLATE ID
-    /// (ItemTemplates.Id), measured on the tournament server's captures with
-    /// tools/extraer_equipo_real.py. See equipment_skins.json.
+    /// (ItemTemplates.Id). tools/importer/looks.py works them out from the client's pictures
+    /// (item_looks.json), and content/items/looks.json puts right what it got wrong.
     /// </summary>
     public static class EquipmentSkins
     {
@@ -32,8 +32,8 @@ namespace Vulbis.Server.Managers
         /// <remarks>
         /// CALLING IT AGAIN DOES NOTHING, ON PURPOSE. It used to clear the table and read the file
         /// afresh, and while it did that -- holding a lock no reader takes -- everybody building a
-        /// look saw an empty table, or worse, one being written under them. equipment_skins.json is
-        /// a measurement that does not change while the server is up, so there was nothing to
+        /// look saw an empty table, or worse, one being written under them. item_looks.json is
+        /// a table that does not change while the server is up, so there was nothing to
         /// reload.
         /// </remarks>
         public static void Initialize() => EnsureLoaded();
@@ -60,7 +60,12 @@ namespace Vulbis.Server.Managers
 
         private static void Load()
         {
-            string path = Paths.EquipmentSkinsJson;
+            Load(Paths.ItemLooksJson);
+            Load(Paths.WrittenItemLooksJson);
+        }
+
+        private static void Load(string path)
+        {
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Equipment] {Path.GetFileName(path)} is missing.");
@@ -70,7 +75,7 @@ namespace Vulbis.Server.Managers
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("skins", out var skins)) return;
+                if (!doc.RootElement.TryGetProperty("equipment", out var skins)) return;
 
                 foreach (var entry in skins.EnumerateObject())
                 {
@@ -104,10 +109,10 @@ namespace Vulbis.Server.Managers
 
         private static Dictionary<int, int>? _typeOfSkin;
 
-        /// <summary>Every real item with its skin measured.</summary>
+        /// <summary>Every real item whose skin is known.</summary>
         public static IReadOnlyDictionary<int, int> All { get { EnsureLoaded(); return _skins; } }
 
-        /// <summary>The skin that real item puts in, or zero if we do not have it measured.</summary>
+        /// <summary>The skin that real item puts in, or zero if it is not known.</summary>
         public static int SkinOf(int templateId)
         {
             EnsureLoaded();

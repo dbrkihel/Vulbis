@@ -153,7 +153,7 @@ namespace Vulbis.Server.Managers
                     if (!File.Exists(path))
                     {
                         Console.WriteLine($"[SpellStates] {Path.GetFileName(path)} is not there; no state " +
-                                          "makes anybody invulnerable. Run extract_spell_states.py.");
+                                          "makes anybody invulnerable. Run tools/importer.");
                     }
                     else
                     {

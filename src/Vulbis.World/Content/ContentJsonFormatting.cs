@@ -182,7 +182,7 @@ namespace Vulbis.World.Content
 
         private static string Key(JsonElement value, string[] fields)
             => JsonSerializer.Serialize(fields.Select(field => value.TryGetProperty(field, out var part)
-                ? part.GetRawText() : field == "shape" ? JsonSerializer.Serialize(PacketShapeKey.AnyShape) : "0"));
+                ? part.GetRawText() : field == "shape" ? JsonSerializer.Serialize("*") : "0"));
 
         private sealed class Node
         {

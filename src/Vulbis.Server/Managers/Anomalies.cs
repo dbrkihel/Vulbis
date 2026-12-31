@@ -27,18 +27,12 @@ namespace Vulbis.Server.Managers
     /// And on choosing it the client answers <c>hjc { f2: 4, f3: subarea }</c> -- the SUBAREA, not the
     /// map, which is the reverse of the zaap and the zaapi. That is why they are indexed by subarea.
     ///
-    /// ─── What is measured and what is ours ──────────────────────────────────────────────────
+    /// ─── Where it comes from ────────────────────────────────────────────────────────────────
     ///
-    /// Measured: the 120 minutes of duration (it comes out like that in the 27 entries), that f2 goes
-    /// down minute by minute -- between two captures 70.9 seconds apart, five of the six active
-    /// anomalies went down exactly 1 --, that the level is the subarea's (16 of 16), that it costs the
-    /// same as going to that map by zaap, and that one lands on map 196085762, of subarea 916,
-    /// «Anomalías temporales».
-    ///
-    /// Ours: WHICH ones are active. Ankama's server rotates about six every two hours and that rotation
-    /// is in no client data. Here the sixteen measured ones are offered, all at once, each with its
-    /// clock. It is the honest decision: making up a rotation would not make it more real, it would
-    /// only hide half the anomalies half the time.
+    /// The vestiges are the client's (imported/anomalies.json): the maps that have one, with their subarea and its
+    /// level. How long an anomaly lasts and the map one lands on when its place is not written are ours
+    /// (content/anomalies/places.json), and so is which ones are active: all of them at once, each with its clock,
+    /// the client saying nothing of a rotation.
     /// </summary>
     public static class Anomalies
     {
@@ -48,9 +42,9 @@ namespace Vulbis.Server.Managers
         /// <summary>An anomaly: where its vestige is and which zone it belongs to.</summary>
         public readonly struct Anomaly
         {
-            public Anomaly(long mapId, int subAreaId, int level, string name)
+            public Anomaly(long mapId, int subAreaId, int level)
             {
-                MapId = mapId; SubAreaId = subAreaId; Level = level; Name = name;
+                MapId = mapId; SubAreaId = subAreaId; Level = level;
             }
 
             /// <summary>The map where the vestige is. It is what is charged, like a zaap.</summary>
@@ -60,7 +54,6 @@ namespace Vulbis.Server.Managers
             public int SubAreaId { get; }
 
             public int Level { get; }
-            public string Name { get; }
         }
 
         private static readonly List<Anomaly> _all = new();
@@ -123,11 +116,11 @@ namespace Vulbis.Server.Managers
 
         private static void Load()
         {
-            string path = Paths.Resolve("anomalias_3.6.10.10.json");
+            string path = Paths.Resolve("anomalies.json");
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Anomalies] {Path.GetFileName(path)} is missing; without it there is no " +
-                                  "anomalies tab. Generate it with tools/extraer_anomalias.py.");
+                                  "anomalies tab. Generate it with tools/importer.");
                 return;
             }
 
@@ -136,20 +129,20 @@ namespace Vulbis.Server.Managers
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 var root = doc.RootElement;
 
-                if (root.TryGetProperty("duracion", out var duration) && duration.GetInt32() > 0)
-                    _duration = duration.GetInt32();
-                if (root.TryGetProperty("mapaDestino", out var arrival))
-                    _arrivalMap = arrival.GetInt64();
+                using (var ours = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("anomalies/places.json"))))
+                {
+                    _duration = ours.RootElement.GetProperty("minutes").GetInt32();
+                    _arrivalMap = ours.RootElement.GetProperty("arrivalMap").GetInt64();
+                }
 
-                if (root.TryGetProperty("anomalias", out var list))
+                if (root.TryGetProperty("anomalies", out var list))
                 {
                     foreach (var entry in list.EnumerateArray())
                     {
                         var anomaly = new Anomaly(
-                            entry.GetProperty("mapa").GetInt64(),
-                            entry.GetProperty("subzona").GetInt32(),
-                            entry.TryGetProperty("nivel", out var level) ? level.GetInt32() : 0,
-                            entry.TryGetProperty("nombre", out var name) ? (name.GetString() ?? "") : "");
+                            entry.GetProperty("map").GetInt64(),
+                            entry.GetProperty("subarea").GetInt32(),
+                            entry.TryGetProperty("level", out var level) ? level.GetInt32() : 0);
 
                         if (anomaly.SubAreaId == 0) continue;
                         _all.Add(anomaly);

@@ -36,7 +36,8 @@ Each stage ends with something that can be used and checked. A stage starts when
 - [x] Check of `content/` against the imported data.
 - [x] Put new data in a server without touching its players.
 - [x] Everything a client holds is read from it again on every import.
-- [ ] The notes no client has, out of the earlier folder, so that a client alone is enough.
+- [x] What no client says, worked out by rules or written in `content/`, so that a client alone is enough.
+- [ ] Play through a server made this way, and correct what the rules got wrong.
 
 **Done when** a server starts from an empty data folder and a client, with nothing copied by hand.
 

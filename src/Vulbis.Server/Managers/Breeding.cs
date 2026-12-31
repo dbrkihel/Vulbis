@@ -17,7 +17,7 @@ namespace Vulbis.Server.Managers
     /// gate of type 120, «Cercado», whose skill «Abrir el cercado de …» (423 to 428) belongs to the
     /// breeder job (79). Each paddock holds ten rides and has six gauges, two of them on at a time,
     /// each one charged with fuel up to a tier. Generated from the client by
-    /// tools/extract_breeding.py; see the client's own guide, texts 1178359 and 1178404.
+    /// tools/importer; see the client's own guide, texts 1178359 and 1178404.
     /// </remarks>
     public static class Breeding
     {
@@ -181,7 +181,7 @@ namespace Vulbis.Server.Managers
             int gateType = 0;
             if (!File.Exists(path))
             {
-                Console.WriteLine($"[Breeding] {path} not found: no paddock can be opened. Generate it with tools/extract_breeding.py.");
+                Console.WriteLine($"[Breeding] {path} not found: no paddock can be opened. Generate it with tools/importer.");
                 return new Document(gateType, paddocks, gauges, rides, new Dictionary<int, Ride>(), species, rideGauges,
                                     evolutions, 0, 0, 1, nets, wildRides);
             }

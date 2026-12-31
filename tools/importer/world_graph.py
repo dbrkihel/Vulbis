@@ -7,13 +7,14 @@ scroll's own m_transitionMapId is the raw neighbour, often a map that does not e
 that make it: 1 and 2 the borders, 8 a cell stepped on, 32 an element used, with the element's id, its cell, the
 client's skill and the client's own criterion, which the catalogue keeps as it is written.
 
-The rows are those of tools/extraer_world_graph.py, which read the same graph out of a Dofus 2.73 dump, under the
-same rules. The graph has no arrival cell: it is approximated by the cell of the element that leads back, or the
-free walkable cell nearest the star that leads back, and the server snaps it to a walkable one on landing; every
-row says so (arrivalCellIsApproximate, confidence). A passage with no way back has no arrival at all: it is counted
-(withoutReturnPath) and left out. An element with several destinations (a lift, a dungeon's instanced rooms, a
-terrace per quest) is not one teleport: its rows come switched off as "ambiguous", for the importer to store
-without choosing one; the ways it opens are written in content/interactives/ways.json.
+The graph has no arrival cell: it is approximated by the cell of the element that leads back, by the free
+walkable cell nearest the star that leads back, or by the middle of the map where nothing leads back, and the server
+snaps it to a walkable one on landing; every row says so (arrivalCellIsApproximate, confidence). Inside a dungeon,
+where the end of a fight is what moves between rooms, a way without a door back is only counted (oneWayInDungeons).
+
+An element with several destinations (a lift, a dungeon's instanced rooms, a terrace per quest) has them all when
+their criteria tell them apart: the first that holds is the one. Otherwise its rows come switched off as "ambiguous",
+for the importer to store without choosing one; the ways it opens are written in content/interactives/ways.json.
 
 Pm in a criterion is the map the player stands on. Where several maps share one network of doors (the Keleto
 canals of Srambad), the client hangs every map's transition on each map's element, each gated by Pm=<its map>:
@@ -26,9 +27,11 @@ from collections import defaultdict
 
 BUNDLE = 'aa/StandaloneWindows64/worldassets_assets_all.bundle'
 ASSET = 'Assets/Content/World/world-graph.asset'
-CELL, INTERACTIVE = 8, 32
-# The suns and stars stepped on to pass: 3507, 3518 and 3519 measured with type -1 in the official jss, 3520-3522
-# the same family. A cell passage with anything else on that cell (furniture, a workshop) is left alone.
+BORDER, CELL, INTERACTIVE = 2, 8, 32
+WAYS = {0: 'right', 2: 'down', 4: 'left', 6: 'up'}
+CENTRE = 280
+# The suns and stars stepped on to pass, which the client draws when declared with type -1: 3507, 3518, 3519 and 3520-3522,
+# one family. A cell passage with anything else on that cell (furniture, a workshop) is left alone.
 SUNS = {3507, 3518, 3519, 3520, 3521, 3522}
 USE_SKILL = 114  # TeleportManager.UseSkill: what every catalogue route is declared with
 GENERIC_TYPE, STEPPED_TYPE = 0, -1
@@ -43,7 +46,7 @@ def read(streaming):
     tree = UnityPy.load(str(path)).container[ASSET].deref().read_typetree()
     return [(edge['m_from']['m_mapId'], edge['m_to']['m_mapId'],
              [dict(type=t['m_type'], skill=t['m_skillId'], criterion=t['m_criterion'] or '', cell=t['m_cellId'],
-                   element=t['m_id']) for t in edge['m_transitions']])
+                   element=t['m_id'], way=WAYS.get(t['m_direction'], '')) for t in edge['m_transitions']])
             for targets in tree['m_edges']['m_values'] for edge in targets['m_values']]
 
 
@@ -119,6 +122,60 @@ def distance(a, b):
     return abs(xa - xb) + abs(ya - yb)
 
 
+def floor_passages(edges, routes, walkable, maps):
+    """The cells that send elsewhere with no element to show for it: stairs, holes and thresholds.
+
+    What an element's route already does is left to it. The arrival is the free cell nearest the way back, or the middle of the map."""
+    taken = {(row['sourceMapId'], row['sourceCellId']) for row in routes if row['enabled']}
+    steps, back = defaultdict(set), {}
+    for source, target, transitions in edges:
+        for t in transitions:
+            if t['type'] == CELL and t['cell'] >= 0:
+                steps[source].add(t['cell'])
+            if t['type'] != INTERACTIVE or t['element'] > 0:
+                back.setdefault((source, target), t['cell'])
+    found = {}
+    for source, target, transitions in edges:
+        for t in transitions:
+            if t['type'] != CELL or t['cell'] < 0 or (source, t['cell']) in taken or source <= 0 or not {source, target} <= maps:
+                continue
+            free = [cell for cell in walkable.get(str(target), []) if cell not in steps[target]]
+            to = back.get((target, source), CENTRE)
+            row = dict(map=source, cell=t['cell'], toMap=target, toCell=min(free, key=lambda cell: (distance(cell, to), cell), default=to))
+            if t['criterion']:
+                row['criterion'] = t['criterion']
+            found[(source, t['cell'], target)] = row
+    return dict(passages=[found[key] for key in sorted(found)])
+
+
+FROM_CELLS = re.compile(r'#?\(?((?:PC=\d+\|?)+)\)?')
+
+
+def border_passages(edges, scrolls, maps):
+    """The borders that lead somewhere else than the map the client's scrolls name, or only from some cells or to some players.
+
+    scrolls: {map: {way: map}}. A criterion of nothing but cells (PC) is the stretch of border it is about."""
+    back = {}
+    for source, target, transitions in edges:
+        for t in transitions:
+            if t['type'] == BORDER:
+                back.setdefault((source, target), t['cell'])
+    found = {}
+    for source, target, transitions in edges:
+        for t in transitions:
+            if t['type'] != BORDER or not t['way'] or not {source, target} <= maps:
+                continue
+            if not t['criterion'] and scrolls.get(source, {}).get(t['way']) == target:
+                continue
+            stretch = FROM_CELLS.fullmatch(t['criterion'])
+            cells = [int(cell) for cell in re.findall(r'\d+', stretch[1])] if stretch else None
+            landing = back.get((target, source))
+            found[(source, t['way'], target, t['criterion'])] = dict(
+                map=source, way=t['way'], cells=sorted(cells) if cells else None, criterion='' if stretch else t['criterion'], toMap=target,
+                toCell=landing if landing is not None and landing >= 0 else None)
+    return dict(borders=[found[key] for key in sorted(found)])
+
+
 def teleports(edges, elements, walkable, maps, rooms, version):
     """The catalogue (schema 1, as TeleportManager imports it) of the graph's interactive and sun passages.
 
@@ -159,9 +216,10 @@ def teleports(edges, elements, walkable, maps, rooms, version):
                 stepped[key] |= {other['c'] for other in halves(key, element)}
 
     def arrival(target, cells):
-        if cells[0] >= 0:
+        """Where one comes out: at the way back, on the free cell nearest the star, or in the middle where nothing leads back."""
+        if cells and cells[0] >= 0:
             return cells[0]
-        star = -1 - cells[0]
+        star = -1 - cells[0] if cells else CENTRE
         free = [cell for cell in walkable.get(str(target), []) if cell not in stepped[target]]
         return min(free, key=lambda cell: (distance(cell, star), cell)) if free else star
 
@@ -169,7 +227,7 @@ def teleports(edges, elements, walkable, maps, rooms, version):
 
     def route(source, element, target, cell, kind, criterion, confidence, enabled=True, **extra):
         return dict(sourceMapId=source, elementId=element['e'], sourceCellId=element['c'], gfxId=element['g'],
-                    interactiveType=kind, typeSource=source_version, skillId=USE_SKILL, destinationMapId=target,
+                    interactiveType=STEPPED_TYPE if element['g'] in SUNS else kind, typeSource=source_version, skillId=USE_SKILL, destinationMapId=target,
                     destinationCellId=cell, sourceVersion=source_version, confidence=confidence, enabled=enabled,
                     criterion=criterion, **extra)
 
@@ -193,27 +251,25 @@ def teleports(edges, elements, walkable, maps, rooms, version):
         seen.add((source, element_id))
         # Of several destinations, the one gated to this map is the element's route here.
         own = [target for target, way in destinations.items() if way['own']]
-        for target, way in destinations.items():
-            if target not in maps:
-                continue
-            # Several transitions to one map: any of them lets one through.
-            criteria = way['criteria']
-            criterion = '' if '' in criteria else criteria[0] if len(criteria) == 1 else '|'.join(f'({c})' for c in criteria)
+        # Several transitions to one map: any of them lets one through.
+        asked = {target: '' if '' in way['criteria'] else way['criteria'][0] if len(way['criteria']) == 1
+                 else '|'.join(f'({c})' for c in way['criteria']) for target, way in destinations.items() if target in maps}
+        told_apart = not own and len(set(asked.values())) == len(asked)
+        for target, criterion in asked.items():
+            way = destinations[target]
             extra = dict(graphSkillId=way['skill'])
             if way['cell'] != element['c']:
                 extra['graphCellId'] = way['cell']
             cells = back.get((target, source))
-            if len(destinations) > 1 and own != [target]:
+            if len(asked) > 1 and own != [target] and not told_apart:
                 count['ambiguous'] += 1
                 routes.append(route(source, element, target, arrival(target, cells) if cells else -1, GENERIC_TYPE,
                                     criterion, 'ambiguous', enabled=False, **extra))
-            elif not cells:
-                count['withoutReturnPath'] += 1
-            elif cells[0] < 0 and (criterion or source in rooms):
-                count['star way back, with a criterion or in a dungeon'] += 1
+            elif source in rooms and not criterion and not (cells and cells[0] >= 0):
+                count['oneWayInDungeons'] += 1
             else:
                 routes.append(route(source, element, target, arrival(target, cells), GENERIC_TYPE, criterion,
-                                    'reverse-element-approx', **extra))
+                                    'reverse-element-approx' if cells else 'middle-of-the-map', **extra))
                 count['enabledRoutes'] += 1
 
     for source, target, transitions in edges:
@@ -225,19 +281,18 @@ def teleports(edges, elements, walkable, maps, rooms, version):
             if source not in maps or target not in maps or not here:
                 continue
             cells = back.get((target, source))
-            if not cells:
-                count['withoutReturnPath'] += 1
-            elif source in rooms or t['criterion']:
+            if source in rooms or t['criterion']:
                 count['cell passage with a criterion or in a dungeon'] += 1
             else:
                 for element in [here[0]] + halves(source, here[0]):
                     if (source, element['e']) not in seen:
                         seen.add((source, element['e']))
                         routes.append(route(source, element, target, arrival(target, cells), STEPPED_TYPE, '',
-                                            'cell-transition-approx'))
+                                            'cell-transition-approx' if cells else 'middle-of-the-map'))
                         count['enabledRoutes'] += 1
 
-    routes.sort(key=lambda row: (row['sourceMapId'], row['elementId'], row['destinationMapId']))
+    # Of one element's, the one that asks for nothing goes last: the first that lets one through leads.
+    routes.sort(key=lambda row: (row['sourceMapId'], row['elementId'], not row['criterion'], row['destinationMapId']))
     return {
         'schemaVersion': 1,
         'generatedFor': f'Dofus-{version}',
@@ -245,15 +300,16 @@ def teleports(edges, elements, walkable, maps, rooms, version):
         '_comment': [
             'Made by tools/importer/world_graph.py from the client\'s own world graph. destinationCellId is approximate:',
             'reverse-element-approx, the cell of the element (or the free cell nearest the star) leading back;',
-            'cell-transition-approx, a sun stepped on, the same. ambiguous: one element, several destinations;',
-            'switched off, -1 where no way back gives an arrival. criterion is the client\'s, as it writes it.',
+            'cell-transition-approx, a sun stepped on, the same; middle-of-the-map, where nothing leads back.',
+            'An element may have several destinations: the first whose criterion holds is the one. ambiguous: their',
+            'criteria do not tell them apart; switched off. criterion is the client\'s, as it writes it.',
             'Pm is the map the player stands on: a transition gated to another map is left out (otherMapsTransitions),',
             'and of an element\'s destinations the one gated to its own map is enabled, the rest stay ambiguous.',
             'graphSkillId is the client\'s skill; graphCellId the graph\'s cell where it is not the element\'s.'],
         'graphEdges': len(raw),
         'graphTransitions': sum(len(transitions) for _, _, transitions in raw),
         'interactiveTransitions': sum(1 for _, _, transitions in raw for t in transitions if t['type'] == INTERACTIVE),
-        **{key: count[key] for key in ('withoutReturnPath', 'ambiguous', 'otherMapsTransitions', 'enabledRoutes')},
+        **{key: count[key] for key in ('oneWayInDungeons', 'ambiguous', 'otherMapsTransitions', 'enabledRoutes')},
         'arrivalCellIsApproximate': True,
         'routes': routes,
     }

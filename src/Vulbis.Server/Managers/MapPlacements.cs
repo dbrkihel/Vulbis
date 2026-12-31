@@ -8,7 +8,7 @@ namespace Vulbis.Server.Managers
 {
     /// <summary>
     /// The placement a map flags for itself: the red and blue flags of the client's cellsData[], on
-    /// the 3,885 maps that carry them (imported/map_placements_3.6.10.11.json, extract_map_placements.py).
+    /// the 3,885 maps that carry them (imported/map_placements.json, tools/importer).
     /// </summary>
     /// <remarks>
     /// Most fights are placed by the server, drawn anew each time (PlacementLayout). A board a fight

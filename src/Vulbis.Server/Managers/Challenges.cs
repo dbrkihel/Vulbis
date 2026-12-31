@@ -12,19 +12,14 @@ namespace Vulbis.Server.Managers
     /// ─── Where they come from ───────────────────────────────────────────────────────────────
     ///
     /// From the client's table -- 842 entries in 3.6.10.10, 864 in 3.8.2.5 --, with their names and
-    /// descriptions already translated: AssetImport/catalogue.py writes it out. Each challenge carries
-    /// two criteria in a very short language of its own: <c>activacion</c> says when it can be offered
-    /// and <c>cumplimiento</c> what has to be done to achieve it.
+    /// descriptions already translated: tools/importer writes it out. Each challenge carries
+    /// two criteria in a very short language of its own: <c>activation</c> says when it can be offered
+    /// and <c>completion</c> what has to be done to achieve it.
     ///
     /// ─── The percentage is NOT in the client ────────────────────────────────────────────────
     ///
-    /// The table carries no bonus: the percentage is set by the server and travels on the wire inside
-    /// the ldd. So here there are only those of the FIFTEEN challenges seen going by, and it is their
-    /// base value: the same challenge sometimes comes out with sixty more points -- in the anomaly they
-    /// all carry them --, and that modifier has not been possible to reconstruct.
-    ///
-    /// That is why the emulator offers ONLY those fifteen. Offering the eight hundred with a made-up
-    /// number would be worse: the player would see a challenge promising a bonus nobody has measured.
+    /// The table carries no bonus: the server sets it (<see cref="Handlers.ChallengeWatcher.Watched"/>), and offers
+    /// only the challenges it can judge. One nobody judges would always come out won.
     ///
     /// ─── When a challenge can be offered ────────────────────────────────────────────────────
     ///
@@ -55,11 +50,8 @@ namespace Vulbis.Server.Managers
             /// <summary>What has to be done to meet it. Nobody checks it yet.</summary>
             public string Completion { get; init; } = "";
 
-            /// <summary>The bonus it promises, as a percentage. Zero if it has not been measured.</summary>
+            /// <summary>The bonus it promises, as a percentage. Zero when it is not offered.</summary>
             public int Percent { get; set; }
-
-            /// <summary>Does the percentage come from the wire, or did we set it?</summary>
-            public bool PercentMeasured { get; set; }
 
             /// <summary>Group level above which it can be offered. Zero if not needed.</summary>
             public int MinGroupLevel { get; init; }
@@ -697,22 +689,17 @@ namespace Vulbis.Server.Managers
             {
                 if (reto.Category == 4 && reto.Judged && reto.Percent <= 0)
                 {
-                    // Unmeasured. Dofus pour les Noobs, Les challenges, reports ~80%
-                    // on average after 2.68. Captured percentages take precedence.
+                    // Nothing in the client says it: players put these at some 80 %.
                     reto.Percent = 80;
-                    reto.PercentMeasured = false;
                 }
                 if (!vigilados.TryGetValue(reto.Id, out int puesto)) continue;
                 if (reto.DungeonOnly || reto.ImposedByContent || reto.MinGroupLevel <= 0) continue;
 
-                reto.PercentMeasured = reto.Percent > 0;
                 if (reto.Percent <= 0) reto.Percent = puesto;
                 if (reto.Percent > 0) _offerable.Add(reto);
             }
 
-            int medidos = _offerable.FindAll(r => r.PercentMeasured).Count;
-            Console.WriteLine($"[Challenges] {_offerable.Count} will be offered: {medidos} with the measured " +
-                              $"percentage and {_offerable.Count - medidos} with one set by us.");
+            Console.WriteLine($"[Challenges] {_offerable.Count} will be offered.");
         }
 
         public static Challenge? Get(int id) => _byId.TryGetValue(id, out var reto) ? reto : null;
@@ -733,7 +720,7 @@ namespace Vulbis.Server.Managers
             return reto.ImposedByContent ? 0 : id;
         }
 
-        public static void Initialize() => Initialize(Paths.Resolve("retos_3.6.10.10.json"));
+        public static void Initialize() => Initialize(Paths.Resolve("challenges.json"));
 
         /// <summary>The table at <paramref name="path"/>: the tests' own small ones.</summary>
         internal static void Initialize(string path)
@@ -746,14 +733,14 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Challenges] {Path.GetFileName(path)} is missing; none will be offered. " +
-                                  "Generate it with AssetImport/catalogue.py.");
+                                  "Generate it with tools/importer.");
                 return;
             }
 
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("retos", out var retos)) return;
+                if (!doc.RootElement.TryGetProperty("challenges", out var retos)) return;
 
                 foreach (var entry in retos.EnumerateObject())
                 {
@@ -761,7 +748,7 @@ namespace Vulbis.Server.Managers
                     var d = entry.Value;
 
                     var incompatible = new List<int>();
-                    if (d.TryGetProperty("incompatibles", out var lista))
+                    if (d.TryGetProperty("incompatible", out var lista))
                     {
                         foreach (var uno in lista.EnumerateArray()) incompatible.Add(uno.GetInt32());
                     }
@@ -769,19 +756,18 @@ namespace Vulbis.Server.Managers
                     var reto = new Challenge
                     {
                         Id = id,
-                        Name = Text(d, "nombre"),
-                        Description = Text(d, "descripcion"),
-                        Category = d.TryGetProperty("categoria", out var c) ? c.GetInt32() : 0,
+                        Name = Text(d, "name"),
+                        Description = Text(d, "description"),
+                        Category = d.TryGetProperty("category", out var c) ? c.GetInt32() : 0,
                         Incompatible = incompatible,
-                        Activation = Text(d, "activacion"),
-                        Completion = Text(d, "cumplimiento"),
-                        Percent = LowestSeen(d),
-                        MinGroupLevel = d.TryGetProperty("nivel_umbral", out var u)
+                        Activation = Text(d, "activation"),
+                        Completion = Text(d, "completion"),
+                        MinGroupLevel = d.TryGetProperty("groupLevel", out var u)
                                         && u.ValueKind == JsonValueKind.Number ? u.GetInt32() : 0,
-                        DungeonOnly = d.TryGetProperty("solo_mazmorra", out var m)
+                        DungeonOnly = d.TryGetProperty("dungeonOnly", out var m)
                                       && m.ValueKind == JsonValueKind.True,
                         Monsters = Monsters(d),
-                        Maps = MapsNamed(Text(d, "activacion")),
+                        Maps = MapsNamed(Text(d, "activation")),
                     };
 
                     _byId[id] = reto;
@@ -815,8 +801,7 @@ namespace Vulbis.Server.Managers
                 return;
             }
 
-            Console.WriteLine($"[Challenges] {_byId.Count} challenges, {_offerable.Count} offerable " +
-                              "(the ones with a measured percentage).");
+            Console.WriteLine($"[Challenges] {_byId.Count} challenges.");
         }
 
         /// <summary>
@@ -894,7 +879,7 @@ namespace Vulbis.Server.Managers
         private static List<int> Monsters(JsonElement d)
         {
             var salida = new List<int>();
-            if (d.TryGetProperty("monstruos_requeridos", out var lista)
+            if (d.TryGetProperty("monsters", out var lista)
                 && lista.ValueKind == JsonValueKind.Array)
             {
                 foreach (var uno in lista.EnumerateArray())
@@ -908,31 +893,6 @@ namespace Vulbis.Server.Managers
         private static string Text(JsonElement d, string campo)
             => d.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String
                ? (v.GetString() ?? "") : "";
-
-        /// <summary>
-        /// A challenge's base percentage: the LOWEST of those seen for it.
-        ///
-        /// The lowest is taken because the same challenge sometimes comes out with sixty points more -- 6 at
-        /// 90 and at 150, 40 at 65 and at 125, 971 at 80 and at 140 --, so the high one carries inside a
-        /// fight modifier that has not been possible to reconstruct.
-        ///
-        /// Two of the sixteen stay high by necessity: of 9 and of 969 there is only one reading, and both
-        /// are from fights where the other challenges were raised too. Most likely their base is sixty less,
-        /// but that would already be deducing, so what was measured goes.
-        /// </summary>
-        private static int LowestSeen(JsonElement d)
-        {
-            if (!d.TryGetProperty("porcentajes_vistos", out var vistos)) return 0;
-
-            int menor = 0;
-            foreach (var uno in vistos.EnumerateArray())
-            {
-                if (!uno.TryGetProperty("exp", out var e)) continue;
-                int valor = e.GetInt32();
-                if (valor > 0 && (menor == 0 || valor < menor)) menor = valor;
-            }
-            return menor;
-        }
 
         /// <summary>What <see cref="Pair"/> draws from: above its group level, fit for both sides, not against what is fixed.</summary>
         internal static List<Challenge> Candidates(int groupLevel, (int Players, int Monsters) sides,

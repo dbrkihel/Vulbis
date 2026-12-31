@@ -22,11 +22,9 @@ namespace Vulbis.Server.Managers
     ///
     /// ─── Where it comes from ──────────────────────────────────────────────────────────────
     ///
-    /// imported/mercadillos_3.6.10.10.json, generated from the client's own data and the captures:
-    /// the item types and settings are the kdw's where a capture opens that marketplace (five of
-    /// seven) and inferred from the client's item categories for resources and consumables; the
-    /// counters come from the "Mercadillos" hints of the client and their jss declarations. Its
-    /// comment says which is which, row by row, and which hints could not be resolved.
+    /// imported/marketplaces.json, which the importer makes from the client's auction houses, item types
+    /// and hints: the hints name the marketplaces of each city and their maps, and the counter is the
+    /// drawing found at those maps and nowhere else. The terms of sale are the server's, below.
     /// </remarks>
     public static class Marketplaces
     {
@@ -47,29 +45,23 @@ namespace Vulbis.Server.Managers
             /// <summary>The item types it takes, in the kdw's order.</summary>
             public IReadOnlyList<int> ItemTypes { get; init; } = Array.Empty<int>();
 
-            /// <summary>kdw f1: -1 in every capture, a counter being no NPC.</summary>
-            public int NpcContextualId { get; init; }
+            /// <summary>Who keeps it, on the wire (kdw f1): nobody, a counter being no NPC.</summary>
+            public int NpcContextualId => -1;
 
-            /// <summary>kdw f2: 200. INFERRED to be the highest item level taken.</summary>
-            public int MaxItemLevel { get; init; }
+            /// <summary>The highest item level taken (kdw f2).</summary>
+            public int MaxItemLevel => 200;
 
-            /// <summary>kdw f3: 708. INFERRED to be how many lots an account may have on sale here.</summary>
-            public int MaxListings { get; init; }
+            /// <summary>How many lots an account may have on sale here (kdw f3).</summary>
+            public int MaxListings => 708;
 
-            /// <summary>kdw f5: 2.0, the percentage of the price paid to put a lot on sale.</summary>
-            public float TaxPercentage { get; init; }
+            /// <summary>The percentage of the price paid to put a lot on sale (kdw f5).</summary>
+            public float TaxPercentage => 2;
 
-            /// <summary>kdw f6: 672 hours, the 2,419,200 seconds a new listing's kes counts down.</summary>
-            public int HoursOnSale { get; init; }
+            /// <summary>Four weeks on sale (kdw f6).</summary>
+            public int HoursOnSale => 672;
 
-            /// <summary>kdw f7: 1.0 in the 3.6 captures, and the version's own where it changed (GameVersion.MarketModificationTax).</summary>
-            public float TaxModificationPercentage { get; init; }
-
-            /// <summary>kdw f8: absent in every capture.</summary>
-            public int Unknown8 { get; init; }
-
-            /// <summary>Whether a capture opens it, or its types and settings are inferred.</summary>
-            public bool Measured { get; init; }
+            /// <summary>The percentage paid to change a price (kdw f7).</summary>
+            public float TaxModificationPercentage => Vulbis.Launcher.GameVersion.Compiled.MarketModificationTax ?? 1;
 
             private HashSet<int>? _types;
 
@@ -109,28 +101,15 @@ namespace Vulbis.Server.Managers
             public TimeSpan OnSale => TimeSpan.FromHours(HoursOnSale);
         }
 
-        /// <summary>A hint-resolved counter: which marketplace and how we know.</summary>
-        public sealed class Counter
-        {
-            public int ElementId { get; init; }
-            public int HouseId { get; init; }
-
-            /// <summary>jss, iwo, pista+grafico or pista+grafico unico: see the data file.</summary>
-            public string Source { get; init; } = "";
-        }
-
-        /// <summary>
-        /// The seven marketplaces, their settings and item types, and the counter each one is.
-        /// Generated from the client's AuctionHouses, Interactives and Hints and from the captures.
-        /// </summary>
-        public const string DataFile = "mercadillos_3.6.10.10.json";
+        /// <summary>The seven marketplaces with their item types, and which one each counter opens.</summary>
+        public const string DataFile = "marketplaces.json";
 
         private static readonly Dictionary<int, House> _houses = new Dictionary<int, House>();
-        private static readonly Dictionary<int, Counter> _counters = new Dictionary<int, Counter>();
+        /// <summary>The marketplace of each counter, by its element.</summary>
+        private static readonly Dictionary<int, int> _counters = new Dictionary<int, int>();
 
         /// <summary>
-        /// The skill every counter is declared and used with, "Consultar": the f2 of the jss
-        /// declarations and the f4 of the iwn that answers the iwo, 355 in all of them.
+        /// The skill every counter is declared and used with: «Consult».
         /// </summary>
         public static int Skill { get; private set; }
 
@@ -154,42 +133,27 @@ namespace Vulbis.Server.Managers
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
                 var root = doc.RootElement;
-                Skill = root.GetProperty("habilidad").GetInt32();
+                Skill = root.GetProperty("skill").GetInt32();
 
-                foreach (var entry in root.GetProperty("mercadillos").EnumerateObject())
+                foreach (var entry in root.GetProperty("marketplaces").EnumerateObject())
                 {
                     if (!int.TryParse(entry.Name, out int id)) continue;
                     var v = entry.Value;
-                    var settings = v.GetProperty("ajustes");
                     _houses[id] = new House
                     {
                         Id = id,
-                        InteractiveType = v.GetProperty("tipoInteractivo").GetInt32(),
-                        Name = v.GetProperty("nombre").GetString() ?? "",
-                        Lots = Ints(v.GetProperty("lotes")),
-                        ItemTypes = Ints(v.GetProperty("tiposDeObjeto")),
-                        NpcContextualId = settings.GetProperty("f1").GetInt32(),
-                        MaxItemLevel = settings.GetProperty("f2").GetInt32(),
-                        MaxListings = settings.GetProperty("f3").GetInt32(),
-                        TaxPercentage = settings.GetProperty("f5").GetSingle(),
-                        HoursOnSale = settings.GetProperty("f6").GetInt32(),
-                        TaxModificationPercentage = Vulbis.Launcher.GameVersion.Compiled.MarketModificationTax ?? settings.GetProperty("f7").GetSingle(),
-                        Unknown8 = settings.GetProperty("f8").GetInt32(),
-                        Measured = v.GetProperty("ajustesFuente").GetString() == "kdw",
+                        InteractiveType = v.GetProperty("type").GetInt32(),
+                        Name = v.GetProperty("name").GetString() ?? "",
+                        Lots = Ints(v.GetProperty("lots")),
+                        ItemTypes = Ints(v.GetProperty("itemTypes")),
                     };
                 }
 
-                foreach (var entry in root.GetProperty("elementos").EnumerateObject())
+                foreach (var entry in root.GetProperty("counters").EnumerateObject())
                 {
                     if (!int.TryParse(entry.Name, out int element)) continue;
-                    int house = entry.Value.GetProperty("mercadillo").GetInt32();
-                    if (!_houses.ContainsKey(house)) continue;
-                    _counters[element] = new Counter
-                    {
-                        ElementId = element,
-                        HouseId = house,
-                        Source = entry.Value.GetProperty("fuente").GetString() ?? "",
-                    };
+                    int house = entry.Value.GetInt32();
+                    if (_houses.ContainsKey(house)) _counters[element] = house;
                 }
 
                 Console.WriteLine($"[Marketplaces] {_houses.Count} marketplaces, {_counters.Count} counters.");
@@ -210,13 +174,13 @@ namespace Vulbis.Server.Managers
         public static bool TryGet(int houseId, out House house) => _houses.TryGetValue(houseId, out house!);
 
         /// <summary>How many counters open a marketplace, all cities together.</summary>
-        public static int CountersOf(int houseId) => _counters.Values.Count(c => c.HouseId == houseId);
+        public static int CountersOf(int houseId) => _counters.Values.Count(house => house == houseId);
 
         /// <summary>The marketplace a counter opens, by its element.</summary>
         public static bool TryGetByElement(int elementId, out House house)
         {
             house = null!;
-            return _counters.TryGetValue(elementId, out var counter) && _houses.TryGetValue(counter.HouseId, out house!);
+            return _counters.TryGetValue(elementId, out int id) && _houses.TryGetValue(id, out house!);
         }
 
         /// <summary>The counters standing on a map, with the element each one is.</summary>

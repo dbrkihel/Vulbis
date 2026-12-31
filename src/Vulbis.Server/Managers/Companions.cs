@@ -13,7 +13,7 @@ namespace Vulbis.Server.Managers
     /// into its master's fights -- its look, its characteristics at his level and its spells.
     /// </summary>
     /// <remarks>
-    /// imported/companions_3.6.10.11.json, from the client's companionsdataroot,
+    /// imported/companions.json, from the client's companionsdataroot,
     /// companioncharacteristicsdataroot and companionspellsdataroot bundles: 52 companions, each
     /// with its look («{7531|||110}» Lumino), its behaviour (startingSpellLevelId, a turn-end
     /// hook as a monster grade's), its characteristics as level ranges and its spells with the
@@ -40,7 +40,7 @@ namespace Vulbis.Server.Managers
 
         public static void Initialize()
         {
-            string path = Paths.Resolve("companions_3.6.10.11.json");
+            string path = Paths.Resolve("companions.json");
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Companions] {Path.GetFileName(path)} is missing: no companion comes into a fight.");

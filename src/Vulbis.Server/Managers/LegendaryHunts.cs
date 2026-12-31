@@ -7,8 +7,8 @@ using Vulbis.Launcher;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// The client's legendary treasure hunts, as its own data has them (imported/legendary_hunts_*.json,
-    /// extract_legendary_hunts.py): the level, the monster that waits at the end, the chest it
+    /// The client's legendary treasure hunts, as its own data has them (imported/legendary_hunts.json,
+    /// tools/importer): the level, the monster that waits at the end, the chest it
     /// gives and the map item that starts it.
     /// </summary>
     public static class LegendaryHunts

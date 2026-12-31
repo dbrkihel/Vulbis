@@ -217,11 +217,9 @@ namespace Vulbis.Server
             Managers.Challenges.OnlyOffer(Handlers.ChallengeWatcher.Watched);
             Managers.InteractiveRegistry.Initialize();
             Managers.Mounts.Initialize();
-            // Vendors goes FIRST: Npcs already needs to know whom not to seed, and NpcShops
-            // on whom to pile whose catalogue.
             Network.UnknownPackets.Initialize();
-            Managers.Vendors.Initialize();
-            // And NpcShops too: who sells nothing on this server is not seeded either.
+            // The stalls before the shops, which sell what they say, and the NPCs, who stand where they say.
+            Managers.Stalls.Initialize();
             Managers.NpcShops.Initialize();
             Managers.Npcs.Initialize();
             // The groups seeded in the scenery or in the middle of the map, spread over cells one can stand

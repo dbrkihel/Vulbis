@@ -7,8 +7,8 @@ using Vulbis.Launcher;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// Where the travel items go, as the client's own data says (imported/travel_*.json,
-    /// extract_travel.py): its map references and its choices.
+    /// Where the travel items go, as the client's own data says (imported/travel.json,
+    /// tools/importer): its map references and its choices.
     /// </summary>
     /// <remarks>
     /// A potion with effect 826 or 1155 carries a map reference, not a map: 189 is Bonta's square

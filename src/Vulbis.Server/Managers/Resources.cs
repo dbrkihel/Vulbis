@@ -2,6 +2,7 @@ using Vulbis.Launcher;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace Vulbis.Server.Managers
@@ -26,7 +27,7 @@ namespace Vulbis.Server.Managers
     ///
     /// The client knows where each element is and with which drawing, but not what it is: the TYPE and the
     /// SKILL are put by the server. So the 305 captures are crossed with the client's
-    /// dump —tools/recursos_recoleccion.py does it— and out comes drawing → (type, skill). From the
+    /// dump —tools/importer does it— and out comes drawing → (type, skill). From the
     /// skill, the client's catalogue gives the profession and which item is obtained, because
     /// <c>gatheredRessourceItem</c> is in skills.json.
     ///
@@ -121,11 +122,11 @@ namespace Vulbis.Server.Managers
 
         private static Kind KindOf(JsonElement v) => new()
         {
-            Type = v.GetProperty("tipo").GetInt32(),
-            SkillId = v.GetProperty("habilidad").GetInt32(),
-            JobId = v.TryGetProperty("oficio", out var j) ? j.GetInt32() : 0,
-            ItemId = v.TryGetProperty("objeto", out var i) ? i.GetInt32() : 0,
-            LevelMin = v.TryGetProperty("nivel", out var n) ? n.GetInt32() : 1,
+            Type = v.GetProperty("type").GetInt32(),
+            SkillId = v.GetProperty("skill").GetInt32(),
+            JobId = v.TryGetProperty("job", out var j) ? j.GetInt32() : 0,
+            ItemId = v.TryGetProperty("item", out var i) ? i.GetInt32() : 0,
+            LevelMin = v.TryGetProperty("level", out var n) ? n.GetInt32() : 1,
         };
         private static readonly Dictionary<long, List<Resource>> _byMap = new();
         private static readonly Dictionary<(long, int), Resource> _byElement = new();
@@ -162,25 +163,25 @@ namespace Vulbis.Server.Managers
             lock (HarvestGate) { _spent.Clear(); _busy.Clear(); }
             ResourceAges.Load();
 
-            string path = Paths.Resolve("recursos_3.6.10.10.json");
+            string path = Paths.Resolve("resources.json");
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Resources] {Path.GetFileName(path)} is missing; without it there is no " +
-                                  "gathering. Generate it with tools/recursos_recoleccion.py.");
+                                  "gathering.");
                 return;
             }
 
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("recursos", out var list)) return;
+                if (!doc.RootElement.TryGetProperty("drawings", out var list)) return;
 
                 foreach (var entry in list.EnumerateObject())
                 {
                     if (!int.TryParse(entry.Name, out int gfx)) continue;
                     _byGfx[gfx] = KindOf(entry.Value);
                 }
-                if (doc.RootElement.TryGetProperty("porElemento", out var perElement))
+                if (doc.RootElement.TryGetProperty("elements", out var perElement))
                 {
                     foreach (var map in perElement.EnumerateObject())
                     {
@@ -197,7 +198,6 @@ namespace Vulbis.Server.Managers
                 return;
             }
 
-            int learned = LearnDrawingsFromElements();
             int written = ReadWritten();
 
             foreach (long mapId in Interactives.MapIds)
@@ -273,17 +273,17 @@ namespace Vulbis.Server.Managers
 
             if (written > 0) Console.WriteLine($"[Resources] {written} gatherable(s) placed by hand.");
             Console.WriteLine($"[Resources] {_byElement.Count} gatherables on {_byMap.Count} " +
-                              $"maps, {_byGfx.Count} graphics ({learned} learned from declared elements), " +
+                              $"maps, {_byGfx.Count} graphics, " +
                               $"{oficios.Count} jobs.");
         }
 
         /// <summary>
-        /// The gatherables placed by hand (content/interactives/gatherables.json): elements no packet
-        /// capture declared, such as the Pandala realm's ink and paper. Each row names the element,
-        /// the client's interactive type and the gathering skill; the job, the item and the level come
-        /// from the client's skills table. They win over the captured kinds and teach no drawing:
-        /// the realm's bushes share their graphics with plain scenery elsewhere. An optional «yield» is
-        /// what the plant always gives: a quest's plants are counted one by one.
+        /// The gatherables written by hand (content/interactives/gatherables.json), which win over the imported ones.
+        /// A drawing's row is for all its elements: what the client's subareas do not list, such as wells and shells.
+        /// An element's row is for that one: the Pandala realm's bushes share their graphics with plain scenery
+        /// elsewhere. Each names the client's interactive type and the gathering skill; the job, the item and the
+        /// level come from the client's skills table. An optional «yield» is what the plant always gives: a quest's
+        /// plants are counted one by one.
         /// </summary>
         private static readonly Dictionary<(long, int), Kind> _written = new();
 
@@ -295,8 +295,8 @@ namespace Vulbis.Server.Managers
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                if (!doc.RootElement.TryGetProperty("gatherables", out var list)) return 0;
-                foreach (var row in list.EnumerateArray())
+                foreach (var row in doc.RootElement.GetProperty("drawings").EnumerateArray()
+                                       .Concat(doc.RootElement.GetProperty("gatherables").EnumerateArray()))
                 {
                     int skill = row.GetProperty("skill").GetInt32();
                     var (job, item, level) = SkillOf(skill);
@@ -305,7 +305,7 @@ namespace Vulbis.Server.Managers
                         Console.WriteLine($"[Resources] Gatherable with unknown skill {skill} left out.");
                         continue;
                     }
-                    _written[(row.GetProperty("map").GetInt64(), row.GetProperty("element").GetInt32())] = new Kind
+                    var kind = new Kind
                     {
                         Type = row.GetProperty("type").GetInt32(),
                         SkillId = skill,
@@ -314,6 +314,8 @@ namespace Vulbis.Server.Managers
                         LevelMin = level,
                         Yield = row.TryGetProperty("yield", out var yield) ? yield.GetInt32() : 0,
                     };
+                    if (row.TryGetProperty("gfx", out var gfx)) _byGfx[gfx.GetInt32()] = kind;
+                    else _written[(row.GetProperty("map").GetInt64(), row.GetProperty("element").GetInt32())] = kind;
                 }
             }
             catch (Exception ex)
@@ -342,36 +344,6 @@ namespace Vulbis.Server.Managers
                 Console.WriteLine($"[Resources] Could not read skill {skill}: {ex.Message}");
             }
             return (0, 0, 1);
-        }
-
-        /// <summary>
-        /// A drawing with no default kind still names its resource when every declared element that
-        /// carries it is the same resource. Copper, bronze, silver, gold and bauxite were only declared
-        /// element by element, on the mine maps packet captures entered, so every other mine showed
-        /// iron and nothing else. Each ore has drawings of its own (copper 1075/2200/4920, bronze
-        /// 1074/2188/4921...), so the declared elements teach the drawing; a drawing two resources
-        /// share (every freshwater fishing spot is 1018) stays per element only.
-        /// </summary>
-        private static int LearnDrawingsFromElements()
-        {
-            var seen = new Dictionary<int, Kind?>();
-            foreach (var ((mapId, elementId), kind) in _byElementKind)
-            {
-                int gfx = 0;
-                foreach (var element in Interactives.ElementsOf(mapId))
-                    if (element.Id == elementId) { gfx = element.Gfx; break; }
-                if (gfx == 0 || _byGfx.ContainsKey(gfx)) continue;
-
-                if (!seen.TryGetValue(gfx, out var first)) seen[gfx] = kind;
-                else if (first != null && (first.Type != kind.Type || first.SkillId != kind.SkillId
-                                           || first.ItemId != kind.ItemId))
-                    seen[gfx] = null;
-            }
-
-            int learned = 0;
-            foreach (var (gfx, kind) in seen)
-                if (kind != null) { _byGfx[gfx] = kind; learned++; }
-            return learned;
         }
 
         /// <summary>A crop has to exist here. A harvest in progress still counts as standing.</summary>

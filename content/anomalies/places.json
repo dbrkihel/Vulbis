@@ -1,4 +1,6 @@
 {
+  "minutes": 120,
+  "arrivalMap": 196085762,
   "vestigeStaging": 6662,
   "clocks": {"right": 32730, "wrong": 32735, "wrongBy": 4},
   "families": {"brutoformes": [5714, 5715, 5716, 5717, 5718], "cublaformes": [5719, 5720, 5721, 5722, 5723], "kaxaformes": [5709, 5710, 5711, 5712, 5713]},

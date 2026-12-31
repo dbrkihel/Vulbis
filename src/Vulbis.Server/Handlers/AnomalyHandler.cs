@@ -206,7 +206,7 @@ namespace Vulbis.Server.Handlers
             int landed = await TeleportHandler.ToMapAsync(session, target.MapId, cell);
             if (landed >= 0)
                 Console.WriteLine($"[Anomalies] {session.State.CharacterName} leaves {place?.Name} for the " +
-                                  $"anomaly «{target.Name}»'s zaap, map {target.MapId}.");
+                                  $"anomaly «subarea {target.SubAreaId}»'s zaap, map {target.MapId}.");
         }
 
         /// <summary>A clock of Noximilian's Workshop: the hour of Paris, or four hours on for the wrong one.</summary>

@@ -324,13 +324,11 @@ namespace Vulbis.Server
             foreach (long mapa in Managers.Npcs.Maps)
             foreach (var spawn in Managers.Npcs.Of(mapa))
             {
-                var sitio = Managers.Vendors.PlacementOf(spawn.NpcId);
+                var sitio = Managers.Stalls.Of(spawn.NpcId);
 
-                // Only the one standing where WE PUT IT is looked at. Some vendors also appear in the
-                // captures, placed by Ankama on other maps, and those go where the capture says even if
-                // their cell is not walkable: an NPC can stand where the player does not walk, and only
-                // 151 of the world's 422 do.
-                if (sitio == null || spawn.Cell != sitio.Value.Cell) continue;
+                // Only the one standing at its stall is looked at: elsewhere an NPC can stand where the
+                // player does not walk, behind a counter or on a wall.
+                if (sitio == null || spawn.MapId != Managers.Stalls.MapId || spawn.Cell != sitio.Cell) continue;
 
                 if (!MapManager.IsCellWalkable(spawn.MapId, spawn.Cell))
                     throw new InvalidOperationException(
@@ -361,6 +359,33 @@ namespace Vulbis.Server
                         $"{celdas[j]}. The real game almost never places them like that: 24 neighbouring pairs " +
                         "out of 635 measured, 3.8 %.");
                 }
+            }
+        }
+
+        /// <summary>
+        /// A passage by its element: it leads to that map, onto a cell one can stand on, and it is used
+        /// both by clicking the element and by stopping on its cell.
+        /// </summary>
+        /// <remarks>
+        /// A sun goes with type -1: declared as 0, the client does not draw it.
+        /// </remarks>
+        private static void RequirePassage(long map, int element, int cell, int gfx, long toMap, bool sun = false)
+        {
+            if (!Managers.TeleportManager.TryGet(map, element, out var route) ||
+                route.DestinationMapId != toMap || route.SourceCellId != cell || route.GfxId != gfx ||
+                (sun && route.InteractiveType != -1) ||
+                MapManager.GetFightWalkable(toMap)?.Contains(
+                    MapManager.GetNearestWalkableCell(toMap, route.DestinationCellId)) != true ||
+                !Managers.TeleportManager.TryGetCellTrigger(map, cell, out var stepped) ||
+                !ReferenceEquals(route, stepped) ||
+                !Managers.InteractiveRegistry.TryResolveUse(
+                    map, element, Managers.Interactives.SkillInstanceOf(element), out var interactive, out var action) ||
+                interactive.Element.Cell != cell || interactive.Element.Gfx != gfx ||
+                interactive.Type != route.InteractiveType ||
+                action.Kind != Managers.InteractiveActionKind.Teleport || action.SkillId != route.SkillId)
+            {
+                throw new InvalidOperationException(
+                    $"[RegressionGuard FAILED] The passage {map}/{element} to map {toMap} is missing or has changed.");
             }
         }
 
@@ -503,76 +528,15 @@ namespace Vulbis.Server
                 }
             }
 
-            // Three specific routes, with their numbers, so that a change in the catalogue does not go
-            // unnoticed: the one from Astrub to the temple, the round trip of the jeweller's workshop,
-            // and a stair -- gfx 62018 -- that goes exactly the same way as a sun.
-            if (!Managers.TeleportManager.TryGet(191106048, 515837, out var astrub) ||
-                astrub.DestinationMapId != 192416776 || astrub.DestinationCellId != 534)
-            {
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] The route from Astrub to the temple is missing or has changed.");
-            }
-
-            if (!Managers.TeleportManager.TryGet(188746247, 515801, out var jewellerEntrance) ||
-                jewellerEntrance.DestinationMapId != 192937990 ||
-                jewellerEntrance.DestinationCellId != 400 ||
-                !Managers.TeleportManager.TryGet(192937990, 515742, out var jewellerExit) ||
-                jewellerExit.DestinationMapId != 188746247 ||
-                jewellerExit.SourceCellId != 414 || jewellerExit.DestinationCellId != 358 ||
-                !Managers.TeleportManager.TryGetCellTrigger(192937990, 414, out var cellExit) ||
-                !ReferenceEquals(jewellerExit, cellExit) ||
-                !Managers.InteractiveRegistry.TryResolveUse(
-                    192937990, 515742, Managers.Interactives.SkillInstanceOf(515742),
-                    out var jewellerInteractive, out var jewellerAction) ||
-                jewellerInteractive.Element.Cell != 414 || jewellerInteractive.Element.Gfx != 3520 ||
-                jewellerInteractive.Type != -1 ||
-                jewellerAction.Kind != Managers.InteractiveActionKind.Teleport ||
-                jewellerAction.SkillId != Managers.TeleportManager.ExitSkill)
-            {
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] The round trip of the Astrub jeweller's workshop " +
-                    "is missing or has changed.");
-            }
-
-            if (!Managers.TeleportManager.TryGet(192940038, 515691, out var stairExit) ||
-                stairExit.SourceCellId != 327 || stairExit.DestinationMapId != 188744711 ||
-                stairExit.DestinationCellId != 427 || stairExit.GfxId != 62018 ||
-                stairExit.InteractiveType != -1 ||
-                stairExit.SkillId != 114 ||
-                !Managers.TeleportManager.TryGetCellTrigger(192940038, 327, out var stairCellRoute) ||
-                !ReferenceEquals(stairExit, stairCellRoute) ||
-                !Managers.InteractiveRegistry.TryResolveUse(
-                    192940038, 515691, Managers.Interactives.SkillInstanceOf(515691),
-                    out var stairInteractive, out var stairAction) ||
-                stairInteractive.Element.Gfx != 62018 || stairInteractive.Element.Cell != 327 ||
-                stairInteractive.Type != stairExit.InteractiveType ||
-                stairAction.Kind != Managers.InteractiveActionKind.Teleport ||
-                stairAction.SkillId != 114)
-            {
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] The staircase 192940038/515691 has to be a clickable " +
-                    "passage.");
-            }
-
-            // Astrub workshop tested in game: gfx 3507 is declared with type -1 in 27
-            // 3.6 captures. Replacing it with zero keeps the numbers in the jss but makes
-            // the sun disappear on the client side.
-            if (!Managers.TeleportManager.TryGet(192940040, 515845, out var workshopExit) ||
-                workshopExit.SourceCellId != 415 || workshopExit.GfxId != 3507 ||
-                workshopExit.InteractiveType != -1 ||
-                workshopExit.SkillId != Managers.TeleportManager.ExitSkill ||
-                workshopExit.DestinationMapId != 188745223 ||
-                workshopExit.DestinationCellId != 371 ||
-                !Managers.InteractiveRegistry.TryResolveUse(
-                    192940040, 515845, Managers.Interactives.SkillInstanceOf(515845),
-                    out var workshopInteractive, out var workshopAction) ||
-                workshopInteractive.Type != -1 ||
-                workshopAction.Kind != Managers.InteractiveActionKind.Teleport)
-            {
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] The exit 192940040/515845 has to keep its " +
-                    "measured type -1.");
-            }
+            // A few routes of Astrub with their numbers, so that a change in the catalogue does not go
+            // unnoticed: the way to the temple, both ways of the jeweller's workshop, a staircase that is
+            // clicked like a door, and the sun of another workshop. The arrival cell is not pinned: the
+            // client does not say it, the importer works it out (world_graph.py).
+            RequirePassage(191106048, 515837, 383, 63662, 192416776);
+            RequirePassage(188746247, 515801, 344, 63655, 192937990);
+            RequirePassage(192937990, 515742, 414, 3520, 188746247, sun: true);
+            RequirePassage(192940038, 515691, 327, 62018, 188744711);
+            RequirePassage(192940040, 515845, 415, 3507, 188745223, sun: true);
 
             if (Managers.InteractiveRegistry.Count != expected.Count)
             {

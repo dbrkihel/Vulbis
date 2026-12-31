@@ -14,7 +14,7 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// A role is held by carrying its certificate, «Certificado de explorador» and the rest (item
-    /// type 24, imported/alliances_*.json's kothRoles): the role potions' criteria ask for it
+    /// type 24, imported/alliances.json's kothRoles): the role potions' criteria ask for it
     /// (PO=27659 for the scout's), and Hal Ylanza hands it over with «…». Carrying none, a character is cannon fodder, the default
     /// role (Translations 1119557). One at a time: taking a role takes the other certificates away.
     /// </remarks>

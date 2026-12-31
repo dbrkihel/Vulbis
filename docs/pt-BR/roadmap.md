@@ -37,7 +37,8 @@ computador joga nele.
 - [x] Conferência de `content/` com os dados importados.
 - [x] Colocar dados novos em um servidor sem tocar nos jogadores.
 - [x] Tudo o que um cliente tem é lido dele de novo a cada importação.
-- [ ] As anotações que nenhum cliente tem, fora da pasta anterior, para que baste um cliente.
+- [x] O que nenhum cliente diz, calculado por regras ou escrito em `content/`, para que baste um cliente.
+- [ ] Jogar em um servidor criado assim e corrigir o que as regras erraram.
 
 **Pronto quando** um servidor nasce de uma pasta de dados vazia e um cliente, sem nada copiado à mão.
 

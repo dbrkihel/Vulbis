@@ -87,7 +87,7 @@ namespace Vulbis.Server.Managers
         /// row's end), and that clamped cell is what the passages and placements of this map were built on, so it
         /// stays. Where the element really stands is <see cref="HomeCell"/>, a cell of the map
         /// <see cref="HomeDx"/> maps right and <see cref="HomeDy"/> down of this one (<see cref="HomeMapId"/>); it is
-        /// the cell the official server sends for it (AssetImport/element_copies.py).
+        /// the cell the official server sends for it (tools/importer).
         /// </summary>
         public readonly struct Element
         {
@@ -155,7 +155,7 @@ namespace Vulbis.Server.Managers
         private static Tables Current => _building ?? _published;
 
         private static Dictionary<long, List<Element>> _byMap => Current.ByMap;
-        private static Dictionary<int, int> _measuredTypes => Current.MeasuredTypes;
+        private static Dictionary<int, int> _types => Current.MeasuredTypes;
         private static Dictionary<long, Waypoint> _waypoints => Current.Waypoints;
         private static List<Waypoint> _ordered => Current.Ordered;
 
@@ -213,7 +213,7 @@ namespace Vulbis.Server.Managers
         {
             LoadWaypoints();
             LoadElements();
-            LoadMeasuredTypes();
+            LoadTypes();
             LoadSubAreaLevels();
             LoadOverrides();
 
@@ -240,7 +240,7 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Interactives] {Path.GetFileName(path)} is missing; without it there are no zaaps. " +
-                                  "Generate it with tools/extract_interactivos.py.");
+                                  "Generate it with tools/importer.");
                 return;
             }
 
@@ -473,31 +473,16 @@ namespace Vulbis.Server.Managers
             return default;
         }
 
-        /// <summary>
-        /// Type seen in the 3.6 captures for each drawing. The file encodes type -1 with
-        /// the unsigned protobuf sentinel ulong.MaxValue; it must never be replaced
-        /// by zero, because the exit suns are precisely declared as type -1 by Ankama.
-        /// </summary>
-        private static void LoadMeasuredTypes()
+        /// <summary>What each drawing is, told by looking at it: content/interactives/types.json.</summary>
+        private static void LoadTypes()
         {
-            string path = Paths.InteractiveTypesJson;
-            if (!File.Exists(path)) return;
-
+            string path = Paths.ContentFile("interactives/types.json");
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                foreach (var entry in doc.RootElement.EnumerateObject())
-                {
-                    if (!int.TryParse(entry.Name, out int gfx)) continue;
-                    if (entry.Value.TryGetProperty("discrepa", out var disputed) &&
-                        disputed.ValueKind == JsonValueKind.True) continue;
-                    if (!entry.Value.TryGetProperty("tipo", out var type)) continue;
-
-                    if (type.TryGetInt32(out int measured))
-                        _measuredTypes[gfx] = measured;
-                    else if (type.TryGetUInt64(out ulong unsigned) && unsigned == ulong.MaxValue)
-                        _measuredTypes[gfx] = -1;
-                }
+                foreach (var type in doc.RootElement.GetProperty("types").EnumerateObject())
+                    foreach (var gfx in type.Value.EnumerateArray())
+                        _types[gfx.GetInt32()] = int.Parse(type.Name, System.Globalization.CultureInfo.InvariantCulture);
             }
             catch (Exception ex)
             {
@@ -510,7 +495,7 @@ namespace Vulbis.Server.Managers
         /// neutral type measured for exits; it keeps the drawing without inventing an action.
         /// </summary>
         public static int TypeOfGfx(int gfx)
-            => _measuredTypes.TryGetValue(gfx, out int type) ? type : -1;
+            => _types.TryGetValue(gfx, out int type) ? type : -1;
 
         /// <summary>
         /// EVERYTHING on this map, without filtering by what it is.

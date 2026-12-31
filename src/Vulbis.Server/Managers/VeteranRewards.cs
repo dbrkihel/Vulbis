@@ -14,7 +14,7 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The client's 76 (imported/veteran_rewards_*.json, tools/extract_veteran_rewards.py): 5 «Silbar»
+    /// The client's 76 (imported/veteran_rewards.json, tools/importer): 5 «Silbar»
     /// scrolls at 7 days, the Miaudaga at 30, the Miaucapa at 90… up to the as'hesin set at 5,400.
     /// Its gifts window calls them «Recompensas a la veteranía» (text 1094738); the account's
     /// subscription days its veteran panel shows come from Ankama's web services, which this server

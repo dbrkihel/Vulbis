@@ -13,7 +13,7 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The client's data (imported/pets_*.json, tools/extract_pets.py): the pets -- «Mascota» (18) and
+    /// The client's data (imported/pets.json, tools/importer): the pets -- «Mascota» (18) and
     /// «Mascotura» (121) -- are the evolutive item type 1, its levels 0 to 100 with the experience
     /// each starts at, and an experienceBoost of 10. Each pet's evolutive effects give, by level, a
     /// characteristic: the Miaumiau's power is [0, 7] then [100, 0.63], 7 at level 0 and the 70 of
@@ -189,7 +189,7 @@ namespace Vulbis.Server.Managers
             double boost = 1;
             if (!File.Exists(path))
             {
-                Console.WriteLine($"[Pets] {path} not found: pets do not grow. Generate it with tools/extract_pets.py.");
+                Console.WriteLine($"[Pets] {path} not found: pets do not grow. Generate it with tools/importer.");
                 return new Document(0, 1, table, pets);
             }
             try

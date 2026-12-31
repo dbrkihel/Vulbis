@@ -8,7 +8,7 @@ namespace Vulbis.Server.Managers
 {
     /// <summary>
     /// The character bodies of the client's BodiesDataRoot (imported/bodies.json, written by
-    /// tools/extract_bodies.py): what the appearance window's bodies tab offers.
+    /// tools/importer): what the appearance window's bodies tab offers.
     /// </summary>
     /// <remarks>
     /// A body is the FIRST skin of the look, the breed's base one: the Sacrier's male «base» body is
@@ -35,7 +35,7 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Bodies] {Path.GetFileName(path)} is missing; nobody can change body. " +
-                                  "Generate it with tools/extract_bodies.py.");
+                                  "Generate it with tools/importer.");
                 return bodies;
             }
             try

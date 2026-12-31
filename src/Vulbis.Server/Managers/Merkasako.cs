@@ -108,7 +108,7 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Merkasako] {Path.GetFileName(path)} is missing; without it there are no themes. " +
-                                  "Generate it with tools/extract_merkasako.py.");
+                                  "Generate it with tools/importer.");
                 return;
             }
 

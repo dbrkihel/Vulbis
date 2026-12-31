@@ -9,7 +9,7 @@ namespace Vulbis.Server.Managers
 {
     /// <summary>
     /// The wanted posters: the criminals, the quests that want them, where they roam and the jailers
-    /// they are handed to (imported/wanted_*.json, tools/extract_wanted.py), and where each one is
+    /// they are handed to (imported/wanted.json, tools/importer), and where each one is
     /// standing right now.
     /// </summary>
     /// <remarks>

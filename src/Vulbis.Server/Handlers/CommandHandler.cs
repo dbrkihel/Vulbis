@@ -1026,10 +1026,7 @@ namespace Vulbis.Server.Handlers
         // ─── .shop ──────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// To the vendors' map, which is looked up instead of written: the one with the most rows in
-        /// NpcSpawns. Today that is the 52 of the Amakna Village (88212759, [-1,0]) against a single one
-        /// on the second, so a tie is not possible; and if another map is populated one day, the command
-        /// still takes you where the vendors are without having to be touched.
+        /// To the map of the stalls (content/npcs/stalls.json).
         /// </summary>
         private static async Task ShopAsync(GameSession session)
         {
@@ -1039,7 +1036,7 @@ namespace Vulbis.Server.Handlers
                 return;
             }
 
-            var (mapId, npcs) = DatabaseManager.GetMapWithMostNpcSpawns();
+            var (mapId, npcs) = (Stalls.MapId, Stalls.All.Count);
             if (mapId <= 0)
             {
                 await ReplyAsync(session, "shop.no_npcs");

@@ -1,0 +1,15 @@
+{
+  "shops": [
+    {"npc": 7913, "who": "Champion of the Dragons", "token": 32501, "prices": {"33665": 30, "33614": 30, "33670": 30, "33671": 30}},
+    {"npc": 2487, "who": "Renemil Belok: the pieces of the Totankama tablet", "token": 32378, "price": 5},
+    {"npc": 5963, "who": "The bounty hunter of the Amakna militia", "token": 23746, "price": 3},
+    {"npc": 7562, "who": "Ceremonial hats", "token": 20440, "price": 1000, "pricesByType": {"246": 1000}},
+    {"npc": 7565, "who": "Ceremonial cloaks", "token": 20440, "price": 1000, "pricesByType": {"247": 1000, "300": 10000}},
+    {"npc": 7564, "who": "Ceremonial shields", "token": 20440, "price": 1000, "pricesByType": {"248": 1000}},
+    {"npc": 7563, "who": "Ceremonial weapons", "token": 20440, "price": 2000, "pricesByType": {"251": 2000}},
+    {"npc": 7566, "who": "Ceremonial pets and mounts", "token": 20440, "price": 50000, "pricesByType": {"249": 15000, "250": 50000, "324": 100000}},
+    {"npc": 7030, "who": "Pepito, in the Temple of Alliances: 200 nuggets is our guess", "token": 14635, "prices": {"27632": 200}},
+    {"npc": 7839, "who": "Neru Stalar, in the Dream Market", "token": 32080, "prices": {"32079": 2, "21964": 30, "32078": 50, "21965": 60, "21966": 120, "21967": 240, "21969": 480, "21968": 960, "34274": 1000}},
+    {"npc": 8000, "who": "Gobribe, in the Dream Market", "token": 34274, "prices": {"32083": 5, "32082": 7, "32084": 8, "32153": 9, "28281": 10, "32090": 10, "27972": 10, "32143": 20, "32091": 40}}
+  ]
+}

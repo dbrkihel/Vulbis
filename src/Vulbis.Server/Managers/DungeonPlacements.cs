@@ -15,7 +15,7 @@ namespace Vulbis.Server.Managers
     /// koliseo arenas' (<see cref="KoliseoMaps"/>). A room has twin arenas in its subarea, maps with
     /// no place in the world, its placement a cell or a row off; the board is the one arena called
     /// as the room is, or else the one whose graphics share the most with the room's
-    /// (imported/mazmorras_colocacion.json, extract_dungeon_placements.py). Measured on the Royal
+    /// (imported/dungeon_boards.json, tools/importer). Measured on the Royal
     /// Gobball's five rooms against the real game's screenshots: each room's own board is the real
     /// one, and the subarea's arena MapManager picked by its rule was another room's twin for four
     /// of them -- another room's scenery and placement. And the fight was drawn anew like any
@@ -108,15 +108,15 @@ namespace Vulbis.Server.Managers
                     }
 
                     using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                    if (!doc.RootElement.TryGetProperty("mapas", out var mapas)) return;
+                    if (!doc.RootElement.TryGetProperty("rooms", out var mapas)) return;
                     foreach (var entry in mapas.EnumerateArray())
                     {
                         // The client's red ones are our blue, and the other way round.
-                        var blue = Read(entry, "rojas");
-                        var red = Read(entry, "azules");
+                        var blue = Read(entry, "red");
+                        var red = Read(entry, "blue");
                         if (blue.Count == 0 || red.Count == 0) continue;
-                        long board = entry.GetProperty("id").GetInt64();
-                        _rooms[entry.GetProperty("sala").GetInt64()] = (board, blue, red);
+                        long board = entry.GetProperty("board").GetInt64();
+                        _rooms[entry.GetProperty("room").GetInt64()] = (board, blue, red);
                         _boards[board] = (blue, red);
                     }
                 }

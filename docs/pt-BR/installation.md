@@ -77,6 +77,11 @@ servidor.
 O dono as cria, com o comando acima. Para deixar qualquer pessoa criar a sua pelo launcher, use `"OpenRegistration":
 true`.
 
+## Bancas da vila
+
+Um servidor novo tem bancas ao lado do zaap da Vila de Amakna, que vendem quase todos os equipamentos. Para deixar os
+equipamentos por conta do ofício, dos monstros e das trocas, use `"VillageStalls": false`.
+
 ## Onde fica cada coisa
 
 | Caminho | O que guarda |

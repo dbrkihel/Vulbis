@@ -8,8 +8,8 @@ using System.Text.Json;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// The Infinite Dreams' tables: what the client knows of them and the loot table the captures
-    /// measured. Read once, from imported/suenos_3.6.10.10.json.
+    /// The Infinite Dreams' tables: what the client knows of them, from imported/dreams.json,
+    /// and our own loot table, content/dreams/loot.json. Read once.
     /// </summary>
     /// <remarks>
     /// ─── Where it comes from ─────────────────────────────────────────────────────────────────
@@ -18,11 +18,7 @@ namespace Vulbis.Server.Managers
     ///                 dropBonus, xpBonus, money, additionalLife, droplegend, dreamFragments
     ///   rewards       the client's InfiniteDreamRewardsDataRoot: a reward's name and its actions
     ///   actions       the client's InfiniteDreamRewardActionsDataRoot: an action's effect
-    ///   loot          the izo of the five captures that open the loot table, each line's percent
-    ///                 taken back to a loot bonus of 100
-    ///
-    /// The file's own comment says how each column is read. The generator is extraer_suenos.py,
-    /// which reads the bundles with UnityPy and the captures with tools/hilo.py.
+    ///   loot          ours: the items are the client's, their chances are not in it
     ///
     /// Three of the intensity columns were already measured, and the client agrees with the
     /// captures on all three: money is <see cref="Dreams.StartingDreamPoints"/>, additionalLife is
@@ -30,7 +26,7 @@ namespace Vulbis.Server.Managers
     /// </remarks>
     public static class DreamData
     {
-        public const string DataFile = "suenos_3.6.10.10.json";
+        public const string DataFile = "dreams.json";
 
         /// <summary>One intensity of the client's InfiniteDreamIntensitiesDataRoot.</summary>
         public sealed record Intensity(int Level, double DropBonus, double XpBonus, int Money,
@@ -39,7 +35,7 @@ namespace Vulbis.Server.Managers
         /// <summary>
         /// A line of the dream's loot table: an item, the criterion it drops under, and its
         /// percent at a loot bonus of 100. <see cref="Scaled"/> false for the lines that are 100
-        /// at every captured bonus; <see cref="Reflections"/> for the one line whose quantity,
+        /// at any bonus; <see cref="Reflections"/> for the one line whose quantity,
         /// and not its chance, grows with the bonus.
         /// </summary>
         public sealed record LootLine(int Item, string Criterion, double Percent, bool Scaled, bool Reflections);
@@ -61,7 +57,7 @@ namespace Vulbis.Server.Managers
             return _intensities.TryGetValue(difficulty, out var intensity) ? intensity : null;
         }
 
-        /// <summary>The loot table, in the order of the izo it was read from.</summary>
+        /// <summary>The loot table, in the order of the file.</summary>
         public static IReadOnlyList<LootLine> Loot
         {
             get { Load(); return _loot; }
@@ -134,7 +130,8 @@ namespace Vulbis.Server.Managers
                     foreach (var entry in root.GetProperty("actions").EnumerateObject())
                         if (int.TryParse(entry.Name, out int id)) _actions[id] = entry.Value.GetInt32();
 
-                    foreach (var line in root.GetProperty("loot").EnumerateArray())
+                    using var ours = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dreams/loot.json")));
+                    foreach (var line in ours.RootElement.GetProperty("loot").EnumerateArray())
                     {
                         bool reflections = line.TryGetProperty("reflections", out var r) && r.ValueKind == JsonValueKind.True;
                         _loot.Add(new LootLine(
@@ -146,7 +143,7 @@ namespace Vulbis.Server.Managers
                     }
 
                     Console.WriteLine($"[Dreams] {_intensities.Count} intensities, {_rewards.Count} rewards and " +
-                                      $"{_loot.Count} loot lines from {DataFile}.");
+                                      $"{_loot.Count} loot lines.");
                 }
                 catch (Exception ex)
                 {

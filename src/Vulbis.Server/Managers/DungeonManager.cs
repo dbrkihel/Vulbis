@@ -13,7 +13,7 @@ namespace Vulbis.Server.Managers
     /// <summary>
     /// The dungeons: which maps are their rooms, where you go in and where you come out.
     ///
-    /// It comes from the client's own data through extract_dungeons.py, and it is the only
+    /// It comes from the client's own data through tools/importer, and it is the only
     /// topology the game publishes beyond the 2.223 entries of MapScrolls. 187 dungeons, 763
     /// rooms and 159 entrance and exit maps — of which only 17 rooms had a MapScrolls row, so
     /// nearly all of it is new.
@@ -1009,7 +1009,7 @@ namespace Vulbis.Server.Managers
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[DungeonManager] {Path.GetFileName(path)} is not there; " +
-                                  "run extract_dungeons.py.");
+                                  "run tools/importer.");
                 return false;
             }
             string? authoredText = null;

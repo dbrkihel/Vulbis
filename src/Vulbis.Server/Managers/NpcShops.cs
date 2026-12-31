@@ -11,19 +11,9 @@ namespace Vulbis.Server.Managers
     /// <summary>
     /// What each NPC sells.
     ///
-    /// It is not invented: it comes from the fifty-six catalogues the tournament server sent
-    /// in the capture, pairing each `kbd` with the `iov` that asked for it and taking the
-    /// NPC's template from that map's `jss`. They are fifty-one sellers and 5,508 distinct items, and the
-    /// split is by item type and level bracket: "Armas 1 - 49", "Capas 200", "Escudos"...
-    ///
-    /// The prices are NOT the measured ones. The tournament server puts almost everything at one kama,
-    /// the mounts at zero and leaves four exceptions with their catalogue price: a test server's special
-    /// case, not the live game, where a vendor charges the item template's price. Taken as it was, the one
-    /// kama was a kamas fountain: bought at 1, sold back at a tenth of the template (a level 49 cape at 490).
-    /// So the file keeps only its 317 explicit prices (the zeros and the four), and every other item costs
-    /// its template's price; only an item whose template has no price stays at <see cref="DefaultPrice"/>.
-    ///
-    /// tools/extraer_tiendas.py generates it.
+    /// Two sources, both ours: the stalls of Amakna Village, which sell whole kinds of item (<see cref="Stalls"/>),
+    /// and the catalogues written one by one in content/npcs/shops.json. An item costs what a catalogue says, else its
+    /// template's price, else <see cref="DefaultPrice"/>.
     /// </summary>
     public static class NpcShops
     {
@@ -51,7 +41,6 @@ namespace Vulbis.Server.Managers
             public readonly Dictionary<int, Dictionary<int, PurchaseRule>> Rules = new();
             public readonly Dictionary<int, TokenShops.Shop> PricedCatalogues = new();
             public readonly Dictionary<int, List<(int Id, int DiceNum, int DiceSide, int Value, int Category)>> Effects = new();
-            public readonly HashSet<int> TournamentSellers = new();
             public int Items;
         }
 
@@ -66,11 +55,6 @@ namespace Vulbis.Server.Managers
         private static Dictionary<int, List<(int Id, int DiceNum, int DiceSide, int Value, int Category)>> _effects => Current.Effects;
 
         public static int Count => _byNpc.Count;
-
-        private static HashSet<int> _tournamentSellers => Current.TournamentSellers;
-
-        /// <summary>A seller of the tournament server's that this server does without, and who sells nothing else.</summary>
-        internal static bool IsSentAway(int npcId) => _tournamentSellers.Contains(npcId) && !_byNpc.ContainsKey(npcId);
 
         public static int Items => Current.Items;
 
@@ -92,47 +76,13 @@ namespace Vulbis.Server.Managers
         /// <summary>The reading proper, into the set being built (<see cref="Tables"/>).</summary>
         private static void Fill()
         {
-            string path = Paths.NpcShopsJson;
-            if (!File.Exists(path))
-            {
-                Console.WriteLine($"[Shops] {Path.GetFileName(path)} is missing; the NPCs will sell nothing. " +
-                                  "Generate it with tools/extraer_tiendas.py.");
-                return;
-            }
-
             try
             {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                var root = doc.RootElement;
-
-                if (root.TryGetProperty("npcs", out var npcs))
+                using (var world = new SqliteConnection(DatabaseManager.WorldConnectionString))
                 {
-                    foreach (var entry in npcs.EnumerateObject())
-                    {
-                        if (!int.TryParse(entry.Name, out int npcId)) continue;
-                        if (!ServerSettings.Current.TournamentSellers) { _tournamentSellers.Add(npcId); continue; }
-
-                        var gids = new List<int>();
-                        foreach (var gid in entry.Value.EnumerateArray())
-                        {
-                            if (gid.ValueKind == JsonValueKind.Number) gids.Add(gid.GetInt32());
-                        }
-                        _byNpc[npcId] = gids.ToArray();
-                    }
+                    world.Open();
+                    foreach (var (npcId, gids) in Stalls.Catalogues(world)) _byNpc[npcId] = gids;
                 }
-
-                if (root.TryGetProperty("precios", out var prices))
-                {
-                    foreach (var entry in prices.EnumerateObject())
-                    {
-                        if (int.TryParse(entry.Name, out int gid) && entry.Value.ValueKind == JsonValueKind.Number)
-                        {
-                            _prices[gid] = entry.Value.GetInt64();
-                        }
-                    }
-                }
-
-                JuntarVendedores();
                 ApplyAuthored(Paths.ContentFile(AuthoredFile));
                 KeepKnown(KnownItems());
 
@@ -150,57 +100,9 @@ namespace Vulbis.Server.Managers
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Shops] Could not read {Path.GetFileName(path)}: {ex.Message}");
+                Console.WriteLine($"[Shops] Could not be read: {ex.Message}");
             }
         }
-
-        /// <summary>
-        /// Merges into one the sellers Ankama splits by level brackets.
-        ///
-        /// The catalogue of the one kept becomes its own plus that of all it absorbs, with no
-        /// duplicates and keeping the order: first its own and then the others' in the order
-        /// they are written. The order matters because it is the one the player sees in the list.
-        ///
-        /// And a warning is given if any catalogue goes over 444 entries, which is the biggest kbd the
-        /// real server sends —26,902 bytes— and therefore the only thing we know the client digests.
-        /// The message is not paginated and there is not a single case in the captures of two kbd for one
-        /// same shop, so above that figure we are on unmeasured ground.
-        /// </summary>
-        private static void JuntarVendedores()
-        {
-            if (Managers.Vendors.Count == 0) return;
-
-            foreach (var merge in Managers.Vendors.All)
-            {
-                var juntos = new List<int>();
-                var vistos = new HashSet<int>();
-
-                if (_byNpc.TryGetValue(merge.Keeps, out var suyos))
-                    foreach (int gid in suyos) if (vistos.Add(gid)) juntos.Add(gid);
-
-                foreach (int otro in merge.Absorbs)
-                {
-                    if (!_byNpc.TryGetValue(otro, out var deOtro)) continue;
-                    foreach (int gid in deOtro) if (vistos.Add(gid)) juntos.Add(gid);
-                    _byNpc.Remove(otro);
-                }
-
-                if (juntos.Count == 0) continue;
-                _byNpc[merge.Keeps] = juntos.ToArray();
-
-                string aviso = juntos.Count > CatalogoMedidoMayor
-                    ? $"  <-- ABOVE THE {CatalogoMedidoMayor} MEASURED"
-                    : "";
-                Console.WriteLine($"[Vendors] «{merge.Name}» ({merge.Keeps}): {juntos.Count} " +
-                                  $"items from {merge.Absorbs.Count + 1} vendor(s).{aviso}");
-            }
-        }
-
-        /// <summary>
-        /// The biggest catalogue the real server sends, in entries: 444, and 26,902 bytes.
-        /// Above that there is no measurement to back it.
-        /// </summary>
-        private const int CatalogoMedidoMayor = 444;
 
         /// <summary>
         /// The effects of each item sold, in the shape
@@ -271,15 +173,12 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>
-        /// The hand-written sellers, on top of the measured ones.
+        /// The sellers written one by one, on top of the stalls.
         /// </summary>
         /// <remarks>
-        /// imported/npc_shops.json is remade by a tool, so a seller added there is
-        /// lost on the next pass without a word; ours lives in content/npcs/shops.json
-        /// and is laid on top at start. If a catalogue declares a currency (0 means kamas),
+        /// If a catalogue declares a currency (0 means kamas),
         /// prices are specific to that seller. Older catalogues keep global item prices.
-        /// One with "extends": true goes after the seller's measured catalogue instead of in its
-        /// place: the Dofus seller's 54 measured items and, after them, the Dofus of client 3.8.
+        /// One with "extends": true goes after the stall's own catalogue instead of in its place.
         /// </remarks>
         internal static void ApplyAuthored(string path)
         {
@@ -327,8 +226,8 @@ namespace Vulbis.Server.Managers
                     if (gids.Count == 0) continue;
                     void Register(int seller)
                     {
-                        // An addition to a catalogue this server does without is no shop by itself.
-                        if (extends && _tournamentSellers.Contains(seller)) return;
+                        // An addition to a stall this server does without is no shop by itself.
+                        if (extends && !_byNpc.ContainsKey(seller)) return;
                         if (extends && _byNpc.TryGetValue(seller, out var measured))
                         {
                             _byNpc[seller] = measured.Concat(gids.Where(gid => !measured.Contains(gid))).ToArray();
@@ -404,7 +303,7 @@ namespace Vulbis.Server.Managers
         internal static TokenShops.Shop? AuthoredPricingOf(int npcId)
             => _pricedCatalogues.GetValueOrDefault(npcId);
 
-        /// <summary>What that NPC has for sale, in the order the real server sent it.</summary>
+        /// <summary>What that NPC has for sale, in the order it is shown.</summary>
         public static IReadOnlyList<int> CatalogueOf(int npcId)
             => _byNpc.TryGetValue(npcId, out var gids) ? gids : (IReadOnlyList<int>)Array.Empty<int>();
 
@@ -429,10 +328,8 @@ namespace Vulbis.Server.Managers
         public static bool Sells(int npcId) => _byNpc.ContainsKey(npcId);
 
         /// <summary>
-        /// What it costs in kamas: the price the catalogues write for it (the file's 317 -- 313 of them
-        /// at zero, which are the mounts, the harnesses and a hat -- and the hand-written ones), else
-        /// the item template's price, else <see cref="DefaultPrice"/>. Never the tournament server's
-        /// blanket one kama: that is what the other 5,191 items of the file were left at.
+        /// What it costs in kamas: the price a catalogue writes for it, else the item template's price, else
+        /// <see cref="DefaultPrice"/>.
         /// </summary>
         public static long PriceOf(int gid)
             => _prices.TryGetValue(gid, out long price) ? price : TemplateOrDefaultPriceOf(gid);
@@ -462,7 +359,7 @@ namespace Vulbis.Server.Managers
         ///
         /// And never more a unit than the cheapest vendor charges for it in kamas
         /// (<see cref="CheapestKamaPriceOf"/>): a hand-written price below a tenth of the template
-        /// would otherwise be a loop that pays on every turn, as the old one-kama catalogue was.
+        /// would otherwise be a loop that pays on every turn.
         /// </summary>
         public static long BuyBackOf(int gid, int quantity)
             => UnitBuyBackOf(gid) * quantity;

@@ -1,5 +1,16 @@
 {
   "_overrides": {
+    "54": { "admissionQuest": 686 },
+    "55": { "admissionQuest": 687 },
+    "56": { "admissionQuest": 688 },
+    "57": { "admissionQuest": 689 },
+    "59": { "admissionQuest": 691 },
+    "61": { "admissionQuest": 693 },
+    "62": { "admissionQuest": 648 },
+    "67": { "admissionQuest": 1312 },
+    "69": { "admissionQuest": 1314 },
+    "70": { "admissionQuest": 1311 },
+    "71": { "admissionQuest": 1315 },
     "96": {"empty": [182456320], "bosses": [1195]},
     "105": {"empty": [181670912]},
     "144": {"rooms": [239602689, 239603713], "bosses": [7835]},

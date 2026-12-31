@@ -104,7 +104,7 @@ namespace Vulbis.Server.Managers
             => IsWorn(position) || position == CompanionSlot || position == RideCapture.ConsumableSlot;
 
         /// <summary>
-        /// The client's item type 203, «Objeto invisible» (imported/item_types_3.6.10.11.json: super type
+        /// The client's item type 203, «Objeto invisible» (imported/item_types.json: super type
         /// 26, not in the encyclopedia). Ankama uses it for quest progress flags, 3,072 templates,
         /// most of them named like «[!] Quête 2453 Objet 001».
         /// </summary>

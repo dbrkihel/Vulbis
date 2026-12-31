@@ -12,8 +12,8 @@ namespace Vulbis.Server.Managers
     /// <remarks>
     /// ─── Where they come from ─────────────────────────────────────────────────────────────
     ///
-    /// The client's own ArenaLeaguesDataRoot, extracted to imported/koliseo_ligas_3.6.10.10.json by
-    /// tools/extraer_ligas_koliseo.py: 26 leagues, five tiers of five divisions -- Bronze, Silver,
+    /// The client's own ArenaLeaguesDataRoot, extracted to imported/kolossium_leagues.json by
+    /// tools/importer: 26 leagues, five tiers of five divisions -- Bronze, Silver,
     /// Gold, Platinum, Diamond -- and Legend, each with the rating it covers. It is the system of
     /// the December 2023 rework (official devblog "Devblog : les ligues", 24/08/2023): the league
     /// is set by the rating alone, and a player goes up and down with his wins and losses.
@@ -28,7 +28,7 @@ namespace Vulbis.Server.Managers
     /// </remarks>
     public static class KoliseoLeagues
     {
-        public const string DataFile = "koliseo_ligas_3.6.10.10.json";
+        public const string DataFile = "kolossium_leagues.json";
 
         /// <summary>No league: a player who has not finished his placement fights.</summary>
         public const int None = -1;
@@ -58,7 +58,7 @@ namespace Vulbis.Server.Managers
                 return leagues;
             }
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
-            foreach (var l in doc.RootElement.GetProperty("ligas").EnumerateArray())
+            foreach (var l in doc.RootElement.GetProperty("leagues").EnumerateArray())
             {
                 leagues.Add(new League(
                     l.GetProperty("id").GetInt32(), l.GetProperty("nameId").GetInt32(),
