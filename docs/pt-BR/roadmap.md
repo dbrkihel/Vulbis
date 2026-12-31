@@ -21,9 +21,10 @@ Cada etapa termina com algo que dá para usar e conferir. Uma etapa começa quan
 **Pronto quando** uma máquina com Linux recém-instalado o roda, ele volta depois de reiniciar e um cliente em outro
 computador joga nele.
 
-## 3. Configurador do cliente
-- [x] Programa que recebe o endereço do servidor e prepara um cliente existente.
-- [x] Servidores lembrados, conferência de versão e mensagens de erro claras.
+## 3. Cliente e launcher
+- [x] Uma versão fixa do cliente, descrita em `client.json`, com uma ferramenta que guarda e confere uma cópia.
+- [x] Launcher que prepara a própria cópia do jogo e a abre em um servidor, com as configurações fora do caminho.
+- [x] Mensagens de erro claras, em inglês e português do Brasil.
 - [ ] Instalador e assinatura, para o Windows não alertar sobre ele.
 - [ ] Um modo de impedir os relatórios de erro que o cliente envia ao fabricante.
 
@@ -34,7 +35,8 @@ computador joga nele.
 - [x] Relatório das diferenças entre duas versões.
 - [x] Conferência de `content/` com os dados importados.
 - [x] Colocar dados novos em um servidor sem tocar nos jogadores.
-- [ ] Gerar todos os dados só a partir de um cliente.
+- [x] Tudo o que um cliente tem é lido dele de novo a cada importação.
+- [ ] As anotações que nenhum cliente tem, fora da pasta anterior, para que baste um cliente.
 
 **Pronto quando** um servidor nasce de uma pasta de dados vazia e um cliente, sem nada copiado à mão.
 
@@ -64,6 +66,6 @@ as dos jogadores vão para o MariaDB.
 
 ## 8. Abertura ao público
 - [ ] Wiki em inglês e português do Brasil.
-- [ ] Identidade visual.
+- [x] Identidade visual.
 - [ ] Compilação e testes automáticos no Linux e no Windows.
 - [ ] Revisão de tudo o que o repositório contém, inclusive o histórico.

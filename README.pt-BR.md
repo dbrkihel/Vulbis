@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/banner/vulbis-header.png">
+  <img alt="Vulbis" src="brand/banner/vulbis-header-claro.png">
+</picture>
+
 # Vulbis
 
 [English](README.md) · **Português (Brasil)**
@@ -5,15 +10,16 @@
 O Vulbis é um emulador de servidor gratuito e de código aberto para Dofus 3 (Unity), escrito em C# com .NET 10.
 
 > **Situação: em desenvolvimento.** O servidor roda no Linux e um cliente do jogo se conecta a ele, mas o importador
-> ainda precisa partir dos dados de uma versão anterior. O [roteiro](docs/pt-BR/roadmap.md) mostra o que já está pronto.
+> ainda precisa partir de uma pasta de dados anterior. O [roteiro](docs/pt-BR/roadmap.md) mostra o que já está pronto.
 
 ## Objetivos
 
 - **Nativo no Linux.** Um programa e um serviço do systemd, sem precisar de contêineres.
 - **MariaDB** para contas, personagens e mercado.
-- **Fácil de conectar.** A configuração do cliente pede o endereço do servidor e mais nada.
+- **Fácil de conectar.** O launcher prepara o jogo sozinho. O jogador digita a conta e aperta Jogar.
 - **Bots opcionais.** Um mundo povoado que pode ser desligado, ou ajustado, em um único arquivo.
-- **Pronto para as atualizações do cliente.** Os dados do jogo são importados do cliente que você já tem.
+- **Uma única versão do jogo.** O Vulbis permanece no cliente 3.8.4.9: o trabalho vai para o mundo, não para correr atrás de
+  atualizações.
 
 ## O que não está aqui
 
@@ -27,7 +33,8 @@ do seu respectivo dono.
 
 - [Jogar em um servidor](docs/pt-BR/playing.md)
 - [Instalação no Linux](docs/pt-BR/installation.md)
-- [Dados do jogo e atualizações](docs/pt-BR/importing.md)
+- [A versão do jogo](docs/pt-BR/client.md)
+- [Dados do jogo](docs/pt-BR/importing.md)
 - [Bots](docs/pt-BR/bots.md)
 - [Compilar e testar](docs/pt-BR/building.md)
 - [Roteiro](docs/pt-BR/roadmap.md)

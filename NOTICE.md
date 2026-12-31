@@ -27,3 +27,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Fonts
+
+The launcher carries two fonts under the SIL Open Font License 1.1, whose text is in
+[`src/Vulbis.Launcher/Fonts/SpaceGrotesk-OFL.txt`](src/Vulbis.Launcher/Fonts/SpaceGrotesk-OFL.txt):
+
+- Space Grotesk, Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)
+- Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter), through the `Avalonia.Fonts.Inter` package

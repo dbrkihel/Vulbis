@@ -31,4 +31,7 @@
     <Copy SourceFiles="@(SingleFileModFixture)" DestinationFolder="$(TargetDir)ServerModFixture" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(PlayerbotsModFixture)" DestinationFolder="$(TargetDir)PlayerbotsFixture" SkipUnchangedFiles="true" />
   </Target>
+  <ItemGroup>
+    <None Include="../../client.json" Link="client.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

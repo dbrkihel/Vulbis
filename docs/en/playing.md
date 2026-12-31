@@ -2,13 +2,18 @@
 
 **English** · [Português (Brasil)](../pt-BR/playing.md)
 
-You need three things: the address of a server, an account on it, and Dofus 3 installed on your computer, in the version
-that server uses. The launcher runs on Windows.
+You need three things: an account on a server, its address, and Dofus 3 **3.8.4.9** installed on your computer. The
+launcher runs on Windows.
 
-1. Open `VulbisLauncher.exe`, type the server's address and press **Connect**.
-2. The first time, choose the folder where Dofus is, the one that has `Dofus.exe`. The launcher makes its own copy of the
-   game, about 12 GB. **Your installed game is only read**, and keeps working with its own launcher.
+1. Open `VulbisLauncher.exe`. The first time it asks for the settings: type the server's address and press **Connect**.
+   If whoever runs the server gave you a launcher that already knows it, there is nothing to type.
+2. The launcher finds the game by itself; if it does not, choose the folder that has `Dofus.exe` in the settings. Press
+   **Prepare the game**: it makes its own copy, about 12 GB, and checks every file of it. **Your installed game is only
+   read**, and keeps working with its own launcher.
 3. Type your user name and password and press **Play**. If the server takes new accounts, there is a box to create one.
+
+From then on the window only shows your account and the button to play. The server, the game's folder and the language are
+in the settings, behind the gear.
 
 You can close the window while you play: the launcher stays in the background until the last game closes, because the
 game asks its questions through it.
@@ -18,7 +23,8 @@ game asks its questions through it.
 | The launcher says | What it means |
 |---|---|
 | The server did not answer | The address is wrong, the server is off, or its ports are closed |
-| That game is version X, and this server needs Y | Your game is newer or older than the server. Ask whoever runs it |
+| That game is version X, and this server needs Y | Your game is newer or older than the server. See [The version of the game](client.md) |
+| Some files are not the original | A file of the game was changed or is damaged. Repair the game with its own launcher and prepare it again |
 | This connection is not encrypted | Whoever is on the way can read the password. Use one you use nowhere else |
 
 There is no chat in the game when the server has no trusted certificate for it. The rest works.

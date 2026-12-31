@@ -31,10 +31,21 @@ public abstract class Texts
     public abstract string Opened { get; }
     public abstract string GameNotOpened { get; }
     public abstract string SessionOver { get; }
-    /// <summary>The name of the other language, on the button that changes to it.</summary>
-    public abstract string OtherLanguage { get; }
+    public abstract string Welcome { get; }
+    public abstract string Settings { get; }
+    public abstract string OpenSettings { get; }
+    public abstract string Back { get; }
+    public abstract string Language { get; }
+    public abstract string NoServer { get; }
+    public abstract string TryAgain { get; }
+    public abstract string GameFound { get; }
+    public abstract string Prepare { get; }
 
-    public abstract string ServerFound(string name, string client);
+    public abstract string ServerFound(string name);
+    /// <summary>The server is for another version of the game than this launcher.</summary>
+    public abstract string OtherVersion(string server, string launcher);
+    public abstract string NoGame(string version);
+    public abstract string Damaged(string part);
     public abstract string ClientReady(string version);
     public abstract string WrongVersion(string found, string wanted);
     public abstract string CopyFailed(string why);
@@ -66,10 +77,21 @@ public abstract class Texts
         public override string Opened => "The game is open.";
         public override string GameNotOpened => "The game did not open.";
         public override string SessionOver => "Your session is over. Sign in again.";
-        public override string OtherLanguage => "Português";
-        public override string ServerFound(string name, string client) => $"{(name.Length > 0 ? name : "Server")} is online, for version {client} of the game.";
+        public override string Welcome => "Welcome";
+        public override string Settings => "Settings";
+        public override string OpenSettings => "Open settings";
+        public override string Back => "Back";
+        public override string Language => "Language";
+        public override string NoServer => "Tell the launcher which server you play on.";
+        public override string TryAgain => "Try again";
+        public override string GameFound => "Dofus was found on this computer.";
+        public override string Prepare => "Prepare the game";
+        public override string ServerFound(string name) => $"{(name.Length > 0 ? name : "Server")} is online.";
+        public override string OtherVersion(string server, string launcher) => $"That server uses version {server} of the game, and this launcher is for {launcher}. Ask whoever runs it for the right launcher.";
+        public override string NoGame(string version) => $"Dofus {version} was not found on this computer. Choose where it is in the settings.";
+        public override string Damaged(string part) => $"That copy of the game is incomplete or was changed: {part}. Repair it or use another one.";
         public override string ClientReady(string version) => $"Version {version}, ready.";
-        public override string WrongVersion(string found, string wanted) => $"That game is version {found}, and this server needs {wanted}.";
+        public override string WrongVersion(string found, string wanted) => $"That game is version {found}, and Vulbis uses {wanted}.";
         public override string CopyFailed(string why) => $"The game could not be copied: {why}";
         public override string Reason(string code) => code switch
         {
@@ -106,10 +128,21 @@ public abstract class Texts
         public override string Opened => "O jogo está aberto.";
         public override string GameNotOpened => "O jogo não abriu.";
         public override string SessionOver => "Sua sessão terminou. Entre de novo.";
-        public override string OtherLanguage => "English";
-        public override string ServerFound(string name, string client) => $"{(name.Length > 0 ? name : "Servidor")} no ar, para a versão {client} do jogo.";
+        public override string Welcome => "Boas-vindas";
+        public override string Settings => "Configurações";
+        public override string OpenSettings => "Abrir as configurações";
+        public override string Back => "Voltar";
+        public override string Language => "Idioma";
+        public override string NoServer => "Diga ao launcher em qual servidor você joga.";
+        public override string TryAgain => "Tentar de novo";
+        public override string GameFound => "O Dofus foi encontrado neste computador.";
+        public override string Prepare => "Preparar o jogo";
+        public override string ServerFound(string name) => $"{(name.Length > 0 ? name : "Servidor")} no ar.";
+        public override string OtherVersion(string server, string launcher) => $"Esse servidor usa a versão {server} do jogo, e este launcher é para a {launcher}. Peça o launcher certo a quem cuida dele.";
+        public override string NoGame(string version) => $"O Dofus {version} não foi encontrado neste computador. Escolha onde ele está nas configurações.";
+        public override string Damaged(string part) => $"Essa cópia do jogo está incompleta ou foi alterada: {part}. Repare-a ou use outra.";
         public override string ClientReady(string version) => $"Versão {version}, pronta.";
-        public override string WrongVersion(string found, string wanted) => $"Esse jogo é da versão {found}, e este servidor precisa da {wanted}.";
+        public override string WrongVersion(string found, string wanted) => $"Esse jogo é da versão {found}, e o Vulbis usa a {wanted}.";
         public override string CopyFailed(string why) => $"Não foi possível copiar o jogo: {why}";
         public override string Reason(string code) => code switch
         {

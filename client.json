@@ -1,0 +1,203 @@
+{
+  "version": "3.8.4.9",
+  "parts": [
+    {
+      "path": "D3D12",
+      "files": 1,
+      "bytes": 4725304,
+      "sha256": "6003f2f3210b3873ed1aa76b1042a535dd0f8c63585f461596d4edd8c716a424"
+    },
+    {
+      "path": "Dofus.exe",
+      "files": 1,
+      "bytes": 678648,
+      "sha256": "96e099eb402811677a63de7a3435d87775dd44cb84a08a4eb62273bb84d0b243"
+    },
+    {
+      "path": "Dofus_Data/Plugins",
+      "files": 6,
+      "bytes": 7159744,
+      "sha256": "5c9aa1c95fdf88bdff2388546bf7b666fe2d34c6ad4ce1ddd9d469b59cfcf69b"
+    },
+    {
+      "path": "Dofus_Data/Resources",
+      "files": 2,
+      "bytes": 6299164,
+      "sha256": "9ae6529d4805ed215d43a727d61a8887931b078abb1ae4f262444cdb835537f9"
+    },
+    {
+      "path": "Dofus_Data/RuntimeInitializeOnLoads.json",
+      "files": 1,
+      "bytes": 4845,
+      "sha256": "19a550414318b7b0bbaf9b80772282b5b357918ddaa16f6da0ecf97f8bb63203"
+    },
+    {
+      "path": "Dofus_Data/ScriptingAssemblies.json",
+      "files": 1,
+      "bytes": 6396,
+      "sha256": "978176d8264cbde340ef3df548acb4653dce1481d2231b2d1d39444dcbcfa7e2"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/Audio",
+      "files": 7546,
+      "bytes": 2156223842,
+      "sha256": "079fc2cc500b21a7cc03d83e58b150516a94d68be247c457960ef35fadb6c0ea"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/Characters",
+      "files": 15035,
+      "bytes": 6664545574,
+      "sha256": "c4a45895f511e8f1d453825868ecda9dad4482b24ba5fd8c457e66d54f34abc6"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/Data",
+      "files": 214,
+      "bytes": 5883436,
+      "sha256": "2171e827b46f8ad68d5366cd8cd6786da9ddf811899383e8f383e8de3d93b097"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/I18n",
+      "files": 5,
+      "bytes": 138930182,
+      "sha256": "1692ec54e050844592681db48e2a1f6b0caa93233a4260efcf689f99be370b1d"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/Map/Data",
+      "files": 566,
+      "bytes": 559366387,
+      "sha256": "c5c01d9bbf1fac729778b2f5eef1e532eb8c060b59c8e7205d8d0f01e3fdb6a3"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/Map/Textures/1x",
+      "files": 1022,
+      "bytes": 1465837971,
+      "sha256": "67916db7821f61bc5885247bbb1916330f3a42f4b10ba19b120fdcbca030222f"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/Map/Textures/Effects",
+      "files": 5035,
+      "bytes": 224106143,
+      "sha256": "b0a521baf2c8dc777a0b2833d9d2d657e3ebbfbcf2280de40c91bc90693cca7a"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/Content/Picto",
+      "files": 61,
+      "bytes": 1124475962,
+      "sha256": "f6800fd108e25a116f8f84cad1f2c6f83568345501b03a44331ba66f4bc0a9d9"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/aa",
+      "files": 30,
+      "bytes": 83642927,
+      "sha256": "635486f554a3ac924fddde79c4f3b708b3e3c4386bf6727615566e5d644c1d1c"
+    },
+    {
+      "path": "Dofus_Data/StreamingAssets/catalogs.json",
+      "files": 1,
+      "bytes": 1466,
+      "sha256": "eb2d31e99cc4c17a15e420fff98a6ffefccc851e5ec091f18fe353ca2eddca41"
+    },
+    {
+      "path": "Dofus_Data/app.info",
+      "files": 1,
+      "bytes": 12,
+      "sha256": "1580829d70d030e885414c999862784214529d41d889f4d4c9371241c16c1454"
+    },
+    {
+      "path": "Dofus_Data/boot.config",
+      "files": 1,
+      "bytes": 114,
+      "sha256": "c42907d67da3681047bb282d28bbf8d00d049feed6417b6bf3b37bf95b636592"
+    },
+    {
+      "path": "Dofus_Data/globalgamemanagers",
+      "files": 1,
+      "bytes": 472660,
+      "sha256": "737d66963771256f74b39f85d005fda33aaa906d9a51aad3ed4e5c86579670d1"
+    },
+    {
+      "path": "Dofus_Data/globalgamemanagers.assets",
+      "files": 1,
+      "bytes": 2862752,
+      "sha256": "197c8e71f3682a7a8e50b2f4f4443b9e697e60e41e484f2bf4193e77f760dfd0"
+    },
+    {
+      "path": "Dofus_Data/globalgamemanagers.assets.resS",
+      "files": 1,
+      "bytes": 9555472,
+      "sha256": "933615a38addafb052d9a2d16711799e83e9d675dd918ce15b09c04c39329c6e"
+    },
+    {
+      "path": "Dofus_Data/il2cpp_data",
+      "files": 16,
+      "bytes": 41843476,
+      "sha256": "0ddc2578b3eceefeb7f1e8bf2a17b83e474765138d75ebd5a029d40dc1d29604"
+    },
+    {
+      "path": "Dofus_Data/level0",
+      "files": 1,
+      "bytes": 39736,
+      "sha256": "6f09852f60a7e616764d4e7d6f1da6f48df8d4534a9536872f8debc40eec3298"
+    },
+    {
+      "path": "Dofus_Data/resources.assets",
+      "files": 1,
+      "bytes": 6887864,
+      "sha256": "12d19843c186406b713d1d74a0e9cd2444b2ffabea19d878ce5cf591a59cdb3f"
+    },
+    {
+      "path": "Dofus_Data/resources.assets.resS",
+      "files": 1,
+      "bytes": 1828848,
+      "sha256": "3a47e02d2ef7ee908bc31e1e044ce3bcf24ba17280f7687b668c833cb297b647"
+    },
+    {
+      "path": "Dofus_Data/sharedassets0.assets",
+      "files": 1,
+      "bytes": 4724420,
+      "sha256": "95327fae04be90547990c5296fa68980455618ada4958f2e8e516b903a0e6a6d"
+    },
+    {
+      "path": "Dofus_Data/sharedassets0.assets.resS",
+      "files": 1,
+      "bytes": 16445888,
+      "sha256": "3cc0cbedc11fb0c5bd518f4d6adf0bf7fd33e2d8a29cdb8dc36e9be8b884d640"
+    },
+    {
+      "path": "GameAssembly.dll",
+      "files": 1,
+      "bytes": 118869752,
+      "sha256": "76ce9df3aa273fb2066f86b08f542f2508a6f63ca31c29b7b994123145f67118"
+    },
+    {
+      "path": "UnityCrashHandler64.exe",
+      "files": 1,
+      "bytes": 1621424,
+      "sha256": "0f4c3b9f65bd1a7414c783a79bbd4aaeb661d0d52ab4f0bb843877dac1027063"
+    },
+    {
+      "path": "UnityPlayer.dll",
+      "files": 1,
+      "bytes": 36519336,
+      "sha256": "bef601ad70832ed45da76262346d90bd8136d97f2d338db743f02d9b2f314712"
+    },
+    {
+      "path": "baselib.dll",
+      "files": 1,
+      "bytes": 239536,
+      "sha256": "8c381c761f4edada2f087f094d01079c35d1a644b055a0e5a6bfc74b5ec01bd1"
+    },
+    {
+      "path": "crashpad_handler.exe",
+      "files": 1,
+      "bytes": 868352,
+      "sha256": "43a5e30b8e8b3dc19cc575cbebe0d9f6af9a8733e1878c690740b4e638a0e1ac"
+    },
+    {
+      "path": "crashpad_wer.dll",
+      "files": 1,
+      "bytes": 649464,
+      "sha256": "7c54f85030804c8546b863b96360d57b68ebbf46210f8f45c9258998fad3887d"
+    }
+  ]
+}

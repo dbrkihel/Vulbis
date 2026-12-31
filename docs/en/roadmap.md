@@ -20,9 +20,10 @@ Each stage ends with something that can be used and checked. A stage starts when
 
 **Done when** a machine with a fresh Linux runs it, survives a restart, and a client on another computer plays on it.
 
-## 3. Client setup
-- [x] Program that takes a server address and prepares an existing client.
-- [x] Remembered servers, version check and clear error messages.
+## 3. Client and launcher
+- [x] One fixed version of the client, described in `client.json`, with a tool that keeps and checks a copy.
+- [x] Launcher that prepares its own copy of the game and opens it on a server, with the settings out of the way.
+- [x] Clear error messages, in English and Brazilian Portuguese.
 - [ ] Installer and signature, so that Windows does not warn about it.
 - [ ] A way to stop the error reports the client sends to its maker.
 
@@ -33,7 +34,8 @@ Each stage ends with something that can be used and checked. A stage starts when
 - [x] Report of differences between two versions.
 - [x] Check of `content/` against the imported data.
 - [x] Put new data in a server without touching its players.
-- [ ] Build all the data from a client alone.
+- [x] Everything a client holds is read from it again on every import.
+- [ ] The notes no client has, out of the earlier folder, so that a client alone is enough.
 
 **Done when** a server starts from an empty data folder and a client, with nothing copied by hand.
 
@@ -63,6 +65,6 @@ local file, and only the players' go to MariaDB.
 
 ## 8. Opening to the public
 - [ ] Wiki in English and Brazilian Portuguese.
-- [ ] Visual identity.
+- [x] Visual identity.
 - [ ] Automatic build and tests on Linux and Windows.
 - [ ] Review of everything the repository contains, history included.

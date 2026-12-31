@@ -8,6 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <Version>0.1.0</Version>
+    <ApplicationIcon>../../brand/icon/favicon.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
@@ -22,6 +23,13 @@
   <ItemGroup>
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../client.json" LogicalName="client.json" />
+    <AvaloniaResource Include="Fonts/*" />
+    <AvaloniaResource Include="../../brand/icon/favicon.ico" Link="favicon.ico" />
   </ItemGroup>
 
   <ItemGroup>

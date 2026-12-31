@@ -1,0 +1,12 @@
+:root {
+  --vulbis-ruby: #CF302C;
+  --vulbis-ember: #F15A3C;
+  --vulbis-burgundy: #7D1E28;
+  --vulbis-graphite: #171719;
+  --vulbis-ivory: #F6F3EF;
+  --vulbis-heading: "Space Grotesk", sans-serif;
+  --vulbis-body: "Inter", sans-serif;
+  --vulbis-background: var(--vulbis-ivory);
+  --vulbis-text: var(--vulbis-graphite);
+}
+[data-theme="dark"] { --vulbis-background: var(--vulbis-graphite); --vulbis-text: var(--vulbis-ivory); }

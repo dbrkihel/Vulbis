@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Vulbis.Launcher;
 
@@ -24,6 +25,21 @@ public sealed class Preferences
         Servers.RemoveAll(known => known.Equals(server, StringComparison.OrdinalIgnoreCase));
         Servers.Insert(0, server);
     }
+
+    /// <summary>
+    /// The server to look for: the last one used or, the first time, the one in vulbis.json beside the program, for
+    /// whoever runs a server to hand out a launcher that needs no setting up.
+    /// </summary>
+    [JsonIgnore]
+    public string Server => Servers.FirstOrDefault() ?? GivenServer(AppContext.BaseDirectory);
+
+    internal static string GivenServer(string folder)
+    {
+        try { return JsonSerializer.Deserialize<Given>(File.ReadAllText(Path.Combine(folder, "vulbis.json")), JsonSerializerOptions.Web)?.Server?.Trim() ?? ""; }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return ""; }
+    }
+
+    private sealed record Given(string? Server);
 
     /// <summary>The launcher's copy of one version of the client.</summary>
     public static ClientFolder Copy(string version) => new(Path.Combine(Folder, "clients", version));

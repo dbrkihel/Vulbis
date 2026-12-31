@@ -12,9 +12,9 @@
 | Servidor | Linux, Windows | O jogo: entrada, mundo, combate, missões, mercado |
 | Site de contas | Linux, Windows | Cadastro, troca e recuperação de senha, por HTTPS |
 | Importador | Linux, Windows | Lê um cliente e gera os dados daquela versão |
-| Configurador do cliente | Windows | Aponta um cliente existente para um servidor |
+| Launcher | Windows | Copia o jogo do jogador e o abre em um servidor |
 
-O configurador é um programa separado. Ele nunca contém o jogo.
+O launcher é um programa separado. Ele nunca contém o jogo.
 
 ## Dados
 
@@ -27,26 +27,16 @@ O configurador é um programa separado. Ele nunca contém o jogo.
 Com o mundo fora do MariaDB, uma atualização do cliente nunca toca nos dados dos jogadores, e o backup guarda só o que
 não dá para refazer.
 
-## Versões do cliente
+## A versão do cliente
 
-Cada versão suportada é um *perfil*: as mensagens dela e os dados importados. As regras do jogo não sabem qual perfil
-está em uso.
-
-Quando o cliente é atualizado:
-
-1. O importador lê o cliente novo e gera um perfil novo ao lado do antigo.
-2. Ele mostra o que foi acrescentado, removido e alterado.
-3. Ele confere `content/` com os dados novos e lista cada ID que não existe mais.
-4. Os testes rodam no perfil novo. O servidor só troca quando eles passam.
-
-A intenção é que os dados entrem sozinhos. Os nomes das mensagens podem mudar entre versões e exigir ajuste manual. Uma
-mecânica nova do jogo sempre exige código novo. O servidor fica no perfil em que está, e os jogadores também, até o
-dono trocar.
+O Vulbis é feito para [uma versão do cliente](client.md) e permanece nela. Essa versão é um *perfil*: as mensagens, os
+dados importados e a descrição dos arquivos em `client.json`. As regras do jogo só conhecem as mensagens pelo nome, nunca
+qual perfil está em uso; assim, uma troca de versão, quando o projeto decidir por uma, não chega até elas.
 
 ## Conexão com um servidor
 
-O dono do servidor passa um único endereço. O configurador pergunta ao servidor o nome, a versão do cliente e as portas,
-confere se o cliente do jogador combina e guarda tudo. O jogador pode ter vários servidores e escolher entre eles.
+O dono do servidor passa um único endereço. O launcher pergunta ao servidor o nome, a versão do cliente e as portas,
+confere se o cliente do jogador combina e guarda tudo. O endereço fica nas configurações, nunca na primeira tela.
 
 ## Bots
 

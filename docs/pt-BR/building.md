@@ -60,10 +60,13 @@ git config core.hooksPath tools/hooks
 | `src/Vulbis.Contract` | O que um mod pode usar |
 | `mods/` | Módulos opcionais |
 | `content/` | Missões, diálogos, posições e correções, por ID numérico |
+| `client.json` | A [única versão do cliente](client.md) para a qual o Vulbis é feito |
+| `brand/` | A identidade visual |
+| `deploy/` | O que é instalado em um servidor Linux |
+| `tools/` | O importador e as conferências do cliente e deste repositório |
 | `tests/` | Testes |
 
 ## Lacunas conhecidas
 
 - As mensagens do cliente 3.8.4.9 têm poucos testes próprios. Os que o Vulbis herdou conferiam os nomes internos de
   clientes mais antigos e ficaram de fora.
-- A suíte grande de regras do jogo precisa de dados importados e virá com o importador.

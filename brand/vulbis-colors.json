@@ -1,0 +1,15 @@
+{
+  "brand": "Vulbis",
+  "colors": {
+    "ruby": "#CF302C",
+    "ember": "#F15A3C",
+    "burgundy": "#7D1E28",
+    "graphite": "#171719",
+    "ivory": "#F6F3EF"
+  },
+  "typography": {
+    "heading": "Space Grotesk",
+    "body": "Inter",
+    "wordmark": "Montserrat Bold em curvas"
+  }
+}

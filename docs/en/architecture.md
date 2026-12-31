@@ -11,9 +11,9 @@
 | Server | Linux, Windows | The game: login, world, combat, quests, market |
 | Account site | Linux, Windows | Registration, password change and recovery, over HTTPS |
 | Importer | Linux, Windows | Reads a client and builds the data for that version |
-| Client setup | Windows | Points an existing client at a server |
+| Launcher | Windows | Copies the player's game and opens it on a server |
 
-The client setup is a separate program. It never contains the game.
+The launcher is a separate program. It never contains the game.
 
 ## Data
 
@@ -26,25 +26,16 @@ The client setup is a separate program. It never contains the game.
 Keeping the world out of MariaDB means that a client update never touches the players' data, and that a backup holds
 only what cannot be rebuilt.
 
-## Client versions
+## The client's version
 
-Each supported client version is a *profile*: its messages and its imported data. The game rules do not know which
-profile is active.
-
-When the client is updated:
-
-1. The importer reads the new client and builds a new profile beside the old one.
-2. It reports what was added, removed and changed.
-3. It checks `content/` against the new data and lists every ID that no longer exists.
-4. The tests run on the new profile. The server only switches when they pass.
-
-Data is expected to import on its own. Message names can change between versions and may need manual matching. A new
-game mechanic always needs new code. A server stays on its profile, and so do its players, until the owner switches.
+Vulbis is made for [one version of the client](client.md) and stays on it. That version is a *profile*: its messages, its
+imported data and the description of its files in `client.json`. The game rules only know messages by name, never which
+profile is active, so that a change of version, when the project decides on one, does not reach them.
 
 ## Connecting to a server
 
-A server owner shares one address. The client setup asks the server for its name, client version and ports, checks
-that the player's client matches, and saves it. A player can keep several servers and choose between them.
+A server owner shares one address. The launcher asks the server for its name, client version and ports, checks
+that the player's client matches, and saves it. The address is in its settings, never on its first screen.
 
 ## Bots
 
