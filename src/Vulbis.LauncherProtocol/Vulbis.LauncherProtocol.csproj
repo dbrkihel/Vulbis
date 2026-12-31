@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The service a client looks for on its own computer: the server answers it there, and so does the launcher. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>annotations</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ApacheThrift" Version="0.23.0" />
+    <!-- ApacheThrift 0.23.0 brings 10.0.0, which has GHSA-8965-ccpx-x224. -->
+    <PackageReference Include="System.Net.Http.WinHttpHandler" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>

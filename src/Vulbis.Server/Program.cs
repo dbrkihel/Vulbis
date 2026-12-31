@@ -304,7 +304,7 @@ namespace Vulbis.Server
                 }
                 var ports = TemporisHost.Ports;
                 HaapiServer.Start(ports.Haapi, () => Volatile.Read(ref activeClientMods), mods.ControlRoutes);
-                ZaapServer.Start(ports.Zaap);
+                LauncherProtocol.ZaapServer.Start(ports.Zaap, () => new ZaapHandler());
                 GameServerProxy.Start(ports.Game);
                 GameNodeProxy.Start(ports.GameNode);
                 ChatServer.Start(ports.Chat);
@@ -473,7 +473,7 @@ namespace Vulbis.Server
             Console.WriteLine("[+] Stopping services...");
             try { Bots.SimulatedPlayers.Stop(); } catch { }
             try { HaapiServer.Stop(); } catch { }
-            try { ZaapServer.Stop(); } catch { }
+            try { LauncherProtocol.ZaapServer.Stop(); } catch { }
             try { GameServerProxy.Stop(); } catch { }
             try { GameNodeProxy.Stop(); } catch { }
             try { ChatServer.Stop(); } catch { }

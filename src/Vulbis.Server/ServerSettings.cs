@@ -35,6 +35,16 @@ namespace Vulbis.Server
         /// </summary>
         public string PublicApiUrl { get; set; } = "";
 
+        /// <summary>
+        /// The certificate the chat shows and its key, in PEM files. A client only trusts one signed by a known
+        /// authority; empty, the server makes its own and only a client told to accept it has chat.
+        /// </summary>
+        public string ChatCertificate { get; set; } = "";
+        public string ChatCertificateKey { get; set; } = "";
+
+        /// <summary>Whether anybody can create an account from the launcher. Off, the owner creates them.</summary>
+        public bool OpenRegistration { get; set; }
+
         /// <summary>List the official servers that cannot be joined next to the open one.</summary>
         public bool ShowClosedServers { get; set; }
 

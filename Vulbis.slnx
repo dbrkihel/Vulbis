@@ -2,6 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/Vulbis.Contract/Vulbis.Contract.csproj" />
     <Project Path="src/Vulbis.Core/Vulbis.Core.csproj" />
+    <Project Path="src/Vulbis.Launcher/Vulbis.Launcher.csproj" />
+    <Project Path="src/Vulbis.LauncherProtocol/Vulbis.LauncherProtocol.csproj" />
     <Project Path="src/Vulbis.Protocol.Connection.Wire/Vulbis.Protocol.Connection.Wire.csproj" />
     <Project Path="src/Vulbis.Protocol.Connection/Vulbis.Protocol.Connection.csproj" />
     <Project Path="src/Vulbis.Protocol.Game.Wire/Vulbis.Protocol.Game.Wire.csproj" />
@@ -16,6 +18,7 @@
     <Project Path="mods/Playerbots/Tests/Playerbots.Server.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Vulbis.Launcher.Tests/Vulbis.Launcher.Tests.csproj" />
     <Project Path="tests/Vulbis.Protocol.Connection.Tests/Vulbis.Protocol.Connection.Tests.csproj" />
     <Project Path="tests/Vulbis.Protocol.Game.Tests/Vulbis.Protocol.Game.Tests.csproj" />
     <Project Path="tests/Vulbis.Server.Tests/Fixtures/ServerMod/Fixture.ServerMod.csproj" />

@@ -45,6 +45,8 @@ public sealed class NativeZaapTests
         Assert.Equal(ClientPorts.Chat, root.GetProperty("chatServerPort").GetInt32());
         Assert.Equal(ClientPorts.HaapiUrl + "/json/Ankama/v5/", root.GetProperty("haapiAnkamaUrl").GetString());
         Assert.Equal(ClientPorts.Game, root.GetProperty("login").GetProperty("ports")[0].GetInt32());
+        // The client reads this one by itself, on every start.
+        Assert.StartsWith(ClientPorts.HaapiUrl, root.GetProperty("gamesActivityDescriptorUrl").GetString());
         Assert.Contains("{0}", root.GetProperty("avatarUrlFormat").GetString());
         Assert.Equal(ClientPorts.Game.ToString(), await new ZaapHandler().settings_get("", "connectionPort"));
     }

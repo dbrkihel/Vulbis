@@ -21,8 +21,10 @@ Each stage ends with something that can be used and checked. A stage starts when
 **Done when** a machine with a fresh Linux runs it, survives a restart, and a client on another computer plays on it.
 
 ## 3. Client setup
-- [ ] Program that takes a server address and prepares an existing client.
-- [ ] List of servers, version check and clear error messages.
+- [x] Program that takes a server address and prepares an existing client.
+- [x] Remembered servers, version check and clear error messages.
+- [ ] Installer and signature, so that Windows does not warn about it.
+- [ ] A way to stop the error reports the client sends to its maker.
 
 **Done when** a person who has never seen the project connects without help.
 

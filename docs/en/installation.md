@@ -60,6 +60,28 @@ sudo ./install.sh --address play.example.org --api-url https://play.example.org
 With an `https://` address, port 8888 stays closed to the network. The proxy has to run on the same machine, forward to
 `127.0.0.1:8888` and fill in `X-Forwarded-For`. On a server already installed, set `PublicApiUrl` in the settings.
 
+## Certificate for the chat
+
+The game only opens the chat on a certificate signed by a known authority, for the name in `--address`. Without one,
+players have everything but the chat. With one from Let's Encrypt, copy it to where the service can read it, and again on
+every renewal:
+
+```bash
+sudo install -o vulbis -g vulbis -m 0640 /etc/letsencrypt/live/play.example.org/{fullchain,privkey}.pem /var/lib/vulbis/config/
+```
+
+Then add to the settings and restart:
+
+```json
+"ChatCertificate": "/var/lib/vulbis/config/fullchain.pem",
+"ChatCertificateKey": "/var/lib/vulbis/config/privkey.pem"
+```
+
+## Accounts
+
+The owner creates them, with the command above. To let anybody create one from the launcher, set `"OpenRegistration":
+true`.
+
 ## Where things are
 
 | Path | What it holds |

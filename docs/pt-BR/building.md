@@ -20,7 +20,11 @@ Um único executável para um servidor Linux, que não precisa ter o .NET instal
 dotnet publish src/Vulbis.Server -c Release -r linux-x64 --self-contained true
 ```
 
-Ele fica em `artifacts/publish/Vulbis.Server/release_linux-x64/`.
+Ele fica em `artifacts/publish/Vulbis.Server/release_linux-x64/`. O launcher dos jogadores, a partir de qualquer sistema:
+
+```bash
+dotnet publish src/Vulbis.Launcher -c Release -r win-x64
+```
 
 ## Testar
 
@@ -48,6 +52,8 @@ git config core.hooksPath tools/hooks
 | Pasta | O que contém |
 |---|---|
 | `src/Vulbis.Server` | O servidor: rede, tratamento de cada mensagem, regras |
+| `src/Vulbis.Launcher` | O que o jogador abre para se conectar a um servidor |
+| `src/Vulbis.LauncherProtocol` | O serviço que o cliente procura no próprio computador |
 | `src/Vulbis.World` | Lê o `content/` e os dados do mundo |
 | `src/Vulbis.Protocol*` | As mensagens do jogo, por nome, e o formato de cada versão do cliente |
 | `src/Vulbis.ProtocolGenerator` | Escreve, durante a compilação, o código que converte entre os dois |

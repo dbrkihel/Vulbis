@@ -135,6 +135,10 @@ namespace Vulbis.Server.Network
         /// is counted and cut.
         /// </remarks>
         private static async Task<string> LeerAcotadoAsync(HttpListenerRequest req)
+            => (req.ContentEncoding ?? System.Text.Encoding.UTF8).GetString(await ReadBoundedAsync(req));
+
+        /// <summary>The body as it came. Empty if it goes over the ceiling.</summary>
+        private static async Task<byte[]> ReadBoundedAsync(HttpListenerRequest req)
         {
             var buffer = new byte[8192];
             using var acumulado = new MemoryStream();
@@ -146,8 +150,26 @@ namespace Vulbis.Server.Network
                 acumulado.Write(buffer, 0, leidos);
             }
 
-            if (acumulado.Length > TopeDelCuerpo) return "";
-            return (req.ContentEncoding ?? System.Text.Encoding.UTF8).GetString(acumulado.ToArray());
+            return acumulado.Length > TopeDelCuerpo ? [] : acumulado.ToArray();
+        }
+
+        /// <summary>
+        /// A question of a client on another computer, passed on by its launcher. Each one but the first carries the
+        /// session that the first gave in exchange for the launch's hash, so it needs no other proof.
+        /// </summary>
+        private static async Task ServeZaapAsync(HttpListenerRequest req, HttpListenerResponse resp)
+        {
+            byte[] answer = [];
+            try { answer = await LauncherProtocol.ZaapOverHttp.AnswerAsync(new ZaapHandler(), await ReadBoundedAsync(req)); }
+            catch (Exception ex) when (ex is Thrift.TException or IOException)
+            {
+                Console.WriteLine($"[Zaap] Question over HTTP not understood: {ex.Message}");
+            }
+            resp.StatusCode = answer.Length > 0 ? 200 : 400;
+            resp.ContentType = LauncherProtocol.ZaapOverHttp.ContentType;
+            resp.ContentLength64 = answer.Length;
+            await resp.OutputStream.WriteAsync(answer);
+            resp.Close();
         }
 
         internal static async Task HandleHaapiRequestAsync(HttpListenerContext ctx, ClientModCatalog clientMods,
@@ -187,6 +209,12 @@ namespace Vulbis.Server.Network
                                       $"over the cap of {TopeDelCuerpo}. 413.");
                     resp.StatusCode = 413;
                     resp.Close();
+                    return;
+                }
+
+                if (path == LauncherProtocol.ZaapOverHttp.Path)
+                {
+                    await ServeZaapAsync(req, resp);
                     return;
                 }
 
@@ -446,7 +474,7 @@ namespace Vulbis.Server.Network
             "haapiDofusUrl": "{{PublicEndpoint.ApiUrl(ports)}}/json/Dofus/v3/",
             "shopiDofusUrl": "{{PublicEndpoint.ApiUrl(ports)}}/json/Shop/v1",
             "webShopDofusUrl": "https://store.ankama.com/",
-            "gamesActivityDescriptorUrl": "https://launcher.cdn.ankama.com/configs/useractivities.json",
+            "gamesActivityDescriptorUrl": "{{PublicEndpoint.ApiUrl(ports)}}/config/useractivities.json",
             "avatarUrlFormat": "https://avatar.ankama.lan/users/{0}.png",
             "dofusWebsiteUrl": "https://www.dofus.com",
             "local": {

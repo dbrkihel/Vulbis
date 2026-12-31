@@ -91,6 +91,7 @@ namespace Vulbis.Server.Network
         private static TcpListener? _listener;
         private static bool _isRunning;
         private static X509Certificate2? _certificate;
+        private static X509Certificate2Collection _authorities = [];
 
         /// <summary>SHA-256 of the running service's certificate, so that a client can accept that one and no other.</summary>
         internal static string CertificateFingerprint => _certificate?.GetCertHashString(HashAlgorithmName.SHA256) ?? "";
@@ -144,11 +145,15 @@ namespace Vulbis.Server.Network
 
             try
             {
-                _certificate = GenerateSelfSignedCertificate();
+                var settings = ServerSettings.Current;
+                (_certificate, _authorities) = settings.ChatCertificate is { Length: > 0 } file
+                    ? ReadCertificate(file, settings.ChatCertificateKey)
+                    : (GenerateSelfSignedCertificate(), []);
+                if (_certificate.NotAfter < DateTime.Now) Console.WriteLine($"[-] Chat Server: its certificate expired on {_certificate.NotAfter:yyyy-MM-dd}.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[-] Chat Server: could not generate its certificate: {ex.Message}");
+                Console.WriteLine($"[-] Chat Server: no certificate, so there is no chat: {ex.Message}");
             }
 
             _listener = new TcpListener(ServerBinding.TcpAddress, port);
@@ -190,9 +195,10 @@ namespace Vulbis.Server.Network
         }
 
         private static Task HandleClientAsync(TcpClient client)
-            => HandleClientAsync(client, _certificate, Console.WriteLine);
+            => HandleClientAsync(client, _certificate, Console.WriteLine, _authorities);
 
-        internal static async Task HandleClientAsync(TcpClient client, X509Certificate2? certificate, Action<string> log)
+        internal static async Task HandleClientAsync(TcpClient client, X509Certificate2? certificate, Action<string> log,
+            X509Certificate2Collection? authorities = null)
         {
             using (client)
             {
@@ -209,7 +215,11 @@ namespace Vulbis.Server.Network
                     // Keep diagnostics independent of that socket, including early disposal races.
                     peer = client.Client?.RemoteEndPoint?.ToString() ?? peer;
                     using var tls = new SslStream(client.GetStream(), false, (sender, cert, chain, errors) => true);
-                    await tls.AuthenticateAsServerAsync(certificate);
+                    await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                    {
+                        // Whoever signed it goes along: without it a client cannot reach an authority it knows.
+                        ServerCertificateContext = SslStreamCertificateContext.Create(certificate, authorities, offline: true),
+                    });
                     await ServeAsync(tls);
                 }
                 catch (Exception ex)
@@ -638,6 +648,17 @@ namespace Vulbis.Server.Network
         {
             try { return Encoding.UTF8.GetString(Bytes(message, number)).Trim(); }
             catch (Exception) { return ""; }
+        }
+
+        /// <summary>The certificate of a PEM file, which comes first in it, and the ones that signed it.</summary>
+        internal static (X509Certificate2 Certificate, X509Certificate2Collection Authorities) ReadCertificate(string file, string keyFile)
+        {
+            using var read = X509Certificate2.CreateFromPemFile(file, keyFile.Length == 0 ? file : keyFile);
+            var authorities = new X509Certificate2Collection();
+            authorities.ImportFromPemFile(file);
+            authorities.RemoveAt(0);
+            // Windows does not serve a key that only lives in memory.
+            return (X509CertificateLoader.LoadPkcs12(read.Export(X509ContentType.Pfx), ""), authorities);
         }
 
         private static X509Certificate2 GenerateSelfSignedCertificate()

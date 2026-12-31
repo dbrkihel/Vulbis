@@ -60,6 +60,28 @@ sudo ./install.sh --address jogar.example.org --api-url https://jogar.example.or
 Com um endereço `https://`, a porta 8888 fica fechada para a rede. O proxy precisa rodar na mesma máquina, encaminhar
 para `127.0.0.1:8888` e preencher `X-Forwarded-For`. Num servidor já instalado, mude `PublicApiUrl` na configuração.
 
+## Certificado do chat
+
+O jogo só abre o chat com um certificado assinado por uma autoridade conhecida, para o nome usado em `--address`. Sem
+ele, os jogadores têm tudo menos o chat. Com um do Let's Encrypt, copie-o para onde o serviço consegue ler, e repita a
+cada renovação:
+
+```bash
+sudo install -o vulbis -g vulbis -m 0640 /etc/letsencrypt/live/jogar.example.org/{fullchain,privkey}.pem /var/lib/vulbis/config/
+```
+
+Depois acrescente à configuração e reinicie:
+
+```json
+"ChatCertificate": "/var/lib/vulbis/config/fullchain.pem",
+"ChatCertificateKey": "/var/lib/vulbis/config/privkey.pem"
+```
+
+## Contas
+
+O dono as cria, com o comando acima. Para deixar qualquer pessoa criar a sua pelo launcher, use `"OpenRegistration":
+true`.
+
 ## Onde fica cada coisa
 
 | Caminho | O que guarda |

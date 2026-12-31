@@ -59,7 +59,7 @@ namespace Vulbis.Server.Network
                 uptimeSeconds = (long)(DateTime.Now - me.StartTime).TotalSeconds,
                 cpuMilliseconds = (long)me.TotalProcessorTime.TotalMilliseconds,
                 memory = me.WorkingSet64,
-                game = GameServerProxy.IsRunning, login = ZaapServer.IsRunning, database = BaseEnPie(),
+                game = GameServerProxy.IsRunning, login = LauncherProtocol.ZaapServer.IsRunning, database = BaseEnPie(),
                 mods = ActiveMods(),
             });
         }

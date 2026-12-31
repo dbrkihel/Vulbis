@@ -25,6 +25,7 @@ do seu respectivo dono.
 
 ## Documentação
 
+- [Jogar em um servidor](docs/pt-BR/playing.md)
 - [Instalação no Linux](docs/pt-BR/installation.md)
 - [Compilar e testar](docs/pt-BR/building.md)
 - [Roteiro](docs/pt-BR/roadmap.md)

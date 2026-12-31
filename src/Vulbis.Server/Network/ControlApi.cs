@@ -518,6 +518,8 @@ namespace Vulbis.Server.Network
             ediciones = TemporisHost.Running,
             proceso = Environment.ProcessId,
             certificadoChat = ChatServer.CertificateFingerprint,
+            nombre = ServerSettings.Current.ServerName,
+            registro = ServerSettings.Current.OpenRegistration,
             mods = ActiveMods(),
         });
 
@@ -530,7 +532,7 @@ namespace Vulbis.Server.Network
 
         private static bool BaseEnPie() => File.Exists(Paths.AuthDb) && File.Exists(Paths.WorldDb);
 
-        private static bool ServiciosEnPie() => ZaapServer.IsRunning && GameServerProxy.IsRunning;
+        private static bool ServiciosEnPie() => LauncherProtocol.ZaapServer.IsRunning && GameServerProxy.IsRunning;
 
         /// <summary>Who has a client open right now, and how many fit.</summary>
         private static Respuesta Activos()
@@ -629,6 +631,7 @@ namespace Vulbis.Server.Network
         /// <summary>Create an account. The IP, again the socket's and not whatever the body says.</summary>
         private static Respuesta CrearCuenta(string cuerpo, string ip)
         {
+            if (!ServerSettings.Current.OpenRegistration) return Bien(new { bien = false, motivo = "registro-cerrado" });
             string usuario = Texto(cuerpo, "usuario");
             string clave = Texto(cuerpo, "clave");
             string apodo = Texto(cuerpo, "apodo");

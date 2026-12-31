@@ -14,70 +14,8 @@ using Thrift.Transport.Client;
 using Thrift.Transport.Server;
 using Zaap;
 
-namespace Vulbis.Server.Network
+namespace Vulbis.LauncherProtocol
 {
-    public class ZaapHandler : ZaapService.IAsync
-    {
-        public Task<string> connect(string gameName, string releaseName, int instanceId, string hash, CancellationToken cancellationToken = default)
-        {
-            Console.WriteLine($"[Thrift] connect(gameName: {gameName}, releaseName: {releaseName}, instanceId: {instanceId}, hash: {Censura.Valor(hash)})");
-            if (!ClientLaunchRegistry.TryConnect(instanceId, hash, out string gameSession))
-                throw new TApplicationException(TApplicationException.ExceptionType.InternalError,
-                                                "Unknown launcher instance or invalid launch hash");
-            return Task.FromResult(gameSession);
-        }
-
-        public Task<string> auth_getGameToken(string gameSession, int gameId, CancellationToken cancellationToken = default)
-        {
-            Console.WriteLine($"[Thrift] auth_getGameToken(gameSession: {Censura.Valor(gameSession)}, gameId: {gameId})");
-            if (!ClientLaunchRegistry.TryGetByGameSession(gameSession, out var launch) || launch == null)
-                throw new TApplicationException(TApplicationException.ExceptionType.InternalError,
-                                                "Unknown or expired game session");
-            long accId = launch.AccountId;
-            string token = Guid.NewGuid().ToString("N");
-            DatabaseManager.SetGameToken(accId, token);
-            ClientLaunchRegistry.RegisterToken(accId, token);
-            return Task.FromResult(token);
-        }
-
-        public Task<string> settings_get(string gameSession, string key, CancellationToken cancellationToken = default)
-        {
-            Console.WriteLine($"[Thrift] settings_get(gameSession: {Censura.Valor(gameSession)}, key: {key})");
-            if (key == "autoConnectType") return Task.FromResult("0");
-            if (key == "language" && ClientLaunchRegistry.TryGetByGameSession(gameSession, out var launch) && launch != null)
-                return Task.FromResult(launch.Language);
-            if (key == "connectionPort")
-                return Task.FromResult((ClientLaunchRegistry.TryGetByGameSession(gameSession, out var started) && started != null
-                    ? started.Ports : Launcher.LaunchPorts.Classic).Game.ToString());
-            throw new TApplicationException(TApplicationException.ExceptionType.MissingResult, "Setting not found");
-        }
-
-        public Task<string> userInfo_get(string gameSession, CancellationToken cancellationToken = default)
-        {
-            Console.WriteLine($"[Thrift] userInfo_get(gameSession: {Censura.Valor(gameSession)})");
-            if (!ClientLaunchRegistry.TryGetByGameSession(gameSession, out var launch) || launch == null)
-                throw new TApplicationException(TApplicationException.ExceptionType.InternalError,
-                                                "Unknown or expired game session");
-            long accId = launch.AccountId;
-            var account = DatabaseManager.GetAccountById(accId);
-            if (account == null)
-                throw new TApplicationException(TApplicationException.ExceptionType.InternalError,
-                                                "Account no longer exists");
-            string login = account.Login;
-            string nick = account.Nickname;
-            // The same tag the game and the chat service show next to the nickname.
-            string tag = GameServerProxy.BuildAccountTag(accId);
-            string json = $"{{\"id\":{accId},\"type\":\"ANKAMA\",\"login\":\"{login}\",\"nickname\":\"{nick}\",\"firstname\":\"{nick}\",\"lastname\":\"User\",\"nicknameWithTag\":\"{nick}#{tag}\",\"tag\":\"{tag}\",\"security\":[\"SHIELD\"],\"addedDate\":\"2026-06-21T22:51:08+02:00\",\"locked\":\"0\",\"parentEmailStatus\":null,\"avatar\":\"https://avatar.ankama.com/users/{accId}.png\",\"isGuest\":false,\"isErrored\":false,\"needRefresh\":true,\"isMain\":true,\"active\":true,\"acceptedTermsVersion\":14,\"all\":{{\"CGU\":\"14\"}},\"gameList\":[{{\"isFreeToPlay\":false,\"isFormerSubscriber\":false,\"isSubscribed\":true,\"totalPlayTime\":4065,\"endOfSubscribe\":\"{Subscription.EndDateFor(accId)}\",\"id\":1}}]}}";
-            return Task.FromResult(json);
-        }
-
-        public Task<bool> updater_isUpdateAvailable(string gameSession, CancellationToken cancellationToken = default)
-        {
-            Console.WriteLine($"[Thrift] updater_isUpdateAvailable(gameSession: {Censura.Valor(gameSession)})");
-            return Task.FromResult(false);
-        }
-    }
-
     public class PrefixedStream : Stream
     {
         private readonly byte[] _prefix;
@@ -157,10 +95,17 @@ namespace Vulbis.Server.Network
         private static bool _isRunning;
         public static bool IsRunning => _isRunning;
         private static CancellationTokenSource? _cts;
+        private static Func<ZaapService.IAsync>? _answers;
 
-        public static void Start(int port)
+        /// <summary>The same bar as the game's frames.</summary>
+        private const int MaxFrameLength = 8 * 1024 * 1024;
+
+        /// <summary>Starts to listen and returns the port, which is a free one when 0 is asked for.</summary>
+        /// <param name="answers">Who answers each connection.</param>
+        public static int Start(int port, Func<ZaapService.IAsync> answers)
         {
-            if (_isRunning) return;
+            if (_isRunning) return ((IPEndPoint)_tcpListener!.LocalEndpoint).Port;
+            _answers = answers;
             _cts = new CancellationTokenSource();
             var cancellationToken = _cts.Token;
 
@@ -171,6 +116,7 @@ namespace Vulbis.Server.Network
             // Never open to the network: a client only ever looks for its launcher on its own computer.
             _tcpListener = new TcpListener(IPAddress.Loopback, port);
             _tcpListener.Start();
+            port = ((IPEndPoint)_tcpListener.LocalEndpoint).Port;
             _isRunning = true;
 
             Console.WriteLine($"[+] Emulating Ankama Zaap Server on TCP port {port} (auto-detect Thrift/WebSocket)");
@@ -209,7 +155,7 @@ namespace Vulbis.Server.Network
                         {
                             try
                             {
-                                var handler = new ZaapHandler();
+                                var handler = _answers!();
                                 var processor = new ZaapService.AsyncProcessor(handler);
                                 var transport = new TStreamTransport(pipeServer, pipeServer, new TConfiguration());
                                 var protocol = new TBinaryProtocol(transport);
@@ -244,6 +190,7 @@ namespace Vulbis.Server.Network
                     }
                 }
             });
+            return port;
         }
 
         public static void Stop()
@@ -255,7 +202,7 @@ namespace Vulbis.Server.Network
             _tcpListener = null;
         }
 
-        internal static bool IsShutdownCancellation(Exception error, CancellationToken cancellationToken)
+        public static bool IsShutdownCancellation(Exception error, CancellationToken cancellationToken)
         {
             if (!cancellationToken.IsCancellationRequested) return false;
             if (error is OperationCanceledException) return true;
@@ -350,7 +297,7 @@ namespace Vulbis.Server.Network
                                     //
                                     // Same bar as the game frames, 8 MB: what travels here is Thrift
                                     // of a few KB, so there is room to spare.
-                                    if (length < 0 || length > Vulbis.Protocol.Framing.NetworkMessage.MaxFrameLength)
+                                    if (length < 0 || length > MaxFrameLength)
                                     {
                                         Console.WriteLine($"[Zaap] Frame of {length} bytes: over the " +
                                                           "cap. The connection is closed.");
@@ -404,7 +351,7 @@ namespace Vulbis.Server.Network
                                             var outTransport = new TStreamTransport(outStream, outStream, new TConfiguration());
                                             var inProtocol = new TBinaryProtocol(inTransport);
                                             var outProtocol = new TBinaryProtocol(outTransport);
-                                            var processor = new ZaapService.AsyncProcessor(new ZaapHandler());
+                                            var processor = new ZaapService.AsyncProcessor(_answers!());
 
                                             bool result = await processor.ProcessAsync(inProtocol, outProtocol, cancellationToken);
 
@@ -488,7 +435,7 @@ namespace Vulbis.Server.Network
                     {
                         var transport = new TStreamTransport(combinedStream, stream, new TConfiguration());
                         var protocol = new TBinaryProtocol(transport);
-                        var processor = new ZaapService.AsyncProcessor(new ZaapHandler());
+                        var processor = new ZaapService.AsyncProcessor(_answers!());
                         Console.WriteLine("[Zaap] Processing Thrift request...");
                         while (_isRunning)
                         {

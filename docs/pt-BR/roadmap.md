@@ -22,8 +22,10 @@ Cada etapa termina com algo que dá para usar e conferir. Uma etapa começa quan
 computador joga nele.
 
 ## 3. Configurador do cliente
-- [ ] Programa que recebe o endereço do servidor e prepara um cliente existente.
-- [ ] Lista de servidores, conferência de versão e mensagens de erro claras.
+- [x] Programa que recebe o endereço do servidor e prepara um cliente existente.
+- [x] Servidores lembrados, conferência de versão e mensagens de erro claras.
+- [ ] Instalador e assinatura, para o Windows não alertar sobre ele.
+- [ ] Um modo de impedir os relatórios de erro que o cliente envia ao fabricante.
 
 **Pronto quando** alguém que nunca viu o projeto conecta sem ajuda.
 
