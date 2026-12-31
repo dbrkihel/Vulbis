@@ -41,7 +41,7 @@ that the player's client matches, and saves it. The address is in its settings, 
 ## Bots
 
 Bots are an optional module. With it off, nothing of it is loaded. One file sets how many there are, when they play,
-the languages they speak, and whether they trade, join groups and enter dungeons.
+the languages they speak, and whether they trade, join groups and enter dungeons. The [simulated market](market.md) is another.
 
 ## Hosting
 

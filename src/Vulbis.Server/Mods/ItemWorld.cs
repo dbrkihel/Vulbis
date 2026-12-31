@@ -31,6 +31,8 @@ internal sealed class ItemWorld : IItemWorld
         return !(ItemBinding.CharacterOnly(parsed) || ItemBinding.BlocksTransfer(parsed, DateTimeOffset.UtcNow));
     });
 
+    public IReadOnlySet<int> Harvested() => Resources.Items();
+
     public string Roll(int itemId, int seed)
     {
         var template = Forgemagic.TemplateOf(itemId) ?? throw new ArgumentException($"Unknown item {itemId}.", nameof(itemId));

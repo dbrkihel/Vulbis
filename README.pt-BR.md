@@ -38,6 +38,7 @@ do seu respectivo dono.
 - [A versão do jogo](docs/pt-BR/client.md)
 - [Dados do jogo](docs/pt-BR/importing.md)
 - [Bots](docs/pt-BR/bots.md)
+- [Mercado simulado](docs/pt-BR/market.md)
 - [Compilar e testar](docs/pt-BR/building.md)
 - [Roteiro](docs/pt-BR/roadmap.md)
 - [Arquitetura](docs/pt-BR/architecture.md)

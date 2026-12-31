@@ -41,7 +41,7 @@ confere se o cliente do jogador combina e guarda tudo. O endereço fica nas conf
 ## Bots
 
 Os bots são um módulo opcional. Desligado, nada dele é carregado. Um arquivo define quantos são, em que horário jogam,
-que idiomas falam e se comerciam, entram em grupos e fazem masmorras.
+que idiomas falam e se comerciam, entram em grupos e fazem masmorras. O [mercado simulado](market.md) é outro.
 
 ## Hospedagem
 

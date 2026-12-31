@@ -104,6 +104,12 @@ namespace Vulbis.Launcher
         /// </summary>
         public static string ServerSettingsFile => Path.Combine(Root, "config", "server_settings.json");
 
+        /// <summary>
+        /// Characters this server alone puts in the world, or takes from it, on top of content/. Written like
+        /// content/npcs/spawns.json, and optional.
+        /// </summary>
+        public static string ServerNpcSpawnsFile => Path.Combine(Root, "config", "npc_spawns.json");
+
         public static string ModsDirectory => Path.Combine(Root, "mods");
 
         public const string ModConfigFolder = "config";

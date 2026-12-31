@@ -82,6 +82,18 @@ true`.
 Um servidor novo tem bancas ao lado do zaap da Vila de Amakna, que vendem quase todos os equipamentos. Para deixar os
 equipamentos por conta do ofício, dos monstros e das trocas, use `"VillageStalls": false`.
 
+## Personagens só seus
+
+Para pôr um personagem num mapa só deste servidor, ou tirar um, escreva `/var/lib/vulbis/config/npc_spawns.json` e
+reinicie. As atualizações nunca mexem nele:
+
+```json
+{ "spawns": [
+  {"npc": 100, "map": 88212759, "cell": 300, "orientation": 3},
+  {"npc": 101, "map": 88212759, "cell": 310, "remove": true}
+] }
+```
+
 ## Onde fica cada coisa
 
 | Caminho | O que guarda |
@@ -90,7 +102,7 @@ equipamentos por conta do ofício, dos monstros e das trocas, use `"VillageStall
 | `/var/lib/vulbis/config/server_settings.json` | Configuração |
 | `/var/lib/vulbis/data` | `auth.db`, as contas; `players.db`, tudo o que é dos jogadores; `world.db`, o jogo em si |
 | `/var/lib/vulbis/imported` | Dados gerados a partir de um cliente |
-| `/var/lib/vulbis/mods` | Módulos opcionais, como os [bots](bots.md) |
+| `/var/lib/vulbis/mods` | Módulos opcionais, como os [bots](bots.md) e o [mercado simulado](market.md) |
 | `/var/backups/vulbis` | Backups |
 
 Depois de mudar uma configuração: `sudo systemctl restart vulbis`.

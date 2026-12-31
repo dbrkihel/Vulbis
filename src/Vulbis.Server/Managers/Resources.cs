@@ -153,6 +153,10 @@ namespace Vulbis.Server.Managers
 
         public static int Count => _byElement.Count;
 
+        /// <summary>Every item some resource gives.</summary>
+        public static HashSet<int> Items()
+            => _byGfx.Values.Concat(_byElementKind.Values).Select(kind => kind.ItemId).Where(item => item > 0).ToHashSet();
+
         public static void Initialize()
         {
             _byGfx.Clear();

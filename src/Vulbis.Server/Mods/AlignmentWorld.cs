@@ -22,7 +22,7 @@ internal sealed class AlignmentWorld : IAlignmentWorld, IWorldStorage, ISimulate
 
     public IEnumerable<PvpCharacter> FindPvpCharacters(int side, int minimumLevel)
     {
-        using var connection = OpenWorldDatabase();
+        using var connection = Open(DatabaseManager.PlayersConnectionString);
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT a.CharacterId, c.Name, c.Level, c.Breed, COALESCE(c.LastConnection, '') " +
                               "FROM CharacterAlignments a JOIN Characters c ON c.Id = a.CharacterId " +
@@ -58,11 +58,13 @@ internal sealed class AlignmentWorld : IAlignmentWorld, IWorldStorage, ISimulate
         }, alignment.Pvp, alignment.HonourGrade, alignment.Honour, alignment.Dishonour);
     }
 
-    DbConnection IWorldStorage.OpenWorldDatabase() => OpenWorldDatabase();
+    public DbConnection OpenWorldDatabase() => Open(DatabaseManager.WorldConnectionString);
 
-    private static SqliteConnection OpenWorldDatabase()
+    public DbConnection OpenPlayersDatabase() => Open(DatabaseManager.PlayersConnectionString);
+
+    private static SqliteConnection Open(string database)
     {
-        var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        var connection = new SqliteConnection(database);
         try
         {
             connection.Open();

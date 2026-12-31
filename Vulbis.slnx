@@ -16,6 +16,8 @@
   <Folder Name="/mods/">
     <Project Path="mods/Playerbots/Playerbots.Server.csproj" />
     <Project Path="mods/Playerbots/Tests/Playerbots.Server.Tests.csproj" />
+    <Project Path="mods/SimulatedMarket/SimulatedMarket.Server.csproj" />
+    <Project Path="mods/SimulatedMarket/Tests/SimulatedMarket.Server.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Vulbis.Launcher.Tests/Vulbis.Launcher.Tests.csproj" />

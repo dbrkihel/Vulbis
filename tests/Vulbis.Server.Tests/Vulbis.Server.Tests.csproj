@@ -11,6 +11,9 @@
     <None Include="..\..\mods\Playerbots\manifest.json" Link="PlayerbotsFixture\manifest.json" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\..\mods\Playerbots\Playerbots.Server.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="PlayerbotsModFixture" />
+    <None Include="..\..\mods\SimulatedMarket\manifest.json" Link="SimulatedMarketFixture\manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\..\mods\SimulatedMarket\SimulatedMarket.Server.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="SimulatedMarketModFixture" />
     <ProjectReference Include="Fixtures\ServerMod\Fixture.ServerMod.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="ServerModFixture" />
     <ProjectReference Include="Fixtures\SingleFileMod\Fixture.SingleFileMod.csproj"
@@ -30,6 +33,7 @@
     <Copy SourceFiles="@(ServerModFixtureFile)" DestinationFolder="$(TargetDir)ServerModFixture" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(SingleFileModFixture)" DestinationFolder="$(TargetDir)ServerModFixture" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(PlayerbotsModFixture)" DestinationFolder="$(TargetDir)PlayerbotsFixture" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SimulatedMarketModFixture)" DestinationFolder="$(TargetDir)SimulatedMarketFixture" SkipUnchangedFiles="true" />
   </Target>
   <ItemGroup>
     <None Include="../../client.json" Link="client.json" CopyToOutputDirectory="PreserveNewest" />

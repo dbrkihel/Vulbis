@@ -37,6 +37,7 @@ trademark of its owner.
 - [The version of the game](docs/en/client.md)
 - [Game data](docs/en/importing.md)
 - [Bots](docs/en/bots.md)
+- [Simulated market](docs/en/market.md)
 - [Building and testing](docs/en/building.md)
 - [Roadmap](docs/en/roadmap.md)
 - [Architecture](docs/en/architecture.md)

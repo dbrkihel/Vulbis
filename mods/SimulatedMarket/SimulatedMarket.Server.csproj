@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Vulbis.SimulatedMarket</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Tests/**/*.cs" />
+    <EmbeddedResource Include="SimulatedMarket.EffectClasses.json" LogicalName="SimulatedMarket.EffectClasses.json" />
+    <EmbeddedResource Include="SimulatedMarket.SmithmagicRules.json" LogicalName="SimulatedMarket.SmithmagicRules.json" />
+    <EmbeddedResource Include="SimulatedMarket.SmithmagicWeights.json" LogicalName="SimulatedMarket.SmithmagicWeights.json" />
+    <InternalsVisibleTo Include="SimulatedMarket.Server.Tests" />
+    <ProjectReference Include="../../src/Vulbis.Contract/Vulbis.Contract.csproj" Private="false" />
+  </ItemGroup>
+  <PropertyGroup>
+    <SimulatedMarketPackageDirectory Condition="'$(SimulatedMarketPackageDirectory)' == ''">$(MSBuildProjectDirectory)/../../mods/simulated-market</SimulatedMarketPackageDirectory>
+  </PropertyGroup>
+  <Target Name="StageServerMod" AfterTargets="Build" Condition="'$(StageServerMod)' == 'true'">
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)/manifest.json"
+          DestinationFolder="$(SimulatedMarketPackageDirectory)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

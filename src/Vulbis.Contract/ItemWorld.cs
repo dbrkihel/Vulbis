@@ -60,6 +60,9 @@ public interface IItemWorld
     /// <summary>Every craft recipe: the item made and its ingredients.</summary>
     IReadOnlyList<ItemRecipe> Recipes();
 
+    /// <summary>Every item gathered from the world: plants, trees, ores, fish.</summary>
+    IReadOnlySet<int> Harvested() => new HashSet<int>();
+
     /// <summary>Every forgemagic rune: the characteristic it adds, how many points, and its weight.</summary>
     IReadOnlyList<RuneInfo> Runes();
 }

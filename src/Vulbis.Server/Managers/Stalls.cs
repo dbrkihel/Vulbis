@@ -13,14 +13,15 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// A stall names kinds of item and, if it wants, a range of levels, and sells every one the client has: a new
-    /// client's items are on sale without anybody writing them down.
+    /// client's items are on sale without anybody writing them down. "least" is the least it asks for one: the client
+    /// gives no price, or 1 kama, for mounts and for much of what is only worn for its looks.
     /// </remarks>
     public static class Stalls
     {
         /// <summary>The most a stall shows. The catalogue goes in one message, and no longer one is known to work.</summary>
         public const int Longest = 444;
 
-        public sealed record Stall(int NpcId, int Cell, int Orientation, IReadOnlySet<int> Types, int From, int To, IReadOnlyList<int> Items);
+        public sealed record Stall(int NpcId, int Cell, int Orientation, IReadOnlySet<int> Types, int From, int To, IReadOnlyList<int> Items, long Least = 0);
 
         private static IReadOnlyDictionary<int, Stall> _stalls = new Dictionary<int, Stall>();
 
@@ -47,7 +48,8 @@ namespace Vulbis.Server.Managers
         {
             int[] levels = Numbers(row, "levels") is { Length: 2 } range ? range : new[] { 0, int.MaxValue };
             return new Stall(row.GetProperty("npc").GetInt32(), row.GetProperty("cell").GetInt32(), row.GetProperty("orientation").GetInt32(),
-                             Numbers(row, "types").ToHashSet(), levels[0], levels[1], Numbers(row, "items"));
+                             Numbers(row, "types").ToHashSet(), levels[0], levels[1], Numbers(row, "items"),
+                             row.TryGetProperty("least", out var least) ? least.GetInt64() : 0);
         }
 
         private static int[] Numbers(JsonElement row, string name)

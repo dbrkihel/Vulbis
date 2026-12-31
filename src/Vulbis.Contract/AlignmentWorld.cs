@@ -31,8 +31,11 @@ public readonly record struct PvpAlignment(int Side, int? EnemySide, bool Pvp, i
 
 public interface IWorldStorage
 {
-    /// <summary>Opens the world database. The caller disposes the connection.</summary>
+    /// <summary>Opens what the game is (items, monsters, recipes, maps), to read only. The caller disposes the connection.</summary>
     DbConnection OpenWorldDatabase();
+
+    /// <summary>Opens what the players have (characters, items, the market). The caller disposes the connection.</summary>
+    DbConnection OpenPlayersDatabase();
 }
 
 public interface ISimulatedPlayerWorld
