@@ -15,7 +15,8 @@ Cada etapa termina com algo que dá para usar e conferir. Uma etapa começa quan
 ## 2. Servidor nativo no Linux
 - [x] Servidor sem interface gráfica.
 - [x] Endereço público na configuração, sem `127.0.0.1` fixo.
-- [ ] Script de instalação, serviço do systemd, atualização e backup.
+- [x] Script de instalação, serviço do systemd, atualização e backup.
+- [ ] Um cliente em outro computador joga nele.
 
 **Pronto quando** uma máquina com Linux recém-instalado o roda, ele volta depois de reiniciar e um cliente em outro
 computador joga nele.

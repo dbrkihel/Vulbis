@@ -25,6 +25,7 @@ do seu respectivo dono.
 
 ## Documentação
 
+- [Instalação no Linux](docs/pt-BR/installation.md)
 - [Compilar e testar](docs/pt-BR/building.md)
 - [Roteiro](docs/pt-BR/roadmap.md)
 - [Arquitetura](docs/pt-BR/architecture.md)

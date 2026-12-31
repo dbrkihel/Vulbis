@@ -25,6 +25,7 @@ trademark of its owner.
 
 ## Documentation
 
+- [Installing on Linux](docs/en/installation.md)
 - [Building and testing](docs/en/building.md)
 - [Roadmap](docs/en/roadmap.md)
 - [Architecture](docs/en/architecture.md)
