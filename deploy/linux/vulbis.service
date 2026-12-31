@@ -19,6 +19,8 @@ ExecStart=/opt/vulbis/current/vulbis
 # A server that asks to be restarted, to apply its settings, ends with 75.
 Restart=on-failure
 RestartSec=5
+# 78: there is no game data to open.
+RestartPreventExitStatus=78
 TimeoutStartSec=5min
 TimeoutStopSec=2min
 LimitNOFILE=65536

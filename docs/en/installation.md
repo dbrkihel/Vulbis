@@ -5,8 +5,8 @@
 Vulbis runs as a systemd service, with no container and no .NET to install. It is tested on Debian 13, on 64-bit Intel
 and AMD machines.
 
-> The importer does not exist yet, so the game data has to be put in `/var/lib/vulbis/imported` by hand. Without it
-> the installation finishes, but the server has no world to open.
+> The game data is not in the package. You need an `imported/` folder: see [Game data](importing.md). Without it the
+> installation finishes, but the server has no world to open.
 
 ## Requirements
 

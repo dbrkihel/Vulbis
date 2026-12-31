@@ -5,8 +5,8 @@
 O Vulbis roda como um serviço do systemd, sem contêiner e sem precisar instalar o .NET. Ele é testado no Debian 13, em
 máquinas Intel e AMD de 64 bits.
 
-> O importador ainda não existe, então os dados do jogo precisam ser colocados à mão em `/var/lib/vulbis/imported`. Sem
-> eles a instalação termina, mas o servidor não tem mundo para abrir.
+> Os dados do jogo não vêm no pacote. Você precisa de uma pasta `imported/`: veja [Dados do jogo](importing.md). Sem ela
+> a instalação termina, mas o servidor não tem mundo para abrir.
 
 ## Requisitos
 

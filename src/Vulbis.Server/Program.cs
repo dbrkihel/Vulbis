@@ -21,6 +21,13 @@ namespace Vulbis.Server
                 return;
             }
 
+            if (GameData.Missing(Paths.WorldDb, Paths.WorldZip) is { } missing)
+            {
+                Console.Error.WriteLine(missing);
+                Environment.ExitCode = GameData.MissingExitCode;
+                return;
+            }
+
             ConsoleLogBuffer.Initialize();
 
             // Started again by the one before it, to apply its settings: it waits for that one to be gone.

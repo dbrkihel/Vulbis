@@ -30,3 +30,7 @@ publish/
 *.assets
 *.pcap
 *.pcapng
+
+# The importer's Python environment
+.venv/
+__pycache__/

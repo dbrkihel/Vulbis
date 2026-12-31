@@ -29,9 +29,11 @@ Each stage ends with something that can be used and checked. A stage starts when
 **Done when** a person who has never seen the project connects without help.
 
 ## 4. Importer
-- [ ] Build all the data from a client.
-- [ ] Report of differences between two versions.
-- [ ] Check of `content/` against the imported data.
+- [x] Import a new version of the client over the data of an earlier one.
+- [x] Report of differences between two versions.
+- [x] Check of `content/` against the imported data.
+- [x] Put new data in a server without touching its players.
+- [ ] Build all the data from a client alone.
 
 **Done when** a server starts from an empty data folder and a client, with nothing copied by hand.
 

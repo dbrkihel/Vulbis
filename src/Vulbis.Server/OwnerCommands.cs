@@ -19,6 +19,7 @@ internal static class OwnerCommands
           vulbis account create <login> [--admin]    Creates an account. Asks for the password.
           vulbis account role <login> <role>         Changes a role: player, moderator, padawan, master or admin.
           vulbis backup <folder> [sets to keep]      Copies the databases and checks the copy. Keeps 7 sets.
+          vulbis data <folder>                       Puts the data the importer made. The server has to be stopped.
         """;
 
     private static readonly Dictionary<string, int> RoleNames = new(StringComparer.OrdinalIgnoreCase)
@@ -28,7 +29,7 @@ internal static class OwnerCommands
     };
 
     /// <summary>Whether the arguments ask for one of these commands instead of starting the server.</summary>
-    internal static bool Asked(string[] args) => args is ["account" or "backup" or "help" or "--help", ..];
+    internal static bool Asked(string[] args) => args is ["account" or "backup" or "data" or "help" or "--help", ..];
 
     /// <summary>Runs the command and returns the exit code of the process.</summary>
     internal static int Run(string[] args, Func<string> readPassword, TextWriter output)
@@ -38,7 +39,8 @@ internal static class OwnerCommands
             output.WriteLine(Usage);
             return 0;
         }
-        if (!File.Exists(Paths.AuthDb))
+        if (args is ["data", var fresh]) return UpdateData(fresh, output);
+        if (args[0] != "data" && !File.Exists(Paths.AuthDb))
         {
             output.WriteLine("The server has no databases yet: start it once and try again.");
             return 1;
@@ -56,6 +58,35 @@ internal static class OwnerCommands
                 output.WriteLine(Usage);
                 return 2;
         }
+    }
+
+    private static int UpdateData(string fresh, TextWriter output)
+    {
+        if (IsRunning())
+        {
+            output.WriteLine("The server is running: stop it first.");
+            return 1;
+        }
+        try
+        {
+            var changed = GameDataUpdate.Apply(fresh, Paths.WorldDb, Path.GetDirectoryName(Paths.WorldZip)!);
+            foreach (var (table, rows) in changed.Where(each => each.Value > 0)) output.WriteLine($"  {table}: {rows} row(s)");
+            output.WriteLine("The new data is in place.");
+            return 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or SqliteException)
+        {
+            output.WriteLine($"Nothing was changed: {ex.Message}");
+            return 1;
+        }
+    }
+
+    private static bool IsRunning()
+    {
+        using var probe = new System.Net.Sockets.TcpClient();
+        try { probe.Connect(System.Net.IPAddress.Loopback, ClientPorts.Game); }
+        catch (System.Net.Sockets.SocketException) { return false; }
+        return true;
     }
 
     private static int BackUp(string folder, int keep, TextWriter output)

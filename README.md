@@ -4,8 +4,8 @@
 
 Vulbis is a free, open-source server emulator for Dofus 3 (Unity), written in C# on .NET 10.
 
-> **Status: in development.** The server runs on Linux and a game client connects to it, but there is no importer yet: without
-> the data of a client there is no world to play in. The [roadmap](docs/en/roadmap.md) says what is done.
+> **Status: in development.** The server runs on Linux and a game client connects to it, but the importer still needs the data of
+> an earlier version to start from. The [roadmap](docs/en/roadmap.md) says what is done.
 
 ## Goals
 
@@ -27,6 +27,7 @@ trademark of its owner.
 
 - [Playing on a server](docs/en/playing.md)
 - [Installing on Linux](docs/en/installation.md)
+- [Game data and updates](docs/en/importing.md)
 - [Building and testing](docs/en/building.md)
 - [Roadmap](docs/en/roadmap.md)
 - [Architecture](docs/en/architecture.md)

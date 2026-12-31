@@ -30,9 +30,11 @@ computador joga nele.
 **Pronto quando** alguém que nunca viu o projeto conecta sem ajuda.
 
 ## 4. Importador
-- [ ] Gerar todos os dados a partir de um cliente.
-- [ ] Relatório das diferenças entre duas versões.
-- [ ] Conferência de `content/` com os dados importados.
+- [x] Importar uma versão nova do cliente sobre os dados de uma anterior.
+- [x] Relatório das diferenças entre duas versões.
+- [x] Conferência de `content/` com os dados importados.
+- [x] Colocar dados novos em um servidor sem tocar nos jogadores.
+- [ ] Gerar todos os dados só a partir de um cliente.
 
 **Pronto quando** um servidor nasce de uma pasta de dados vazia e um cliente, sem nada copiado à mão.
 
