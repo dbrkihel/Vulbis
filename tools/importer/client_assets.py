@@ -26,7 +26,7 @@ def read_table(directory, name, pointed=False):
 
 
 def map_geometry(row):
-    cells = dict(walk=[], fight=[], opaque=[], red=[], blue=[])
+    cells = dict(walk=[], edge=[], fight=[], opaque=[], red=[], blue=[])
     seen = set()
     for cell in row['cellsData']:
         n = cell['cellNumber']
@@ -34,8 +34,8 @@ def map_geometry(row):
             raise ValueError(f'Map {row["id"]}: invalid or duplicate cell {n}')
         seen.add(n)
         if cell['mov'] and not cell['farmCell']:
-            if 2 <= n % 14 <= 11 and 6 <= n // 14 <= 34:
-                cells['walk'].append(n)
+            # Outside the middle one stands too, but only to leave the map or because of an element there.
+            cells['walk' if 2 <= n % 14 <= 11 and 6 <= n // 14 <= 34 else 'edge'].append(n)
             if not cell['havenbagCell']:
                 cells['fight'].append(n)
         if not cell['los']:

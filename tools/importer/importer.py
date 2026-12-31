@@ -20,8 +20,18 @@ from contextlib import closing
 from pathlib import Path
 
 import catalogue
+import client_tables
 import report
 from client_assets import extract
+
+# The one version of the game Vulbis is made for.
+SUPPORTED = Path(__file__).resolve().parents[2] / 'client.json'
+
+# What earlier imports left there and the server never opens: notes on how the messages of older clients were matched,
+# lists that others replaced.
+NOT_READ = ('anclas_*.tsv', 'casas_3.6.10.10.json', 'casas_reales_*.json', 'indice_*.json', 'map_neighbours.json', 'mapeo_*_a_3.6.10.10.*',
+            'mapeo_*_a_3.6.8.8.tsv', 'mapeo_*_a_3.6.9.9.tsv', 'mapeo_*_a_DofusClient.tsv', 'npc_spawns_giny.json', 'opcodes_*.tsv', 'propuestas_*.tsv',
+            'protocolo_3.6.10.11.proto', 'protocolo_3.6.4.3.proto', 'protocolo_conexion_*.proto', 'vendedores_jondo.json')
 
 # A table that shrinks more than this was read wrong, or the client changed its form.
 MOST_LOST = 0.05
@@ -123,6 +133,9 @@ def merge_maps(data, db, assets, text, version):
     walk_path, fight_path = data / 'map_walkable_cells.json', data / 'map_fight_cells.json'
     places_path = data / 'map_placements_3.6.10.11.json'
     walk, fight = read_json(walk_path), read_json(fight_path)
+    edge_path = data / 'map_edge_cells.json'
+    edge = {**read_json(edge_path), **{mid: sorted(geo['edge']) for mid, geo in maps.items()}}
+    write_json(edge_path, {mid: cells for mid, cells in edge.items() if cells})
     placements = read_json(places_path)['maps']
     old_positions = {str(row[0]): row[1:] for row in db.execute('SELECT MapId,Outdoor,Name FROM MapPositions')}
     old_scrolls = {str(row[0]): row[1:] for row in db.execute('SELECT * FROM MapScrolls')}
@@ -200,8 +213,12 @@ def client_version(client):
     return version, unity[0].decode()
 
 
-def build(client, previous, output, language):
+def build(client, previous, output, language, another=False):
     version, unity = client_version(client)
+    supported = read_json(SUPPORTED)['version']
+    if version != supported and not another:
+        raise ValueError(f'That client is version {version}, and Vulbis is made for {supported}. A server with the data of another '
+                         'version cannot speak to its players. To study the difference, use --another-version')
     if output.exists():
         raise ValueError(f'It already exists: {output}')
     if not (previous / 'world.zip').is_file():
@@ -213,7 +230,7 @@ def build(client, previous, output, language):
     with tempfile.TemporaryDirectory(prefix='.importing-', dir=output.parent) as directory:
         work = Path(directory)
         data, before, after = work / 'imported', work / 'before.db', work / 'world.db'
-        shutil.copytree(previous, data, ignore=shutil.ignore_patterns('world.zip', 'changes.md', 'import.json'))
+        shutil.copytree(previous, data, ignore=shutil.ignore_patterns('world.zip', 'changes.md', 'import.json', *NOT_READ))
         with zipfile.ZipFile(previous / 'world.zip') as archive, archive.open('world.db') as source, before.open('wb') as target:
             shutil.copyfileobj(source, target)
         shutil.copy2(before, after)
@@ -223,6 +240,9 @@ def build(client, previous, output, language):
         text = translations(content / f'I18n/{language}.bin')
         counts = appearances(data, assets)
         counts['catalogues'] = catalogue.catalogues(data, tables, text)
+        for name, make in client_tables.CATALOGUES.items():
+            write_json(data / name, make(tables, text, read_json(data / name)))
+        counts['client_tables'] = len(client_tables.CATALOGUES)
         counts.update(catalogue.from_maps(data, tables, assets, streaming, read_json(previous / 'dungeons.json').keys()))
         # Closed even on failure: Windows cannot clean the folder of an open database, and that error would hide the real one.
         with closing(sqlite3.connect(after)) as db:
@@ -255,9 +275,10 @@ def main():
     parser.add_argument('--output', type=Path, required=True, metavar='FOLDER', help='the new folder; it must not exist')
     # Part of the server still reads names in Spanish, the language of the project it comes from.
     parser.add_argument('--language', default='es', help='language of the names the server keeps (default: es)')
+    parser.add_argument('--another-version', action='store_true', help='accept a client that is not the version Vulbis is made for')
     arguments = parser.parse_args()
     try:
-        version, changes = build(arguments.client.resolve(), arguments.previous.resolve(), arguments.output.resolve(), arguments.language)
+        version, changes = build(arguments.client.resolve(), arguments.previous.resolve(), arguments.output.resolve(), arguments.language, arguments.another_version)
     except (ImportError, OSError, ValueError, IndexError, KeyError, sqlite3.Error) as error:
         sys.exit(f'The import failed: {type(error).__name__}: {error}')
     print(f'Client {version} imported to {arguments.output}: {sum(len(c.touched) for c in changes)} table(s) and file(s) changed.')

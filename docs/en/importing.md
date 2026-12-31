@@ -1,14 +1,26 @@
-# Game data and updates of the game
+# Game data
 
 **English** · [Português (Brasil)](../pt-BR/importing.md)
 
 The server needs the game's own data: maps, items, monsters, spells, quests. This repository does not have it and never
 will. The importer reads it from the client you installed, on your computer.
 
-> **What is missing.** The importer still starts from the data of an earlier version. It cannot make a first
-> `imported/` folder from nothing: part of that data is not in the client's tables, or is not read yet.
+## Where each thing comes from
 
-## Import a new version of the client
+| What | Where it comes from | Who changes it |
+|---|---|---|
+| Items, monsters, spells, quests, maps and more than 40 catalogues | The client, read again on every import | The importer |
+| Which character says what, where it stands, what a quest step asks for, corrections | `content/`, the **rules written by hand** | Anybody, in a pull request |
+| Where some characters, shops and harvests are, and what some pieces of equipment look like | Notes taken from the game while it was played. No client file has them | Still inside `imported/`, below |
+
+The rules in `content/` go by number only: "in quest 1915, step 3, talk to character 4100". They never quote the game, so
+they can be public. An import does not write them; it only checks that what they name still exists.
+
+> **What is missing.** The importer still starts from an earlier `imported/` folder, because of the third row: about 25
+> files that are in no client. It reads everything else again, and copies those as they are. A first folder cannot be made
+> from nothing yet.
+
+## Import
 
 You need Python 3.11 or newer and about 2 GB free. The client is only read.
 
@@ -20,7 +32,7 @@ python -m venv .venv
 ```
 
 It takes some minutes. `changes.md`, in the new folder, tells how many items, monsters, maps and so on are new, changed or
-no longer in the client. If the new client seems to lack much of what the earlier one had, the import stops: the game
+no longer in the client. It only takes the [version Vulbis is made for](client.md). If the new client seems to lack much of what the earlier one had, the import stops: the game
 probably changed the form of a table, and the importer has to learn it.
 
 ## Check the rules written by hand
@@ -48,10 +60,4 @@ something in the new data is not understood, nothing changes. The earlier folder
 
 ## When the game is updated
 
-Do not update the server's data on the day the game changes. Each version of the client also gives new names to every
-message it exchanges with the server, and a client of a version the server does not speak cannot come in. The order is:
-
-1. Players keep the version they have: the launcher works on its own copy, which the official updater does not reach.
-2. The messages of the new version are identified and become a profile in `src/Vulbis.Protocol*`. This is a
-   developer's work.
-3. The data is imported, `content/` is checked, and the server and its data are updated together.
+Nothing changes on the server: it stays on [its version](client.md), and so do its players.

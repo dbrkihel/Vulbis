@@ -1,11 +1,14 @@
 """Synthetic Unity type trees; these tests do not require a client install."""
 import json
 import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 
 import catalogue
 import world_graph
 import element_copies
+import importer
 from client_assets import INTERACTIVE_ID, map_elements, map_geometry, map_positions, table_rows
 
 
@@ -33,7 +36,7 @@ class ImporterTests(unittest.TestCase):
         row = dict(id=12, topNeighbourId=1, leftNeighbourId=2, bottomNeighbourId=3, rightNeighbourId=4,
                    cellsData=[cell(88, red=1), cell(89, farmCell=1), cell(90, havenbagCell=1),
                               cell(0), cell(91, mov=0, los=0, blue=1)])
-        self.assertEqual(map_geometry(row), dict(walk=[88, 90], fight=[88, 0], opaque=[91],
+        self.assertEqual(map_geometry(row), dict(walk=[88, 90], edge=[0], fight=[88, 0], opaque=[91],
                                                 red=[88], blue=[91], neighbors=[4, 3, 2, 1]))
         row['cellsData'].append(cell(88))
         with self.assertRaisesRegex(ValueError, 'duplicate cell'):
@@ -238,6 +241,15 @@ class ImporterTests(unittest.TestCase):
     def test_a_catalogue_keeps_the_layout_of_the_file_it_replaces(self):
         self.assertEqual(catalogue.laid_out(dict(a=[1]), '{\n  "a": []\n}\n'), '{\n  "a": [\n    1\n  ]\n}\n')
         self.assertEqual(catalogue.laid_out([dict(id=1)], '[{"id":0}]'), '[{"id":1}]')
+
+    def test_only_the_version_vulbis_is_made_for_is_imported(self):
+        with tempfile.TemporaryDirectory() as folder:
+            client = Path(folder) / 'client'
+            (client / 'Dofus_Data/StreamingAssets').mkdir(parents=True)
+            (client / 'Dofus_Data/StreamingAssets/version').write_text('Version=9.9.9.9\n', encoding='utf-8')
+            (client / 'Dofus_Data/globalgamemanagers').write_bytes(b'6000.3.16f1')
+            with self.assertRaisesRegex(ValueError, 'version 9.9.9.9, and Vulbis is made for'):
+                importer.build(client, Path(folder) / 'earlier', Path(folder) / 'new', 'es')
 
 
 if __name__ == '__main__':
