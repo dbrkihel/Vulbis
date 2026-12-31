@@ -1,0 +1,470 @@
+{
+  "id": "playerbots",
+  "description": {
+    "es": "Puebla el mundo con personajes autónomos persistentes que realizan actividades y combates y pueden formar grupos con jugadores.",
+    "en": "Populates the world with persistent autonomous characters that take part in activities and fights and can group with players.",
+    "fr": "Peuple le monde de personnages autonomes persistants qui participent à des activités et des combats et peuvent rejoindre les groupes des joueurs.",
+    "pt": "Povoa o mundo com personagens autônomos persistentes que participam de atividades e combates e podem formar grupos com jogadores."
+  },
+  "version": "0.1.0",
+  "serverApiVersion": 2,
+  "serverAssembly": "Playerbots.Server.dll",
+  "settings": {
+    "name": "Playerbots",
+    "title": {
+      "en": "Playerbots",
+      "fr": "Playerbots"
+    },
+    "fields": [
+      {
+        "key": "Enabled",
+        "default": false,
+        "label": {
+          "fr": "Activer Playerbots",
+          "en": "Enable Playerbots"
+        },
+        "hint": {
+          "fr": "Population persistante, chargée progressivement. Les personnages et leurs ressources restent sauvegardés lorsque le mod est désactivé.",
+          "en": "Persistent population, connected gradually. Disabling preserves characters and their resources."
+        }
+      },
+      {
+        "key": "Population",
+        "default": 700,
+        "label": {
+          "fr": "Nombre de bots",
+          "en": "Bot population"
+        },
+        "minimum": 1,
+        "maximum": 10000,
+        "hint": {
+          "fr": "700 par défaut. 10 000 est un plafond de configuration ; la capacité réelle dépend du serveur et des activités simultanées.",
+          "en": "700 by default. 10,000 is a configuration ceiling; actual capacity depends on server hardware and concurrent activities."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "QuietPopulation",
+        "default": 0,
+        "label": {
+          "fr": "Nombre de bots aux heures creuses",
+          "en": "Bot population at the quietest hour"
+        },
+        "minimum": 0,
+        "maximum": 10000,
+        "hint": {
+          "fr": "0 : autant de bots à toute heure. Sinon, la population suit la journée au Brésil : la plus basse avant l'aube, haute à midi, maximale le soir.",
+          "en": "0: as many at any hour. Otherwise the population follows the day in Brazil: lowest before dawn, high at lunchtime, highest in the evening."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "Roster",
+        "default": 0,
+        "label": {
+          "fr": "Personnages qui se relaient",
+          "en": "Characters taking turns"
+        },
+        "minimum": 0,
+        "maximum": 10000,
+        "hint": {
+          "fr": "0 : une fois et demie la population lorsque l'heure compte. Des débutants s'y ajoutent quand ils deviennent rares.",
+          "en": "0: half as many again as the population when the hour counts. Newcomers join when they become few."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "DecisionsPerSecond",
+        "default": 24,
+        "label": {
+          "fr": "Décisions autonomes par seconde",
+          "en": "Background decisions per second"
+        },
+        "minimum": 1,
+        "maximum": 500,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "ConcurrentActivities",
+        "default": 32,
+        "label": {
+          "fr": "Activités autonomes simultanées",
+          "en": "Concurrent background activities"
+        },
+        "minimum": 1,
+        "maximum": 256,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "AutonomousFights",
+        "default": 16,
+        "label": {
+          "fr": "Bots en combat autonome ou en attente PvP",
+          "en": "Bots fighting autonomously or waiting for PvP"
+        },
+        "minimum": 0,
+        "maximum": 256,
+        "hint": {
+          "fr": "Les groupes avec des joueurs ont un budget prioritaire distinct.",
+          "en": "Groups with human players use a separate priority budget."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "SpawnIntervalMilliseconds",
+        "default": 500,
+        "label": {
+          "fr": "Intervalle des connexions (ms)",
+          "en": "Connection interval (ms)"
+        },
+        "minimum": 100,
+        "maximum": 60000,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "MinimumThinkMilliseconds",
+        "default": 5000,
+        "label": {
+          "fr": "Pause minimale près des joueurs (ms)",
+          "en": "Minimum think interval near players (ms)"
+        },
+        "minimum": 1000,
+        "maximum": 60000,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "DistantThinkMilliseconds",
+        "default": 30000,
+        "label": {
+          "fr": "Pause loin des joueurs (ms)",
+          "en": "Think interval away from players (ms)"
+        },
+        "minimum": 1000,
+        "maximum": 300000,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "EnableDungeonReserve",
+        "default": true,
+        "label": {
+          "fr": "Réserve pour la recherche de donjons",
+          "en": "Dungeon finder reserve"
+        }
+      },
+      {
+        "key": "DungeonReservePercent",
+        "default": 20,
+        "label": {
+          "fr": "Réserve de donjon (%)",
+          "en": "Dungeon reserve (%)"
+        },
+        "minimum": 1,
+        "maximum": 100,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "DungeonResponseSeconds",
+        "default": 10,
+        "label": {
+          "fr": "Délai visé pour compléter une recherche (s)",
+          "en": "Target dungeon recruitment delay (s)"
+        },
+        "minimum": 1,
+        "maximum": 120,
+        "hint": {
+          "fr": "Dépend des niveaux, des clés et des prérequis accessibles. Les membres engagés restent avec leur groupe.",
+          "en": "Subject to eligible levels, keys and access requirements. Committed members stay with their party."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "InitialMinimumLevel",
+        "default": 1,
+        "label": {
+          "fr": "Niveau initial minimum",
+          "en": "Minimum initial level"
+        },
+        "minimum": 1,
+        "maximum": 200,
+        "hint": {
+          "fr": "Uniquement à la création du personnage : les bots déjà créés gardent leur niveau et continuent de progresser.",
+          "en": "Only when first creating a character: bots that already exist keep their level and go on levelling.",
+          "es": "Solo al crear el personaje: los bots que ya existen conservan su nivel y siguen subiendo."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "InitialMaximumLevel",
+        "default": 200,
+        "label": {
+          "fr": "Niveau initial maximum",
+          "en": "Maximum initial level"
+        },
+        "minimum": 1,
+        "maximum": 200,
+        "hint": {
+          "fr": "Uniquement à la création du personnage : les bots déjà créés gardent leur niveau, même au-dessus de ce maximum. Les niveaux suivants, métiers, objets et récompenses suivent les règles du jeu.",
+          "en": "Only when first creating a character: bots that already exist keep their level, even above this maximum. Later levels, jobs, items and rewards follow normal game rules.",
+          "es": "Solo al crear el personaje: los bots que ya existen conservan su nivel, aunque pase de este máximo. Los niveles siguientes, oficios, objetos y recompensas siguen las reglas del juego."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "SpawnInAstrub",
+        "default": true,
+        "label": {
+          "fr": "Joueurs expérimentés autour d'Astrub",
+          "en": "Experienced players around Astrub"
+        },
+        "hint": {
+          "fr": "À leur création, les personnages au-dessus du niveau 1 sont répartis autour du zaap d'Astrub. Ceux de niveau 1 commencent toujours par le tutoriel d'Incarnam.",
+          "en": "When created, characters above level 1 are spread around the zaap of Astrub. Those of level 1 always begin with the tutorial of Incarnam."
+        }
+      },
+      {
+        "key": "EnableQuests",
+        "default": true,
+        "label": {
+          "fr": "Quêtes autonomes",
+          "en": "Autonomous quests"
+        }
+      },
+      {
+        "key": "EnableExpeditions",
+        "default": true,
+        "label": {
+          "fr": "Expéditions en donjon",
+          "en": "Dungeon expeditions",
+          "pt": "Expedições a calabouços"
+        },
+        "hint": {
+          "fr": "Les bots forment des groupes entre eux pour les donjons et les boss.",
+          "en": "Bots get groups together for dungeons and bosses.",
+          "pt": "Os bots formam grupos entre si para calabouços e chefes."
+        }
+      },
+      {
+        "key": "EnableAlmanax",
+        "default": true,
+        "label": {
+          "fr": "Offrandes quotidiennes de l’Almanax",
+          "en": "Daily Almanax offerings",
+          "pt": "Oferendas diárias do Almanax"
+        }
+      },
+      {
+        "key": "EnableTreasureHunts",
+        "default": true,
+        "label": {
+          "fr": "Chasses au trésor quotidiennes",
+          "en": "Daily treasure hunts",
+          "pt": "Caças ao tesouro diárias"
+        }
+      },
+      {
+        "key": "EnableBreeding",
+        "default": true,
+        "label": {
+          "fr": "Élevage de montures",
+          "en": "Mount breeding",
+          "pt": "Criação de montarias"
+        }
+      },
+      {
+        "key": "EnableEconomy",
+        "default": false,
+        "label": {
+          "fr": "Achats, ventes et artisanat",
+          "en": "Buying, selling and crafting"
+        }
+      },
+      {
+        "key": "EnableStarterEquipment",
+        "default": true,
+        "label": {
+          "fr": "Panoplie initiale des bots",
+          "en": "Initial bot equipment"
+        },
+        "hint": {
+          "fr": "Panoplie de rattrapage une fois par bot; les objets ne sont pas revendus a l'HDV.",
+          "en": "One catch-up outfit per persistent bot; its starter gear is never listed on the marketplace by bots."
+        }
+      },
+      {
+        "key": "EnableGuilds",
+        "default": true,
+        "label": {
+          "fr": "Vie de guilde",
+          "en": "Guild activities"
+        }
+      },
+      {
+        "key": "EnableDuels",
+        "default": true,
+        "label": {
+          "fr": "Duels entre bots",
+          "en": "Duels between bots"
+        }
+      },
+      {
+        "key": "EnableKoliseum",
+        "default": true,
+        "label": {
+          "fr": "Kolizéum",
+          "en": "Koliseum"
+        }
+      },
+      {
+        "key": "EnableGathering",
+        "default": true,
+        "label": {
+          "fr": "Récolte",
+          "en": "Gathering"
+        }
+      },
+      {
+        "key": "EnableCrafting",
+        "default": true,
+        "label": {
+          "en": "Levelling professions and crafting",
+          "fr": "Métiers et artisanat",
+          "pt": "Profissões e fabricação"
+        }
+      },
+      {
+        "key": "EnableSmithmagic",
+        "default": true,
+        "label": {
+          "en": "Smithmagic",
+          "fr": "Forgemagie",
+          "pt": "Forjamagia"
+        }
+      },
+      {
+        "key": "FollowChallenges",
+        "default": true,
+        "label": {
+          "en": "Companions play for the fight's challenges",
+          "fr": "Les compagnons respectent les challenges",
+          "pt": "Companheiros jogam pelos desafios do combate"
+        }
+      },
+      {
+        "key": "EnableWorldTravel",
+        "default": true,
+        "label": {
+          "fr": "Exploration du monde",
+          "en": "World exploration"
+        }
+      },
+      {
+        "key": "EnableChat",
+        "default": false,
+        "label": {
+          "fr": "Messages contextuels discrets",
+          "en": "Restrained contextual messages"
+        }
+      },
+      {
+        "key": "MarketBudgetPercent",
+        "default": 25,
+        "label": {
+          "fr": "Budget HDV par visite (%)",
+          "en": "Marketplace budget per visit (%)"
+        },
+        "minimum": 1,
+        "maximum": 50,
+        "hint": {
+          "fr": "Part de ses propres kamas qu'un bot peut dépenser à chaque visite à l'HDV. Il garde le reste.",
+          "en": "Share of its own kamas that a bot may spend on each visit to the marketplace. It keeps the rest.",
+          "es": "Parte de sus propios kamas que un bot puede gastar en cada visita al mercadillo. Se queda con el resto."
+        },
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "MaxSalesPerVisit",
+        "default": 3,
+        "label": {
+          "fr": "Mises en vente par visite",
+          "en": "Listings per visit"
+        },
+        "minimum": 0,
+        "maximum": 10,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "MarketVisitMinutes",
+        "default": 30,
+        "label": {
+          "fr": "Pause entre visites HDV (min)",
+          "en": "Interval between marketplace visits (min)"
+        },
+        "minimum": 5,
+        "maximum": 1440,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "MarketActionsPerMinute",
+        "default": 90,
+        "label": {
+          "fr": "Actions HDV par minute, tous bots",
+          "en": "Marketplace actions per minute, whole population"
+        },
+        "minimum": 1,
+        "maximum": 3600,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "SocialCooldownMinutes",
+        "default": 15,
+        "label": {
+          "fr": "Pause entre initiatives sociales (min)",
+          "en": "Social activity interval (min)"
+        },
+        "minimum": 1,
+        "maximum": 1440,
+        "type": "integer",
+        "step": 1
+      },
+      {
+        "key": "KeepDiary",
+        "default": false,
+        "label": {
+          "fr": "Journal des décisions",
+          "en": "Diary of decisions",
+          "pt": "Diário das decisões"
+        },
+        "hint": {
+          "fr": "Écrit dans logs/playerbots_diary.log ce que chaque bot décide et pourquoi.",
+          "en": "Writes what each bot decides and why to logs/playerbots_diary.log.",
+          "pt": "Escreve em logs/playerbots_diary.log o que cada bot decide e por quê."
+        }
+      },
+      {
+        "key": "PopulationStatus",
+        "type": "status",
+        "label": {
+          "fr": "État de la population",
+          "en": "Population status"
+        }
+      }
+    ]
+  }
+}

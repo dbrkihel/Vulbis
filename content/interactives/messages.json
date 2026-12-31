@@ -1,0 +1,1132 @@
+{
+  "messages": [
+    {
+      "map": 200803328,
+      "element": 517497,
+      "message": 0,
+      "respawnSeconds": 300,
+      "gives": [{"item": 21431, "count": 1, "upTo": 30}, {"item": 21433, "count": 1, "upTo": 30}, {"item": 21469, "count": 1, "upTo": 30}],
+      "criterion": "Qa=2091&Qo>15163&Qo<15164"
+    },
+    {
+      "map": 200803328,
+      "element": 517494,
+      "message": 0,
+      "respawnSeconds": 300,
+      "gives": [{"item": 21441, "count": 1, "upTo": 30}, {"item": 21445, "count": 1, "upTo": 30}, {"item": 21447, "count": 1, "upTo": 30}],
+      "criterion": "(Qa=2091&Qo>15163&Qo<15164)|(Qa=2101&Qo=15300&PO!21445)"
+    },
+    {
+      "map": 200802304,
+      "element": 517496,
+      "message": 0,
+      "respawnSeconds": 300,
+      "gives": [{"item": 21436, "count": 1, "upTo": 30}, {"item": 21440, "count": 1, "upTo": 30}],
+      "criterion": "Qa=2091&Qo>15163&Qo<15164"
+    },
+    {
+      "map": 200802304,
+      "element": 517498,
+      "message": 0,
+      "respawnSeconds": 300,
+      "gives": [{"item": 21439, "count": 1, "upTo": 30}, {"item": 21446, "count": 1, "upTo": 30}],
+      "criterion": "Qa=2091&Qo>15163&Qo<15164"
+    },
+    {
+      "map": 216795654,
+      "element": 523764,
+      "message": 0,
+      "criterion": "(Qa=2423&Qo>18286&Qo<18287&Ue=-2423003)|(Qa=2423&Qo>18287)|Qf=2423",
+      "toMap": 216795656,
+      "toCell": 309
+    },
+    {"map": 216795656, "element": 523754, "message": 0, "toMap": 216795654, "toCell": 302},
+    {"map": 219940864, "element": 523628, "message": 0, "criterion": "Qa=2423&Qo>18290&Qo<18297&Qo>18285", "toMap": 219938822, "toCell": 340},
+    {"map": 215220226, "element": 521350, "message": 0, "skill": 114, "showsNpc": 6222, "revealMark": -2422001, "criterion": "Qa=2422&Qo>18271&Ue!-2422001"},
+    {
+      "criterion": "Qa=2421&Qo>18258&Qo<18261&Ue!-2421021",
+      "map": 219938828,
+      "element": 523804,
+      "message": 0,
+      "skill": 114,
+      "revealMark": -2421061,
+      "showsNpc": 6452
+    },
+    {
+      "criterion": "Qa=2421&Qo>18258&Qo<18261&Ue!-2421022",
+      "map": 219939329,
+      "element": 523784,
+      "message": 0,
+      "skill": 114,
+      "revealMark": -2421062,
+      "showsNpc": 6455
+    },
+    {
+      "criterion": "Qa=2421&Qo>18258&Qo<18261&Ue!-2421023",
+      "map": 219939331,
+      "element": 523788,
+      "message": 0,
+      "skill": 114,
+      "revealMark": -2421063,
+      "showsNpc": 6456
+    },
+    {"map": 215222274, "element": 521348, "message": 0, "toMap": 214958850, "toCell": 327, "criterion": "Qa=2418&Qo>18253"},
+    {"map": 215221250, "element": 521337, "message": 0, "toMap": 206831621, "toCell": 397, "criterion": "Qa=2415&Qo>18199"},
+    {"map": 215222274, "element": 521365, "message": 0, "criterion": "Qa=2418&Qo>18252&Qo<18253&PO!25310&PO!25321", "gives": [{"item": 25310, "count": 1}]},
+    {"map": 88083715, "element": 473032, "type": 300, "skill": 84, "message": 0, "criterion": "Qa=1730&Qo>10958&Qo<10962", "toMap": 99090949, "toCell": 369},
+    {
+      "map": 172757504,
+      "element": 509764,
+      "message": 0,
+      "opens": 510867,
+      "opensCell": 358,
+      "opensState": 1,
+      "frees": [358],
+      "criterion": "((Qa=1721&Qo>10835)|PO=17785)|((Qa=1722&Qo>10845)|PO=17785)"
+    },
+    {
+      "map": 172493313,
+      "element": 510451,
+      "message": 0,
+      "opens": 510882,
+      "opensCell": 348,
+      "opensState": 1,
+      "frees": [348],
+      "criterion": "Qa=1715&Qo>10725&PO=17762|Qa=1716&Qo>10764&PO=17762"
+    },
+    {
+      "map": 63570432,
+      "element": 502527,
+      "message": 0,
+      "opens": 502516,
+      "opensCell": 274,
+      "opensState": 1,
+      "frees": [274],
+      "criterion": "((Qa=457&Qo>10366)|(Qa=1730&Qo>10953&Qo<10954)|(Qa=1901&Qo>12990&Qo<12991))|((Qa=332&Qo>10380)|(Qa=1725&Qo>10891)|(Qa=1902&Qo>13000&Qo<13001))"
+    },
+    {"map": 207619082, "element": 519900, "message": 0, "skill": 179},
+    {"map": 165151748, "element": 508895, "message": 0, "opens": 508893, "opensCell": 119, "opensState": 1, "frees": [119], "criterion": "Qa=335&Qo>3068"},
+    {"map": 165151748, "element": 509245, "message": 0, "opens": 508894, "opensCell": 205, "opensState": 1, "frees": [205], "criterion": "(Qa=335&Qo>10326)|Qa=451"},
+    {
+      "map": 148115971,
+      "element": 539387,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -28901,
+      "takes": [{"item": 1457, "count": 1}],
+      "criterion": "Qa=289&Qo>2863&Qo<2864&PO=1457"
+    },
+    {
+      "map": 148115971,
+      "element": 539388,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -28902,
+      "takes": [{"item": 1456, "count": 1}],
+      "criterion": "Qa=289&Qo>2863&Qo<2864&PO=1456"
+    },
+    {
+      "map": 148115971,
+      "element": 539389,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -28903,
+      "takes": [{"item": 1456, "count": 1}],
+      "criterion": "Qa=289&Qo>2863&Qo<2864&PO=1456"
+    },
+    {
+      "map": 148115971,
+      "element": 539390,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -28904,
+      "takes": [{"item": 1457, "count": 1}],
+      "criterion": "Qa=289&Qo>2863&Qo<2864&PO=1457"
+    },
+    {
+      "map": 148112901,
+      "element": 539391,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -28905,
+      "takes": [{"item": 519, "count": 1}],
+      "criterion": "Qa=289&Qo>2863&Qo<2864&PO=519"
+    },
+    {
+      "map": 148112901,
+      "element": 539392,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -28906,
+      "takes": [{"item": 463, "count": 1}],
+      "criterion": "Qa=289&Qo>2863&Qo<2864&PO=463"
+    },
+    {
+      "map": 148112901,
+      "element": 539393,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -28907,
+      "takes": [{"item": 1652, "count": 1}],
+      "criterion": "Qa=289&Qo>2863&Qo<2864&PO=1652"
+    },
+    {"map": 214434824, "element": 521322, "message": 0, "skill": 179},
+    {"map": 76416012, "element": 461885, "message": 0, "afterElement": -7574824, "criterion": "Qa=757&Qo=4824&PO!12581", "gives": [{"item": 12581, "count": 1}]},
+    {
+      "map": 180486657,
+      "element": 510413,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18850, "count": 1, "upTo": 8}],
+      "criterion": "((Qa=1863&Qo>12406)|(Qa=1864&Qo<12424))&PO<18850,8"
+    },
+    {
+      "map": 180355589,
+      "element": 510416,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18850, "count": 1, "upTo": 8}],
+      "criterion": "((Qa=1863&Qo>12406)|(Qa=1864&Qo<12424))&PO<18850,8"
+    },
+    {
+      "map": 180356100,
+      "element": 510417,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18850, "count": 1, "upTo": 8}],
+      "criterion": "((Qa=1863&Qo>12406)|(Qa=1864&Qo<12424))&PO<18850,8"
+    },
+    {
+      "map": 180356101,
+      "element": 510416,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18850, "count": 1, "upTo": 8}],
+      "criterion": "((Qa=1863&Qo>12406)|(Qa=1864&Qo<12424))&PO<18850,8"
+    },
+    {
+      "map": 180356608,
+      "element": 510411,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18850, "count": 1, "upTo": 8}],
+      "criterion": "((Qa=1863&Qo>12406)|(Qa=1864&Qo<12424))&PO<18850,8"
+    },
+    {
+      "map": 180356612,
+      "element": 510417,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18850, "count": 1, "upTo": 8}],
+      "criterion": "((Qa=1863&Qo>12406)|(Qa=1864&Qo<12424))&PO<18850,8"
+    },
+    {
+      "map": 180357120,
+      "element": 510411,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18850, "count": 1, "upTo": 8}],
+      "criterion": "((Qa=1863&Qo>12406)|(Qa=1864&Qo<12424))&PO<18850,8"
+    },
+    {
+      "map": 180355075,
+      "element": 510415,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18851, "count": 1, "upTo": 2}],
+      "criterion": "Qa=1863&Qo>12406&PO<18851,2"
+    },
+    {
+      "map": 180355587,
+      "element": 510415,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18851, "count": 1, "upTo": 2}],
+      "criterion": "Qa=1863&Qo>12406&PO<18851,2"
+    },
+    {
+      "map": 180356610,
+      "element": 510410,
+      "message": 0,
+      "respawnSeconds": 600,
+      "gives": [{"item": 18851, "count": 1, "upTo": 2}],
+      "criterion": "Qa=1863&Qo>12406&PO<18851,2"
+    },
+    {"map": 180357120, "element": 541950, "message": 0, "gives": [{"item": 18840, "count": 1}], "criterion": "PL>159&Qa!1863&Qf!1863&PO!18843"},
+    {"map": 181145600, "element": 510424, "message": 0, "gives": [{"item": 18841, "count": 1}], "criterion": "PL>159&Qa!1863&Qf!1863&PO!18843"},
+    {"map": 181142536, "element": 510425, "message": 0, "gives": [{"item": 18842, "count": 1}], "criterion": "PL>159&Qa!1863&Qf!1863&PO!18843"},
+    {
+      "map": 180356612,
+      "element": 510427,
+      "message": 0,
+      "gives": [{"item": 18843, "count": 1}],
+      "takes": [{"item": 18840, "count": 1}, {"item": 18841, "count": 1}, {"item": 18842, "count": 1}],
+      "criterion": "PL>159&Qa!1863&Qf!1863&PO=18840&PO=18841&PO=18842&PO!18843"
+    },
+    {"map": 211295234, "element": 520706, "message": 0, "criterion": "Qo>16982&Qo<16984"},
+    {"map": 211295234, "element": 520707, "message": 0, "criterion": "Qo>16983&Qo<16985"},
+    {"map": 129762304, "element": 485092, "message": 0, "gives": [{"item": 15335, "count": 1}], "criterion": "Qa!1516&Qf!1516"},
+    {"map": 205260289, "element": 519617, "message": 0, "gives": [{"item": 23481, "count": 2}], "criterion": "Qo>16437&Qo<16440"},
+    {"map": 190840834, "element": 515589, "message": 601},
+    {"map": 190841858, "element": 515588, "message": 435},
+    {"map": 190972421, "element": 515587, "message": 436},
+    {"map": 190842884, "element": 518049, "message": 1162},
+    {"map": 190842369, "element": 516692, "message": 1019},
+    {"map": 192417794, "element": 537425, "message": 128, "params": ["name"]},
+    {"map": 192417794, "element": 537424, "message": 128, "params": ["name"]},
+    {"map": 103547392, "element": 479317, "message": 387},
+    {"map": 103547392, "element": 479315, "message": 388},
+    {"map": 103548416, "element": 478449, "message": 385, "toMap": 191102980, "toCell": 373},
+    {"map": 192415750, "element": 515346, "message": 348},
+    {"map": 190841346, "element": 515588, "message": 435},
+    {"map": 190841346, "element": 515589, "message": 601},
+    {"map": 190842372, "element": 518049, "message": 1162},
+    {"map": 190842881, "element": 516692, "message": 1019},
+    {"map": 95685123, "element": 471205, "message": 128, "params": ["name"]},
+    {"map": 95684099, "element": 474012, "message": 128, "params": ["name"]},
+    {"map": 95686147, "element": 474005, "message": 128, "params": ["name"]},
+    {"map": 99357704, "element": 474772, "message": 128, "params": ["name"]},
+    {"map": 95684099, "element": 473700, "message": 120, "params": ["hour", "minute"]},
+    {
+      "map": 183763982,
+      "element": 511638,
+      "message": 120,
+      "params": ["hour", "minute"],
+      "cases": [
+        {
+          "criterion": "(Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968&Ue!-2488090&PO=28688&PO=28689&PO=28690&PO=28691&PO=28692&PO=28693&PO=28694&PO=28695&PO=28696&PO=28697&PO=28698&PO=28699)|(Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968&Ue=-2488090)",
+          "toMap": 204211202,
+          "toCell": 300
+        }
+      ]
+    },
+    {"map": 99091975, "element": 474248, "message": 120, "params": ["hour", "minute"]},
+    {"map": 88084738, "element": 466627, "message": 133},
+    {"map": 99096071, "element": 509495, "message": 736},
+    {"map": 82313216, "element": 463822, "message": 230},
+    {"map": 82313985, "element": 463824, "message": 215},
+    {"map": 82313985, "element": 463825, "message": 214},
+    {"map": 214696970, "element": 523800, "message": 128, "params": ["name"]},
+    {"map": 214696970, "element": 523801, "message": 128, "params": ["name"]},
+    {"map": 215876610, "element": 522300, "message": 195},
+    {"map": 217057290, "element": 521740, "message": 120, "params": ["hour", "minute"]},
+    {"map": 217058314, "element": 521739, "message": 128, "params": ["name"]},
+    {"map": 217063428, "element": 523802, "message": 128, "params": ["name"]},
+    {"map": 217063428, "element": 523803, "message": 128, "params": ["name"]},
+    {"map": 192675846, "element": 515291, "message": 0, "opens": 515292, "opensCell": 274, "opensState": 1, "frees": [274]},
+    {"map": 95685123, "element": 471368, "message": 0, "opens": 471367, "opensCell": 291, "opensState": 1, "frees": [277], "closesAfter": 10},
+    {
+      "map": 99090955,
+      "element": 474854,
+      "message": 0,
+      "opens": 474909,
+      "opensCell": 271,
+      "opensState": 1,
+      "frees": [298, 313, 312, 326],
+      "blocks": [272, 244, 258, 259]
+    },
+    {"map": 215744516, "element": 539075, "message": 0, "opens": 523289, "opensCell": 401, "opensState": 1, "frees": [402, 388]},
+    {"map": 95685123, "element": 471406, "message": 0, "skill": 179},
+    {"map": 99091979, "element": 474861, "message": 0, "skill": 179},
+    {"map": 118228992, "element": 482974, "message": 0, "skill": 179, "order": 1},
+    {"map": 118228992, "element": 482973, "message": 0, "skill": 179, "order": 2},
+    {"map": 118228992, "element": 482976, "message": 0, "skill": 179, "order": 3},
+    {"map": 118228992, "element": 482975, "message": 0, "skill": 179, "order": 4},
+    {"map": 118228992, "element": 482977, "message": 0, "skill": 179, "order": 5, "opens": 482983, "opensCell": 299, "opensState": 1, "frees": [299]},
+    {"map": 157553664, "element": 528873, "message": 0, "gives": [{"item": 27416, "count": 1}], "criterion": "PT!24015&PT!24016"},
+    {
+      "map": 187304450,
+      "element": 511766,
+      "cases": [
+        {"criterion": "PO=19476", "lacks": ["watched", "padlock"], "message": 867, "mark": "padlock"},
+        {"lacks": "padlock", "message": 866, "mark": "watched", "for": 120}
+      ]
+    },
+    {"map": 187304450, "element": 511708, "cases": [{"needs": "watched", "message": 862}, {"needs": "padlock", "toMap": 187303426, "toCell": 199}]},
+    {"map": 187304450, "element": 511767, "cases": [{"message": [869, 868], "mark": "watched", "for": 120}]},
+    {"map": 187304450, "element": 511771, "message": 870},
+    {"map": 187304450, "element": 511768, "message": 871},
+    {"map": 187304450, "element": 511769, "message": 873},
+    {"map": 187304450, "element": 511770, "message": 874},
+    {"map": 187304450, "element": 511772, "message": 875},
+    {"map": 187171330, "element": 511773, "message": 876},
+    {"map": 187303426, "element": 511759, "cases": [{"criterion": "PO=19437", "gives": [{"item": 19472}]}, {"message": 861, "toMap": 187304450, "toCell": 300}]},
+    {"map": 187302402, "element": 511757, "cases": [{"criterion": "PO=19437", "gives": [{"item": 19473}]}, {"message": 861, "toMap": 187304450, "toCell": 300}]},
+    {"map": 187171330, "element": 511764, "cases": [{"criterion": "PO=19437", "gives": [{"item": 19474}]}, {"message": 861, "toMap": 187304450, "toCell": 300}]},
+    {"map": 187171330, "element": 511758, "cases": [{"gives": [{"item": 19437}]}]},
+    {"map": 187171330, "element": 511763, "cases": [{"message": 865, "toMap": 187304450, "toCell": 300}]},
+    {"map": 187303426, "element": 511753, "cases": [{"gives": [{"item": 19471}]}]},
+    {"map": 187172354, "element": 511762, "cases": [{"mark": "recipe"}]},
+    {
+      "map": 187172354,
+      "element": 511754,
+      "cases": [
+        {"criterion": "PO=19470", "message": 859},
+        {"needs": "recipe", "criterion": "PO=19472&PO=19473&PO=19474", "takes": [{"item": 19472}, {"item": 19473}, {"item": 19474}], "gives": [{"item": 19470}]},
+        {"message": 858}
+      ]
+    },
+    {
+      "map": 187172354,
+      "element": 511885,
+      "cases": [{"criterion": "PO=19471&PO=19430", "toMap": 187173378, "toCell": 548}, {"criterion": "PO=19471", "message": 857}, {"message": 856}]
+    },
+    {"map": 87818755, "element": 467764, "message": 127, "params": ["14", "53"]},
+    {"map": 99091973, "element": 474229, "message": 120, "params": ["hour", "minute"]},
+    {"map": 171442176, "element": 511363, "message": 842},
+    {"map": 171442179, "element": 511358, "message": 844},
+    {"map": 171442688, "element": 511359, "message": 839},
+    {"map": 171443712, "element": 511360, "message": 841},
+    {"map": 171444224, "element": 511361, "message": 843},
+    {"map": 171444741, "element": 511365, "message": 845},
+    {"map": 171445761, "element": 540802, "message": 465},
+    {"map": 171445763, "element": 511364, "message": 838},
+    {"map": 189531147, "element": 540797, "message": 465},
+    {
+      "map": 205520898,
+      "element": 518647,
+      "message": 1200,
+      "cases": [{"criterion": "Qa=2157&Qo>16630&Qo<16637&Qf=2163&Qf=2151&PO=23200&PO!23376", "takes": [{"item": 23200, "count": 1}], "gives": [{"item": 23376, "count": 1}]}]
+    },
+    {"map": 91750913, "element": 472519, "message": 0, "skill": 184, "emote": 5},
+    {"map": 130811393, "element": 488044, "message": 0, "skill": 184, "emote": 28},
+    {"map": 91751951, "element": 538581, "message": 0, "skill": 184, "gives": [{"item": 31477, "count": 1}]},
+    {"map": 145097728, "element": 486746, "type": 249, "cases": [{"gives": [{"item": 15855, "count": 7}], "stacks": true, "uses": 5, "lockFor": 300}]},
+    {"map": 145097728, "element": 486747, "type": 247, "cases": [{"gives": [{"item": 15855, "count": 2}], "stacks": true, "uses": 5, "lockFor": 300}]},
+    {"map": 168822790, "element": 508184, "message": 0, "gives": [{"item": 17944, "count": 1}], "criterion": "Qo=11072"},
+    {"map": 168821768, "element": 508185, "message": 0, "gives": [{"item": 17946, "count": 1}], "criterion": "Qo=11072"},
+    {"map": 168821770, "element": 508188, "message": 0, "gives": [{"item": 17947, "count": 1}], "criterion": "Qo=11072"},
+    {"map": 168820744, "element": 508525, "message": 0, "gives": [{"item": 17948, "count": 1}], "criterion": "Qo=11072"},
+    {"map": 168820742, "element": 508186, "message": 0, "gives": [{"item": 17949, "count": 1}], "criterion": "Qo=11072"},
+    {"map": 168822792, "element": 508189, "message": 0, "gives": [{"item": 17945, "count": 1}], "criterion": "Qo=11072|Qo=11073"},
+    {"map": 169084940, "element": 508291, "message": 0, "gives": [{"item": 17954, "count": 1, "upTo": 6}], "criterion": "Qo=11099"},
+    {"map": 169084944, "element": 508279, "message": 0, "gives": [{"item": 17954, "count": 1, "upTo": 6}], "criterion": "Qo=11099"},
+    {"map": 169083920, "element": 508276, "message": 0, "gives": [{"item": 17954, "count": 1, "upTo": 6}], "criterion": "Qo=11099"},
+    {"map": 169082896, "element": 508288, "message": 0, "gives": [{"item": 17954, "count": 1, "upTo": 6}], "criterion": "Qo=11099"},
+    {"map": 169083918, "element": 508306, "message": 0, "gives": [{"item": 17954, "count": 1, "upTo": 6}], "criterion": "Qo=11099"},
+    {"map": 169083918, "element": 508308, "message": 0, "gives": [{"item": 17954, "count": 1, "upTo": 6}], "criterion": "Qo=11099"},
+    {"map": 181403656, "element": 511295, "message": 0, "gives": [{"item": 19174, "count": 1, "upTo": 1}], "criterion": "Qo=13116"},
+    {"map": 183763968, "element": 511974, "message": 0, "gives": [{"item": 19178, "count": 1, "upTo": 1}], "criterion": "Qo=13118"},
+    {"map": 90707715, "element": 508124, "message": 0, "cases": [{"criterion": "Qf=1745|(Qa=1745&Qo>11115)", "toMap": 170131460, "toCell": 328}]},
+    {"map": 206045187, "element": 519885, "message": 0, "gives": [{"item": 23358, "count": 1, "upTo": 3}], "criterion": "Qa=2159"},
+    {"map": 206045698, "element": 519614, "message": 0, "gives": [{"item": 23358, "count": 1, "upTo": 3}], "criterion": "Qa=2159"},
+    {"map": 206045697, "element": 519612, "message": 0, "gives": [{"item": 23358, "count": 1, "upTo": 3}], "criterion": "Qa=2159"},
+    {"map": 209191172, "element": 519604, "message": 0, "gives": [{"item": 23359, "count": 1, "upTo": 5}], "criterion": "Qa=2159"},
+    {"map": 209192198, "element": 519605, "message": 0, "gives": [{"item": 23359, "count": 1, "upTo": 5}], "criterion": "Qa=2159"},
+    {"map": 209192708, "element": 519606, "message": 0, "gives": [{"item": 23359, "count": 1, "upTo": 5}], "criterion": "Qa=2159"},
+    {"map": 209193218, "element": 519607, "message": 0, "gives": [{"item": 23359, "count": 1, "upTo": 5}], "criterion": "Qa=2159"},
+    {"map": 209192705, "element": 519608, "message": 0, "gives": [{"item": 23359, "count": 1, "upTo": 5}], "criterion": "Qa=2159"},
+    {"map": 206176774, "element": 518409, "message": 0, "gives": [{"item": 23162, "count": 1, "upTo": 5}], "criterion": "Qa=2175&Qo>16564&Qo<16531"},
+    {"map": 206045191, "element": 518408, "message": 0, "gives": [{"item": 23162, "count": 1, "upTo": 5}], "criterion": "Qa=2175&Qo>16564&Qo<16531"},
+    {"map": 206045703, "element": 518411, "message": 0, "gives": [{"item": 23162, "count": 1, "upTo": 5}], "criterion": "Qa=2175&Qo>16564&Qo<16531"},
+    {"map": 206176772, "element": 518410, "message": 0, "gives": [{"item": 23162, "count": 1, "upTo": 5}], "criterion": "Qa=2175&Qo>16564&Qo<16531"},
+    {"map": 206046721, "element": 518412, "message": 0, "gives": [{"item": 23162, "count": 1, "upTo": 5}], "criterion": "Qa=2175&Qo>16564&Qo<16531"},
+    {"map": 206045189, "element": 518416, "message": 0, "gives": [{"item": 23161, "count": 1, "upTo": 1}], "criterion": "Qa=2175&Qo>16564&Qo<16531"},
+    {"map": 204998656, "element": 519616, "message": 0, "gives": [{"item": 23160, "count": 1, "upTo": 1}], "criterion": "Qa=2175&Qo>16564&Qo<16531"},
+    {
+      "map": 206046727,
+      "element": 518418,
+      "message": 0,
+      "gives": [{"item": 23192, "count": 1, "upTo": 1}],
+      "criterion": "Qa=2175&Qo>16531&Qo<16532&PO!23192&PO!23193"
+    },
+    {"map": 137369602, "element": 485475, "message": 0, "gives": [{"item": 15530, "count": 5, "upTo": 20}], "criterion": "Qa=1532&Qo>8745&Qo<8747"},
+    {"map": 137369602, "element": 485476, "message": 0, "gives": [{"item": 15530, "count": 5, "upTo": 20}], "criterion": "Qa=1532&Qo>8745&Qo<8747"},
+    {"map": 137369602, "element": 485477, "message": 0, "gives": [{"item": 15530, "count": 5, "upTo": 20}], "criterion": "Qa=1532&Qo>8745&Qo<8747"},
+    {"map": 137369602, "element": 485478, "message": 0, "gives": [{"item": 15530, "count": 5, "upTo": 20}], "criterion": "Qa=1532&Qo>8745&Qo<8747"},
+    {
+      "map": 144967680,
+      "element": 486758,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=9144", "gives": [{"item": 15870, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 145098754,
+      "element": 486730,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=9144", "gives": [{"item": 15870, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 145097986,
+      "element": 486752,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=9144", "gives": [{"item": 15870, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 144965890,
+      "element": 486755,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=9144", "gives": [{"item": 15870, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 144965632,
+      "element": 486754,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=9144", "gives": [{"item": 15870, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {"map": 209456128, "element": 520323, "message": 0, "opens": 520323, "opensCell": 533, "opensState": 1, "frees": [533]},
+    {"map": 209456128, "element": 520327, "message": 0, "opens": 520327, "opensCell": 534, "opensState": 1, "frees": [534]},
+    {"map": 209456128, "element": 520328, "message": 0, "opens": 520328, "opensCell": 507, "opensState": 1, "frees": [507]},
+    {"map": 209456128, "element": 520332, "message": 0, "opens": 520332, "opensCell": 522, "opensState": 1, "frees": [522]},
+    {"map": 209456128, "element": 520336, "message": 0, "opens": 520336, "opensCell": 523, "opensState": 1, "frees": [523]},
+    {"map": 209456128, "element": 520337, "message": 0, "opens": 520337, "opensCell": 469, "opensState": 1, "frees": [469]},
+    {"map": 209456128, "element": 520338, "message": 0, "opens": 520338, "opensCell": 442, "opensState": 1, "frees": [442]},
+    {"map": 209456128, "element": 520342, "message": 0, "opens": 520342, "opensCell": 443, "opensState": 1, "frees": [443]},
+    {"map": 209456128, "element": 520343, "message": 0, "opens": 520343, "opensCell": 431, "opensState": 1, "frees": [431]},
+    {"map": 209456128, "element": 520317, "message": 0, "opens": 520317, "opensCell": 286, "opensState": 1, "frees": [286]},
+    {"map": 209456128, "element": 520316, "message": 0, "opens": 520316, "opensCell": 258, "opensState": 1, "frees": [258]},
+    {"map": 209456128, "element": 520320, "message": 0, "opens": 520320, "opensCell": 219, "opensState": 1, "frees": [219]},
+    {"map": 209456128, "element": 520321, "message": 0, "opens": 520321, "opensCell": 261, "opensState": 1, "frees": [261]},
+    {"map": 209456128, "element": 520326, "message": 0, "opens": 520326, "opensCell": 290, "opensState": 1, "frees": [290]},
+    {"map": 209456128, "element": 520335, "message": 0, "opens": 520335, "opensCell": 320, "opensState": 1, "frees": [320]},
+    {"map": 209456128, "element": 520339, "message": 0, "opens": 520339, "opensCell": 321, "opensState": 1, "frees": [321]},
+    {"map": 209456128, "element": 520331, "message": 0, "opens": 520331, "opensCell": 278, "opensState": 1, "frees": [278], "toMap": 209457152, "toCell": 400},
+    {"map": 209456128, "element": 520299, "message": 0, "opens": 520299, "opensCell": 248, "opensState": 1, "frees": [248], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520310, "message": 0, "opens": 520310, "opensCell": 249, "opensState": 1, "frees": [249], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520298, "message": 0, "opens": 520298, "opensCell": 259, "opensState": 1, "frees": [259]},
+    {"map": 209456128, "element": 520319, "message": 0, "opens": 520319, "opensCell": 260, "opensState": 1, "frees": [260], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520300, "message": 0, "opens": 520300, "opensCell": 277, "opensState": 1, "frees": [277], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520304, "message": 0, "opens": 520304, "opensCell": 298, "opensState": 1, "frees": [298]},
+    {"map": 209456128, "element": 520309, "message": 0, "opens": 520309, "opensCell": 302, "opensState": 1, "frees": [302], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520297, "message": 0, "opens": 520297, "opensCell": 331, "opensState": 1, "frees": [331], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520311, "message": 0, "opens": 520311, "opensCell": 332, "opensState": 1, "frees": [332]},
+    {"map": 209456128, "element": 520315, "message": 0, "opens": 520315, "opensCell": 339, "opensState": 1, "frees": [339], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520289, "message": 0, "opens": 520289, "opensCell": 341, "opensState": 1, "frees": [341], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520325, "message": 0, "opens": 520325, "opensCell": 357, "opensState": 1, "frees": [357]},
+    {"map": 209456128, "element": 520330, "message": 0, "opens": 520330, "opensCell": 359, "opensState": 1, "frees": [359], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520312, "message": 0, "opens": 520312, "opensCell": 361, "opensState": 1, "frees": [361], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520313, "message": 0, "opens": 520313, "opensCell": 362, "opensState": 1, "frees": [362]},
+    {"map": 209456128, "element": 520305, "message": 0, "opens": 520305, "opensCell": 369, "opensState": 1, "frees": [369], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520306, "message": 0, "opens": 520306, "opensCell": 370, "opensState": 1, "frees": [370], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520296, "message": 0, "opens": 520296, "opensCell": 386, "opensState": 1, "frees": [386]},
+    {"map": 209456128, "element": 520295, "message": 0, "opens": 520295, "opensCell": 388, "opensState": 1, "frees": [388], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520302, "message": 0, "opens": 520302, "opensCell": 393, "opensState": 1, "frees": [393], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520318, "message": 0, "opens": 520318, "opensCell": 395, "opensState": 1, "frees": [395]},
+    {"map": 209456128, "element": 520290, "message": 0, "opens": 520290, "opensCell": 397, "opensState": 1, "frees": [397], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520291, "message": 0, "opens": 520291, "opensCell": 398, "opensState": 1, "frees": [398], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520294, "message": 0, "opens": 520294, "opensCell": 405, "opensState": 1, "frees": [405]},
+    {"map": 209456128, "element": 520307, "message": 0, "opens": 520307, "opensCell": 413, "opensState": 1, "frees": [413], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520334, "message": 0, "opens": 520334, "opensCell": 414, "opensState": 1, "frees": [414], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520344, "message": 0, "opens": 520344, "opensCell": 432, "opensState": 1, "frees": [432]},
+    {"map": 209456128, "element": 520301, "message": 0, "opens": 520301, "opensCell": 434, "opensState": 1, "frees": [434], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520288, "message": 0, "opens": 520288, "opensCell": 435, "opensState": 1, "frees": [435], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520292, "message": 0, "opens": 520292, "opensCell": 440, "opensState": 1, "frees": [440]},
+    {"map": 209456128, "element": 520333, "message": 0, "opens": 520333, "opensCell": 441, "opensState": 1, "frees": [441], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520303, "message": 0, "opens": 520303, "opensCell": 451, "opensState": 1, "frees": [451], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520324, "message": 0, "opens": 520324, "opensCell": 452, "opensState": 1, "frees": [452]},
+    {"map": 209456128, "element": 520329, "message": 0, "opens": 520329, "opensCell": 453, "opensState": 1, "frees": [453], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520341, "message": 0, "opens": 520341, "opensCell": 470, "opensState": 1, "frees": [470], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520308, "message": 0, "opens": 520308, "opensCell": 486, "opensState": 1, "frees": [486]},
+    {"map": 209456128, "element": 520287, "message": 0, "opens": 520287, "opensCell": 490, "opensState": 1, "frees": [490], "toMap": 206831619, "toCell": 282},
+    {"map": 209456128, "element": 520322, "message": 0, "opens": 520322, "opensCell": 491, "opensState": 1, "frees": [491], "toMap": 209456128, "toCell": 532},
+    {"map": 209456128, "element": 520340, "message": 0, "opens": 520340, "opensCell": 511, "opensState": 1, "frees": [511]},
+    {"map": 209456128, "element": 520293, "message": 0, "opens": 520293, "opensCell": 526, "opensState": 1, "frees": [526], "toMap": 206831619, "toCell": 282},
+    {"map": 209454086, "element": 520250, "message": 0, "gives": [{"item": 23635, "count": 1}], "criterion": "((Qa=2198&Qo>16782)|Qf=2198)"},
+    {"map": 207623172, "element": 520349, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914"},
+    {"map": 207623172, "element": 518646, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914"},
+    {"map": 207623172, "element": 519677, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914"},
+    {"map": 99093003, "element": 474862, "message": 0, "skill": 179},
+    {"map": 88081921, "element": 509570, "message": 0, "criterion": "Qa=1825"},
+    {"map": 88082944, "element": 509568, "message": 0, "criterion": "Qa=1825"},
+    {"map": 88083456, "element": 509568, "message": 0, "criterion": "Qa=1825"},
+    {"map": 88083461, "element": 509571, "message": 0, "criterion": "Qa=1825"},
+    {"map": 88084225, "element": 509567, "message": 0, "criterion": "Qa=1825"},
+    {"map": 88086273, "element": 509573, "message": 0, "criterion": "Qa=1825"},
+    {"map": 216530950, "element": 522471, "message": 0, "criterion": "Qa=1858"},
+    {"map": 171442694, "element": 510458, "message": 0, "criterion": "Qa=1859"},
+    {"map": 171443718, "element": 510459, "message": 0, "criterion": "Qa=1859"},
+    {"map": 176947200, "element": 510387, "message": 0, "criterion": "Qa=1861"},
+    {"map": 176948224, "element": 510388, "message": 0, "criterion": "Qa=1861"},
+    {"map": 176949248, "element": 510389, "message": 0, "criterion": "Qa=1861"},
+    {"map": 176950272, "element": 510390, "message": 0, "criterion": "Qa=1861"},
+    {"map": 176952320, "element": 510391, "message": 0, "criterion": "Qa=1861"},
+    {"map": 173017603, "element": 510392, "message": 0, "criterion": "Qa=1861"},
+    {"map": 173020161, "element": 510393, "message": 0, "criterion": "Qa=1861"},
+    {"map": 173018119, "element": 510394, "message": 0, "criterion": "Qa=1861"},
+    {"map": 176817413, "element": 510866, "message": 0, "criterion": "Qa=1862"},
+    {"map": 176685315, "element": 510865, "message": 0, "criterion": "Qa=1862"},
+    {"map": 176685313, "element": 510864, "message": 0, "criterion": "Qa=1862"},
+    {"map": 172492293, "element": 510495, "message": 0, "criterion": "Qa=1862"},
+    {"map": 172754432, "element": 510496, "message": 0, "criterion": "Qa=1862"},
+    {"map": 176820229, "element": 510408, "message": 0, "criterion": "Qa=1862"},
+    {"map": 99094017, "element": 474833, "message": 0, "skill": 179},
+    {"map": 99095041, "element": 474835, "message": 0, "skill": 179},
+    {"map": 97258013, "element": 474349, "message": 0, "skill": 179},
+    {"map": 97259037, "element": 474352, "message": 0, "skill": 179},
+    {"map": 33818112, "element": 446294, "message": 0, "skill": 179},
+    {"map": 33819648, "element": 446296, "message": 0, "skill": 179},
+    {"map": 86246410, "element": 474958, "message": 0, "skill": 179},
+    {"map": 86247434, "element": 474960, "message": 0, "skill": 179},
+    {"map": 104859139, "element": 477760, "message": 0, "skill": 179},
+    {"map": 104860163, "element": 477762, "message": 0, "skill": 179},
+    {"map": 188485128, "element": 516208, "message": 0, "skill": 179},
+    {"map": 99096065, "element": 474837, "message": 0, "skill": 184, "emote": 2},
+    {"map": 33821184, "element": 446237, "message": 0, "skill": 184, "emote": 3},
+    {"map": 86248458, "element": 474940, "message": 0, "skill": 184, "emote": 4},
+    {"map": 104861187, "element": 479308, "message": 0, "skill": 184, "emote": 6},
+    {"map": 188485126, "element": 516167, "message": 0, "skill": 184, "emote": 14},
+    {
+      "map": 161350658,
+      "element": 503199,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=10414", "gives": [{"item": 17634, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161218562,
+      "element": 503198,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=10414", "gives": [{"item": 17634, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161218560,
+      "element": 503197,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=10414", "gives": [{"item": 17634, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161219586,
+      "element": 503196,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=10414", "gives": [{"item": 17634, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161221632,
+      "element": 503195,
+      "type": 251,
+      "skill": 281,
+      "cases": [{"criterion": "Qo=10414", "gives": [{"item": 17634, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957442,
+      "element": 502630,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957442,
+      "element": 502639,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956417,
+      "element": 502629,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956417,
+      "element": 502634,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956930,
+      "element": 502630,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956930,
+      "element": 502639,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957440,
+      "element": 502635,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957440,
+      "element": 502638,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957952,
+      "element": 502638,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957441,
+      "element": 502633,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161089794,
+      "element": 534332,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161089540,
+      "element": 534335,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160958465,
+      "element": 502631,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160958465,
+      "element": 502636,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956928,
+      "element": 502635,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956416,
+      "element": 502637,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161089538,
+      "element": 534334,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161089542,
+      "element": 534336,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957954,
+      "element": 502628,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 161089536,
+      "element": 534333,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956929,
+      "element": 502629,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957443,
+      "element": 502632,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160956931,
+      "element": 502632,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957953,
+      "element": 502628,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 160957953,
+      "element": 502631,
+      "type": 251,
+      "skill": 338,
+      "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {"criterion": "Qa=2488&Qo>18955&Qo<18956&PO=28688", "element": 535036, "map": 213910274, "skill": 184},
+    {
+      "map": 220987905,
+      "element": 534984,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29420",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29420&PO=29421&PO=29422&PO=29423",
+          "gives": [{"item": 29420}, {"item": 29006}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29420",
+          "gives": [{"item": 29420}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        }
+      ]
+    },
+    {
+      "map": 220989957,
+      "element": 534985,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29421",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29421&PO=29420&PO=29422&PO=29423",
+          "gives": [{"item": 29421}, {"item": 29007}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29421",
+          "gives": [{"item": 29421}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        }
+      ]
+    },
+    {
+      "map": 220987913,
+      "element": 534986,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29422",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29422&PO=29420&PO=29421&PO=29423",
+          "gives": [{"item": 29422}, {"item": 29008}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29422",
+          "gives": [{"item": 29422}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        }
+      ]
+    },
+    {
+      "map": 221119493,
+      "element": 534987,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29423",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29423&PO=29420&PO=29421&PO=29422",
+          "gives": [{"item": 29423}, {"item": 29009}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29423",
+          "gives": [{"item": 29423}],
+          "takes": [{"item": 29005}, {"item": 29419}]
+        }
+      ]
+    },
+    {
+      "map": 183763984,
+      "element": 534982,
+      "skill": 184,
+      "message": 0,
+      "gives": [{"item": 29117, "count": 12}],
+      "criterion": "Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968&Ue=-2488090&Qo<18967&Ue=-2488091&PO!29117&PO!29110&PO!29133&PO>13367,1&PO>19916,0&PO>750,5&PO>13988,3&PO>29379,23&PO>397,2&PO>21217,0"
+    },
+    {"map": 183763970, "element": 511686, "skill": 184, "message": 0, "criterion": "Qa=2489&Qo<18983&(PO=27803|Qo>18982)", "toMap": 232259586, "toCell": 324},
+    {
+      "map": 173670915,
+      "element": 509515,
+      "message": 0,
+      "skill": 114,
+      "type": -1,
+      "opens": 509514,
+      "opensCell": 172,
+      "opensState": 1,
+      "criterion": "Qf=1817|(Qa=1817&Qo>11923)"
+    },
+    {
+      "map": 175114242,
+      "element": 509654,
+      "message": 0,
+      "skill": 114,
+      "type": -1,
+      "gives": [{"item": 18547, "count": 1}],
+      "criterion": "Qa=1832&Qo>12099&Qo<12101&PO!18547"
+    },
+    {"map": 223480587, "element": 529081, "message": 0, "skill": 84, "type": 300, "toMap": 225969667, "toCell": 453},
+    {
+      "map": 190055682,
+      "element": 520751,
+      "skill": 184,
+      "takes": [{"item": 24053, "count": 1}],
+      "gives": [{"item": 29512, "count": 1}],
+      "criterion": "PO=24053&PO!29512&PT!18646"
+    },
+    {"map": 160957952, "element": 503202, "message": 0, "criterion": "Qa=1697&Qo>10521&Qo<10522"},
+    {"map": 160958465, "element": 503191, "message": 0, "criterion": "Qa=1697&Qo>10536&Qo<10537"},
+    {"map": 160956930, "element": 503192, "message": 0, "criterion": "Qa=1697&Qo>10538&Qo<10539"},
+    {"map": 160958466, "element": 503194, "message": 0, "criterion": "Qa=1697&Qo>10548&Qo<10549"},
+    {"map": 160956929, "element": 503156, "message": 0, "criterion": "Qa=1698&Qo>10431&Qo<10432"},
+    {"map": 160956929, "element": 503157, "message": 0, "criterion": "Qa=1698&Qo>10431&Qo<10432"},
+    {"map": 160957442, "element": 503165, "message": 0, "criterion": "Qa=1698&Qo>10432&Qo<10433"},
+    {"map": 160957442, "element": 503157, "message": 0, "criterion": "Qa=1698&Qo>10432&Qo<10433"},
+    {"map": 160957955, "element": 503168, "message": 0, "criterion": "Qa=1698&Qo>10433&Qo<10434"},
+    {"map": 163315716, "element": 503158, "message": 0, "criterion": "Qa=1698&Qo>10438&Qo<10439"},
+    {"map": 163315716, "element": 503159, "message": 0, "criterion": "Qa=1698&Qo>10438&Qo<10439"},
+    {"map": 163315716, "element": 503160, "message": 0, "criterion": "Qa=1698&Qo>10438&Qo<10439"},
+    {"map": 163315716, "element": 503161, "message": 0, "criterion": "Qa=1698&Qo>10438&Qo<10439"},
+    {"map": 163315716, "element": 503162, "message": 0, "criterion": "Qa=1698&Qo>10438&Qo<10439"},
+    {"map": 163315716, "element": 503163, "message": 0, "criterion": "Qa=1698&Qo>10438&Qo<10439"},
+    {"map": 163315716, "element": 503162, "message": 0, "criterion": "Qa=1698&Qo>10443&Qo<10444"},
+    {"map": 163315716, "element": 503163, "message": 0, "criterion": "Qa=1698&Qo>10443&Qo<10444"},
+    {
+      "map": 139462658,
+      "element": 509014,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139464194,
+      "element": 509016,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139461636,
+      "element": 509017,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139461125,
+      "element": 509018,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139463173,
+      "element": 509013,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139463174,
+      "element": 509022,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139463687,
+      "element": 509012,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139463687,
+      "element": 509023,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139464199,
+      "element": 509012,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139464200,
+      "element": 509024,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139462664,
+      "element": 509021,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139461128,
+      "element": 509019,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139462153,
+      "element": 509020,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {
+      "map": 139463177,
+      "element": 509025,
+      "type": 17,
+      "skill": 24,
+      "cases": [{"criterion": "Qo=9861&POE16541,1&PO<1873,5", "gives": [{"item": 1873, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}]
+    },
+    {"map": 122421248, "element": 516627, "message": 0, "gives": [{"item": 20371, "count": 1}], "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20371&PO!20167"},
+    {"map": 177079296, "element": 516736, "message": 0, "gives": [{"item": 20336, "count": 1}], "criterion": "Qa=2039&Qo>14469&Qo<14476&PO!20336"},
+    {"map": 171182082, "element": 509488, "message": 0, "gives": [{"item": 18302, "count": 1}], "criterion": "PO!18302"},
+    {"map": 171182082, "element": 509489, "message": 0, "gives": [{"item": 18303, "count": 1}], "criterion": "PO=18302&PO!18303"},
+    {"map": 171182082, "element": 509490, "message": 0, "gives": [{"item": 18304, "count": 1}], "criterion": "PO=18303&PO!18304"},
+    {"map": 171182082, "element": 509491, "message": 0, "gives": [{"item": 18305, "count": 1}], "criterion": "PO=18304&PO!18305"},
+    {
+      "map": 171182082,
+      "element": 509429,
+      "message": 0,
+      "cases": [
+        {
+          "criterion": "PO=18302&PO=18303&PO=18304&PO=18305",
+          "takes": [{"item": 18302, "count": 1}, {"item": 18303, "count": 1}, {"item": 18304, "count": 1}, {"item": 18305, "count": 1}],
+          "toMap": 171181313,
+          "toCell": 484
+        }
+      ]
+    },
+    {"criterion": "Qa=2199&Qo>17089&Qo<17090&PO!24117", "element": 520861, "gives": [{"count": 1, "item": 24117}], "map": 206176774, "message": 0, "skill": 114},
+    {
+      "criterion": "Qa=2162&Qo>16848&Qo<16852&PO!23608&PO!23609",
+      "element": 520696,
+      "gives": [{"count": 1, "item": 23608}],
+      "kamasCost": 2000,
+      "map": 204997632,
+      "message": 0,
+      "skill": 114
+    },
+    {"criterion": "Qa=2162&Qo>16849&Qo<16850&(PO=23608|PO=23609)", "element": 520375, "map": 209455112, "message": 0, "skill": 114},
+    {"criterion": "Qa=2162&Qo>16857&Qo<16858", "element": 520371, "map": 207094274, "message": 0, "skill": 114},
+    {
+      "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue=-21574015&Ue!-215716640",
+      "element": 518704,
+      "map": 204999681,
+      "message": 0,
+      "revealMark": -215716640,
+      "showsNpc": 5753,
+      "skill": 184,
+      "skillName": 112
+    },
+    {
+      "criterion": "Qa=2203",
+      "element": 520860,
+      "map": 210501632,
+      "message": 1302,
+      "offeringItem": 24102,
+      "offerings": [{"markers": [24103, 24104, 24105], "skillName": 129}, {"markers": [24109, 24110, 24111], "skillName": 130}],
+      "skill": 184,
+      "timerItem": 24092
+    },
+    {
+      "criterion": "Qa=2203",
+      "element": 520865,
+      "map": 210763776,
+      "message": 1303,
+      "offeringItem": 24102,
+      "offerings": [{"markers": [24106, 24107, 24108], "skillName": 128}, {"markers": [24112, 24113, 24114], "skillName": 130}],
+      "skill": 184,
+      "timerItem": 24093
+    },
+    {
+      "criterion": "Qa=2203&Qo<17079&Qf=2165&Ue!-220358379",
+      "element": 520863,
+      "map": 209456130,
+      "message": 0,
+      "revealMark": -220352086,
+      "showsNpc": 6121,
+      "skill": 114
+    },
+    {"criterion": "Qa=2420&Qo<18298&Ue!-2420002", "element": 521350, "map": 215220226, "message": 0, "revealMark": -2420002, "showsNpc": 6222, "skill": 114},
+    {"element": 458576, "map": 64230400, "message": 0, "skill": 114, "type": -1},
+    {"element": 458783, "map": 62129922, "message": 0, "skill": 114, "type": -1},
+    {"criterion": "Qa=1318&Qo<7251&Qo>7250&PO!14026", "element": 458366, "gives": [{"count": 1, "item": 14026, "upTo": 1}], "map": 54168392, "message": 0},
+    {"criterion": "Qa=1318&Qo<7252&Qo>7250&PO!14027", "element": 480578, "gives": [{"count": 1, "item": 14027, "upTo": 1}], "map": 62132744, "message": 0},
+    {"criterion": "Qa=1326&Qo>7284&Qo<7285&PO<14035,6", "element": 480589, "gives": [{"count": 1, "item": 14035, "upTo": 6}], "map": 110887425, "message": 0},
+    {"criterion": "Qa=1326&Qo>7284&Qo<7285&PO<14035,6", "element": 480591, "gives": [{"count": 1, "item": 14035, "upTo": 6}], "map": 110890500, "message": 0},
+    {"criterion": "Qa=1326&Qo>7284&Qo<7285&PO<14035,6", "element": 480590, "gives": [{"count": 1, "item": 14035, "upTo": 6}], "map": 110890503, "message": 0},
+    {"criterion": "Qa=1326&Qo>7284&Qo<7285&PO<14035,6", "element": 480588, "gives": [{"count": 1, "item": 14035, "upTo": 6}], "map": 110892033, "message": 0},
+    {"criterion": "Qa=1326&Qo>7284&Qo<7285&PO<14035,6", "element": 480593, "gives": [{"count": 1, "item": 14035, "upTo": 6}], "map": 110893569, "message": 0},
+    {"criterion": "Qa=1326&Qo>7284&Qo<7285&PO<14035,6", "element": 480592, "gives": [{"count": 1, "item": 14035, "upTo": 6}], "map": 110893572, "message": 0},
+    {
+      "criterion": "Qa=2013&Qo>14329&Qo<14330&PO=19945&PO!19946",
+      "element": 516413,
+      "gives": [{"count": 1, "item": 19946}],
+      "map": 194774018,
+      "message": 0,
+      "takes": [{"count": 1, "item": 19945}]
+    },
+    {"map": 243140611, "element": 542157, "message": 0, "gives": [{"item": 34809, "count": 1}], "criterion": "Qa=2551"},
+    {"map": 243141122, "element": 542433, "message": 0, "gives": [{"item": 34810, "count": 1}], "criterion": "Qa=2551"},
+    {"map": 243140099, "element": 542531, "message": 0, "gives": [{"item": 34665, "count": 1}], "criterion": "Qa=2551&Qo>19562"},
+    {"map": 243139076, "element": 542580, "message": 0, "gives": [{"item": 34666, "count": 1}], "criterion": "Qa=2551&Qo>19562&PO!739"},
+    {"map": 243141123, "element": 542581, "message": 0, "gives": [{"item": 34667, "count": 1}], "criterion": "Qa=2551&Qo>19562"},
+    {"map": 242221059, "element": 542578, "message": 0, "gives": [{"item": 34664, "count": 1}], "criterion": "Qa=2551&Qo>19562"},
+    {"map": 242353155, "element": 542560, "message": 0, "gives": [{"item": 34694, "count": 1}], "criterion": "Qa=2551&Qo>19562"},
+    {"map": 242353155, "element": 542553, "message": 0, "gives": [{"item": 34663, "count": 1}], "criterion": "Qa=2551&PO=34694"},
+    {"map": 243534848, "element": 542779, "stagings": [2, 201], "message": 0, "gives": [{"item": 34849, "count": 1}], "criterion": "Qa=2552&Qo=19655"},
+    {
+      "map": 206046727,
+      "element": 519877,
+      "message": 0,
+      "gives": [{"item": 23335, "count": 1, "upTo": 1}],
+      "criterion": "Qa=2157&Qo>16630&Qo<16646&Qf=2175&PO!23335&Ue!-2157646"
+    },
+    {
+      "map": 206045187,
+      "element": 518417,
+      "message": 0,
+      "skill": 114,
+      "depositMark": -2157646,
+      "takes": [{"item": 23337, "count": 1}],
+      "criterion": "Qa=2157&Qo>16630&Qo<16646&DH>2,23335&PO=23337&PO=23335"
+    },
+    {
+      "map": 209192199,
+      "element": 518502,
+      "message": 0,
+      "takes": [{"item": 23118, "count": 1}],
+      "gives": [{"item": 23449, "count": 1}],
+      "criterion": "Qa=2157&Qo>16630&Qo<16649&PO=23118&PO!23449"
+    }
+  ]
+}

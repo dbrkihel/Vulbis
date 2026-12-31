@@ -1,0 +1,484 @@
+{
+  "stableNamespace": "Vulbis.Protocol.Connection",
+  "generatedNamespace": "Vulbis.Protocol.Connection.Wire",
+  "className": "ConnectionBindings",
+  "root": "ConnectionMessage",
+  "messages": {
+    "cuss": {
+      "name": "ConnectionMessage",
+      "oneofs": {
+        "gkpt": {
+          "member": "$self",
+          "cases": {
+            "gkpq": {
+              "type": "ConnectionRequest"
+            },
+            "gkpr": {
+              "type": "ConnectionResponse"
+            },
+            "gkps": {
+              "type": "ConnectionEvent"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "cusu": {
+      "name": "ConnectionRequest",
+      "fields": {
+        "gkpx": "CorrelationId"
+      },
+      "oneofs": {
+        "gkqf": {
+          "member": "Content",
+          "cases": {
+            "gkpy": {
+              "type": "Ping"
+            },
+            "gkpz": {
+              "type": "IdentificationRequest"
+            },
+            "gkqa": {
+              "type": "SelectServerRequest"
+            },
+            "gkqb": {
+              "type": "ForceAccountRequest"
+            },
+            "gkqc": {
+              "type": "ReleaseAccountRequest"
+            },
+            "gkqd": {
+              "type": "FriendListRequest"
+            },
+            "gkqe": {
+              "type": "AcquaintanceServersRequest"
+            }
+          }
+        }
+      }
+    },
+    "cusw": {
+      "name": "ConnectionResponse",
+      "fields": {
+        "gkqj": "CorrelationId"
+      },
+      "oneofs": {
+        "gkqq": {
+          "member": "Content",
+          "cases": {
+            "gkqk": {
+              "type": "Pong"
+            },
+            "gkql": {
+              "type": "IdentificationResponse"
+            },
+            "gkqm": {
+              "type": "SelectServerResponse"
+            },
+            "gkqn": {
+              "type": "ForceAccountResponse"
+            },
+            "gkqo": {
+              "type": "FriendListResponse"
+            },
+            "gkqp": {
+              "type": "AcquaintanceServersResponse"
+            }
+          }
+        }
+      }
+    },
+    "cusy": {
+      "name": "ConnectionEvent",
+      "oneofs": {
+        "gkqv": {
+          "member": "Content",
+          "cases": {
+            "gkqu": {
+              "type": "UpdateServerEvent"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "cusz": {
+      "name": "Ping",
+      "fields": {}
+    },
+    "cuta": {
+      "name": "Pong",
+      "fields": {}
+    },
+    "cutb": {
+      "name": "UpdateServerEvent",
+      "fields": {
+        "gkrf": "ServerInformation"
+      }
+    },
+    "cutd": {
+      "name": "IdentificationRequest",
+      "fields": {
+        "gkrj": "DeviceIdentifier"
+      },
+      "oneofs": {
+        "gkrn": {
+          "member": "Method",
+          "cases": {
+            "gkrk": {
+              "type": "TokenIdentification"
+            },
+            "gkrl": {
+              "type": "LoginIdentification"
+            }
+          }
+        }
+      }
+    },
+    "cutg": {
+      "name": "TokenIdentification",
+      "fields": {
+        "gkrw": "Token",
+        "gkrx": "Shield"
+      }
+    },
+    "cute": {
+      "name": "ShieldCertificate",
+      "fields": {
+        "gkrr": "CertificateId",
+        "gkrs": "CertificateHash"
+      }
+    },
+    "cuth": {
+      "name": "LoginIdentification",
+      "fields": {
+        "gksb": "Login"
+      }
+    },
+    "cutq": {
+      "name": "IdentificationResponse",
+      "oneofs": {
+        "gktj": {
+          "member": "Result",
+          "cases": {
+            "gkth": {
+              "type": "IdentificationSuccess"
+            },
+            "gkti": {
+              "type": "IdentificationError"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "cutl": {
+      "name": "IdentificationSuccess",
+      "fields": {
+        "gksm": "AccountId",
+        "gksn": "Nickname",
+        "gkso": "Tag",
+        "gksp": "ServerList",
+        "gksq": "SubscriptionEndDate",
+        "gksr": "Rights",
+        "gkss": "FightReconnectionServerId",
+        "gksu": "ForceAccount",
+        "gksv": "Maintenance"
+      }
+    },
+    "cutj": {
+      "name": "AccountRights",
+      "fields": {
+        "gksf": "ShowForceAccount",
+        "gksg": "ShowConsole",
+        "gksh": "UnlimitedAccess",
+        "gksi": "InfiniteSubscription"
+      }
+    },
+    "cuto": {
+      "name": "IdentificationError",
+      "fields": {
+        "gksz": "Reason",
+        "gkta": "BanEndDate"
+      }
+    },
+    "cutr": {
+      "name": "SelectServerRequest",
+      "fields": {
+        "gktn": "ServerId"
+      }
+    },
+    "cutw": {
+      "name": "SelectServerResponse",
+      "oneofs": {
+        "gkua": {
+          "member": "Result",
+          "cases": {
+            "gktx": {
+              "type": "SelectServerSuccess"
+            },
+            "gkty": {
+              "type": "SelectServerError",
+              "member": "Reason"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "cutu": {
+      "name": "SelectServerSuccess",
+      "fields": {
+        "gktr": "Ticket",
+        "gkts": "Host",
+        "gktt": "Ports"
+      }
+    },
+    "cutz": {
+      "name": "ServerList",
+      "fields": {
+        "gkuj": "Servers",
+        "gkuk": "Slots"
+      }
+    },
+    "cutx": {
+      "name": "ServerSlots",
+      "fields": {
+        "gkue": "Category",
+        "gkuf": "MaxSlots"
+      }
+    },
+    "cuuc": {
+      "name": "ServerInformation",
+      "fields": {
+        "gkup": "Server",
+        "gkuq": "Accessibility",
+        "gkur": "Characters"
+      }
+    },
+    "cuuf": {
+      "name": "Server",
+      "fields": {
+        "gkuv": "Id",
+        "gkuw": "Status",
+        "gkux": "Category"
+      }
+    },
+    "cuug": {
+      "name": "ForceAccountRequest",
+      "fields": {
+        "gkvb": "AccountId"
+      }
+    },
+    "cuui": {
+      "name": "ForceAccountResponse",
+      "oneofs": {
+        "gkvh": {
+          "member": "Result",
+          "cases": {
+            "gkvf": {
+              "type": "ForceAccountSuccess",
+              "member": "Status"
+            },
+            "gkvg": {
+              "type": "ForceAccountError"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "cuuj": {
+      "name": "ForceAccountStatus",
+      "fields": {
+        "gkvl": "IsForced",
+        "gkvm": "AccountId",
+        "gkvn": "Nickname",
+        "gkvo": "Tag",
+        "gkvp": "ServerList"
+      }
+    },
+    "cuuk": {
+      "name": "ForceAccountError",
+      "fields": {}
+    },
+    "cuul": {
+      "name": "ReleaseAccountRequest",
+      "fields": {}
+    },
+    "cuuo": {
+      "name": "CharacterSummary",
+      "fields": {
+        "gkvz": "Name",
+        "gkwa": "Breed",
+        "gkwb": "Gender",
+        "gkwc": "Level",
+        "gkwd": "LastConnectionDate"
+      }
+    },
+    "cuup": {
+      "name": "FriendListRequest",
+      "fields": {}
+    },
+    "cuuw": {
+      "name": "FriendListResponse",
+      "oneofs": {
+        "gkwx": {
+          "member": "Result",
+          "cases": {
+            "gkwu": {
+              "type": "FriendListSuccess"
+            },
+            "gkwv": {
+              "type": "FriendListError",
+              "member": "Reason"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "cuuu": {
+      "name": "FriendListSuccess",
+      "fields": {
+        "gkwq": "Friends"
+      }
+    },
+    "cuus": {
+      "name": "ConnectionFriend",
+      "fields": {
+        "gkwk": "Name",
+        "gkwl": "Tag",
+        "gkwm": "Servers"
+      }
+    },
+    "cuux": {
+      "name": "AcquaintanceServersRequest",
+      "fields": {
+        "gkxb": "Name",
+        "gkxc": "Tag"
+      }
+    },
+    "cuve": {
+      "name": "AcquaintanceServersResponse",
+      "oneofs": {
+        "gkxq": {
+          "member": "Result",
+          "cases": {
+            "gkxo": {
+              "type": "AcquaintanceServersSuccess"
+            },
+            "gkxp": {
+              "type": "AcquaintanceServersError"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "cuuz": {
+      "name": "AcquaintanceServersSuccess",
+      "fields": {
+        "gkxg": "Servers"
+      }
+    },
+    "cuvc": {
+      "name": "AcquaintanceServersError",
+      "fields": {
+        "gkxk": "Reason"
+      }
+    },
+    "cuvf": {
+      "name": "MaintenanceWindow",
+      "fields": {
+        "gkxu": "Start",
+        "gkxv": "End",
+        "gkxw": "ServerIds"
+      }
+    }
+  },
+  "enums": {
+    "cusq": {
+      "name": "ServerCategory",
+      "values": {
+        "fpvo": "MonoAccount",
+        "fpvp": "Classic",
+        "fpvq": "PioneerMonoAccount",
+        "fpvr": "PioneerClassic",
+        "fpvs": "Tournament",
+        "fpvt": "Epic",
+        "fpvu": "Temporis"
+      }
+    },
+    "cutm": {
+      "name": "IdentificationErrorReason",
+      "values": {
+        "fqav": "UnknownAuthError",
+        "fqaw": "AlreadyConnected",
+        "fqax": "OtpTimeout",
+        "fqay": "Banned",
+        "fqaz": "InvalidShieldCertificate",
+        "fqba": "Locked",
+        "fqbb": "CredentialsReset",
+        "fqbc": "WrongCredentials",
+        "fqbd": "EmailUnvalidated",
+        "fqbe": "AnonymousIpForbidden",
+        "fqbf": "NicknameRegistration",
+        "fqbg": "Unauthorized",
+        "fqbh": "Unknown12",
+        "fqbi": "Unknown13",
+        "fqbj": "Unknown14"
+      }
+    },
+    "cutt": {
+      "name": "SelectServerErrorReason",
+      "values": {
+        "fqch": "Refused",
+        "fqci": "SubscriberOnly",
+        "fqcj": "SingleAccountVerifiedOnly",
+        "fqck": "Maintenance",
+        "fqcl": "ServerNotAllowed"
+      }
+    },
+    "cuua": {
+      "name": "ServerAccessibility",
+      "values": {
+        "fqdr": "Accessible",
+        "fqds": "SubscribeRestriction",
+        "fqdt": "MonoAccountRestriction",
+        "fqdu": "Unknown3"
+      }
+    },
+    "cuud": {
+      "name": "ConnectionServerStatus",
+      "values": {
+        "fqee": "Online",
+        "fqef": "Offline"
+      }
+    },
+    "cuum": {
+      "name": "CharacterGender",
+      "values": {
+        "fqfr": "Male",
+        "fqfs": "Female"
+      }
+    },
+    "cuur": {
+      "name": "FriendListErrorReason",
+      "values": {
+        "fqgk": "Unknown",
+        "fqgl": "Flooding"
+      }
+    },
+    "cuva": {
+      "name": "AcquaintanceErrorReason",
+      "values": {
+        "fqhu": "Unknown",
+        "fqhv": "NoResult",
+        "fqhw": "Flood",
+        "fqhx": "InvalidAccount"
+      }
+    }
+  }
+}

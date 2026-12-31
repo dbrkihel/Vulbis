@@ -1,0 +1,17 @@
+{
+  "still": [
+    {"monster": 5520},
+    {"monster": 5523},
+    {"monster": 5522},
+    {"monster": 5524},
+    {"monster": 5525},
+    {"monster": 5521},
+    {"monster": 4614},
+    {"monster": 5639, "acts": true},
+    {"monster": 5640, "acts": true},
+    {"monster": 5517, "acts": true},
+    {"monster": 5641, "acts": true},
+    {"monster": 5462, "acts": true},
+    {"monster": 5464, "acts": true}
+  ]
+}

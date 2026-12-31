@@ -1,0 +1,2 @@
+#!/bin/sh
+exec $(command -v python3 || command -v python) "$(git rev-parse --show-toplevel)/tools/check_repository.py" --staged

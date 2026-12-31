@@ -1,0 +1,32 @@
+# Build output
+bin/
+obj/
+artifacts/
+publish/
+.vs/
+.idea/
+*.user
+
+# Runtime state
+/data/
+/logs/
+*.log
+*.db
+*.db-*
+*.sql.gz
+
+# Secrets: only the *.example files are versioned
+.env
+/config/*.json
+!/config/*.example.json
+*.key
+*.pem
+*.pfx
+
+# Game client files, anything extracted from them, and network captures never enter the repository
+/client/
+/imported/
+*.bundle
+*.assets
+*.pcap
+*.pcapng

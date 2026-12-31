@@ -1,0 +1,10 @@
+{
+  "borders": [
+    {"map": 193201153, "way": "right", "open": "Qf=2149|Qo>16321"},
+    {"map": 221511680, "way": "down", "open": "Qf=2450"},
+    {"map": 221643779, "way": "right", "open": "Qf=2450"},
+    {"map": 221511685, "way": "right", "open": "Qf=2450"},
+    {"map": 221511688, "way": "up", "open": "Qf=2450"},
+    {"map": 221512707, "way": "down", "open": "Qf=2450"}
+  ]
+}

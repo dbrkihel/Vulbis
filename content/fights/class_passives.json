@@ -1,0 +1,37 @@
+{
+  "classes": {
+    "1": {"passive": 21980, "initialSpellType": 1996},
+    "2": {"passive": 31196, "initialSpellType": 646},
+    "3": {"passive": 14330, "initialSpellType": 692},
+    "4": {"passive": 21978, "initialSpellType": 1995},
+    "5": {"passive": 21984, "initialSpellType": 1999},
+    "6": {"passive": 14316, "initialSpellType": 684},
+    "7": {"passive": 21982, "initialSpellType": 1998},
+    "8": {"passive": 21981, "initialSpellType": 1997},
+    "9": {"passive": 21977, "initialSpellType": 1992},
+    "10": {"passive": 14377, "initialSpellType": 698},
+    "11": {"passive": 12718, "initialSpellType": 1994},
+    "12": {"passive": 12830, "initialSpellType": 1993},
+    "13": {"passive": 20488, "initialSpellType": 2004},
+    "14": {"passive": 18633, "initialSpellType": 1333},
+    "15": {"passive": 21987, "initialSpellType": 2002},
+    "16": {"passive": 14631, "initialSpellType": 2003},
+    "17": {"passive": 23959, "initialSpellType": 2000},
+    "18": {"passive": 21986, "initialSpellType": 2001},
+    "20": {"passive": 24387, "initialSpellType": 2377},
+    "21": {"passive": 33268, "initialSpellType": 4383}
+  },
+  "commonInitials": {
+    "32260": {"initial": 32711},
+    "32270": {"initial": 32711},
+    "32271": {"initial": 32711},
+    "32272": {"initial": 32711},
+    "32273": {"initial": 32711},
+    "32274": {"initial": 32711},
+    "32275": {"initial": 32711},
+    "32276": {"initial": 32711},
+    "32277": {"initial": 32711},
+    "32278": {"initial": 32711},
+    "18646": {"initial": 21976}
+  }
+}

@@ -1,0 +1,5 @@
+<Project>
+  <Target Name="ValidateVulbisClient" BeforeTargets="PrepareForBuild;Protobuf_Compile">
+    <Error Condition="'$(VulbisClient)' != '3.8.4.9'" Text="Unsupported VulbisClient '$(VulbisClient)'. Supported: 3.8.4.9." />
+  </Target>
+</Project>

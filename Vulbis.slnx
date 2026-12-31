@@ -1,0 +1,26 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Vulbis.Contract/Vulbis.Contract.csproj" />
+    <Project Path="src/Vulbis.Core/Vulbis.Core.csproj" />
+    <Project Path="src/Vulbis.Protocol.Connection.Wire/Vulbis.Protocol.Connection.Wire.csproj" />
+    <Project Path="src/Vulbis.Protocol.Connection/Vulbis.Protocol.Connection.csproj" />
+    <Project Path="src/Vulbis.Protocol.Game.Wire/Vulbis.Protocol.Game.Wire.csproj" />
+    <Project Path="src/Vulbis.Protocol.Game/Vulbis.Protocol.Game.csproj" />
+    <Project Path="src/Vulbis.Protocol/Vulbis.Protocol.csproj" />
+    <Project Path="src/Vulbis.ProtocolGenerator/Vulbis.ProtocolGenerator.csproj" />
+    <Project Path="src/Vulbis.Server/Vulbis.Server.csproj" />
+    <Project Path="src/Vulbis.World/Vulbis.World.csproj" />
+  </Folder>
+  <Folder Name="/mods/">
+    <Project Path="mods/Playerbots/Playerbots.Server.csproj" />
+    <Project Path="mods/Playerbots/Tests/Playerbots.Server.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Vulbis.Protocol.Connection.Tests/Vulbis.Protocol.Connection.Tests.csproj" />
+    <Project Path="tests/Vulbis.Protocol.Game.Tests/Vulbis.Protocol.Game.Tests.csproj" />
+    <Project Path="tests/Vulbis.Server.Tests/Fixtures/ServerMod/Fixture.ServerMod.csproj" />
+    <Project Path="tests/Vulbis.Server.Tests/Fixtures/ServerModDependency/Fixture.ServerModDependency.csproj" />
+    <Project Path="tests/Vulbis.Server.Tests/Fixtures/SingleFileMod/Fixture.SingleFileMod.csproj" />
+    <Project Path="tests/Vulbis.Server.Tests/Vulbis.Server.Tests.csproj" />
+  </Folder>
+</Solution>

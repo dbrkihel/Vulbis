@@ -1,0 +1,15 @@
+{
+  "gates": [
+    {
+      "id": "tabasma-pyramid",
+      "map": 175641857,
+      "group": -2183300,
+      "monster": 4763,
+      "respawnSeconds": 600,
+      "faces": [
+        {"map": 175640579, "elements": [509638, 509639], "drawn": [509639], "obstacles": [191], "closedState": 0, "openState": 1},
+        {"map": 175637508, "elements": [509658], "drawn": [509658], "obstacles": [535], "closedState": 0, "openState": 1}
+      ]
+    }
+  ]
+}

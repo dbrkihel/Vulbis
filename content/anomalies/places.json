@@ -1,0 +1,64 @@
+{
+  "vestigeStaging": 6662,
+  "clocks": {"right": 32730, "wrong": 32735, "wrongBy": 4},
+  "families": {"brutoformes": [5714, 5715, 5716, 5717, 5718], "cublaformes": [5719, 5720, 5721, 5722, 5723], "kaxaformes": [5709, 5710, 5711, 5712, 5713]},
+  "places": [
+    {
+      "guardian": 5781,
+      "entry": 196085762,
+      "arrival": 314,
+      "exit": 517190,
+      "room": 196086786,
+      "arena": 196089346,
+      "group": {"cell": 296, "orientation": 1, "members": [5714, 5720, 5710]},
+      "measured": true
+    },
+    {
+      "guardian": 5682,
+      "entry": 196085766,
+      "arrival": 299,
+      "exit": 517194,
+      "room": 196086790,
+      "arena": 196089350,
+      "group": {"cell": 239, "orientation": 1, "members": [5715, 5719, 5709]},
+      "measured": true
+    },
+    {
+      "guardian": 8131,
+      "entry": 196085776,
+      "arrival": 300,
+      "exit": 540282,
+      "room": 196086800,
+      "arena": 196089360,
+      "group": {"cell": 258, "orientation": 1, "members": [5715, 5720, 5709]},
+      "measured": true,
+      "playerSpell": {"spell": 32121, "grade": 1}
+    },
+    {
+      "guardian": 5755,
+      "entry": 196083712,
+      "arrival": 220,
+      "exit": 517186,
+      "room": 196084736,
+      "arena": 196088320,
+      "group": {"cell": 228, "orientation": 1, "members": [5711, 5714, 5720]},
+      "measured": true
+    },
+    {
+      "guardian": 5688,
+      "entry": 196084740,
+      "arrival": 343,
+      "exit": 517191,
+      "room": 196083716,
+      "arena": 196088324,
+      "group": {"cell": 287, "orientation": 1, "members": [5718, 5722, 5710]},
+      "measured": true
+    },
+    {"guardian": 5663, "entry": 196085760, "exit": 517187, "room": 196086784, "arena": 196089344},
+    {"guardian": 5673, "entry": 196085764, "exit": 517192, "room": 196086788, "arena": 196089348},
+    {"guardian": 5683, "entry": 196085768, "exit": 517197, "room": 196086792, "arena": 196089352},
+    {"guardian": 5687, "entry": 196084742, "exit": 517193, "room": 196083718, "arena": 196088326},
+    {"guardian": 5684, "entry": 196083720, "exit": 517195, "room": 196084744, "arena": 196088328},
+    {"guardian": 5662, "entry": 196084738, "exit": 517188, "room": 196083714, "arena": 196088322}
+  ]
+}

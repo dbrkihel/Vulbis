@@ -1,0 +1,57 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GameSchema>Profiles/$(VulbisClient)/game.proto</GameSchema>
+    <GameMapping>Profiles/$(VulbisClient)/game.json</GameMapping>
+    <GameProfile>$(VulbisClient)</GameProfile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Vulbis.Protocol.Game/Vulbis.Protocol.Game.csproj" />
+    <ProjectReference Include="../Vulbis.ProtocolGenerator/Vulbis.ProtocolGenerator.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="GameGenerator" PrivateAssets="all" />
+    <PackageReference Include="Google.Protobuf" Version="3.35.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.81.1" PrivateAssets="all" />
+    <Protobuf Include="$(GameSchema)" GrpcServices="None"
+              AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)game-$(GameProfile).pb;--include_imports" />
+    <Compile Include="$(IntermediateOutputPath)GameBindings-$(GameProfile).g.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="Exists('Profiles/$(VulbisClient)/raw.json')">
+    <EmbeddedResource Include="Profiles/$(VulbisClient)/raw.json" LogicalName="raw.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <Protobuf Include="Storage/shortcut.proto" GrpcServices="None"
+              AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)shortcut-storage.pb" />
+    <Compile Include="$(IntermediateOutputPath)ShortcutStorageBindings.g.cs" />
+  </ItemGroup>
+  <Target Name="ValidateGameVersion" BeforeTargets="PrepareForBuild;Protobuf_Compile" DependsOnTargets="ValidateVulbisClient">
+    <Error Condition="!Exists('$(GameSchema)') or !Exists('$(GameMapping)')"
+           Text="Missing Game protocol inputs: $(GameSchema) and $(GameMapping) are both required." />
+    <Error Condition="!Exists('Storage/shortcut.proto') or !Exists('Storage/shortcut.json')"
+           Text="Missing historical shortcut storage schema or mapping." />
+  </Target>
+  <Target Name="GenerateGameBindings" BeforeTargets="CoreCompile" DependsOnTargets="Protobuf_Compile;ResolveReferences"
+          Inputs="$(IntermediateOutputPath)game-$(GameProfile).pb;$(GameMapping);@(GameGenerator);@(ReferencePath)"
+          Outputs="$(IntermediateOutputPath)GameBindings-$(GameProfile).g.cs">
+    <ItemGroup>
+      <_StableGame Include="@(ReferencePath)" Condition="'%(Filename)' == 'Vulbis.Protocol.Game'" />
+    </ItemGroup>
+    <Exec Command="dotnet &quot;@(GameGenerator)&quot; &quot;$(IntermediateOutputPath)game-$(GameProfile).pb&quot; &quot;$(MSBuildProjectDirectory)/$(GameMapping)&quot; &quot;@(_StableGame)&quot; &quot;$(IntermediateOutputPath)GameBindings-$(GameProfile).g.cs&quot;" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)GameBindings-$(GameProfile).g.cs;$(IntermediateOutputPath)game-$(GameProfile).pb" />
+    </ItemGroup>
+  </Target>
+  <Target Name="GenerateShortcutStorageBindings" BeforeTargets="CoreCompile" DependsOnTargets="Protobuf_Compile;ResolveReferences"
+         
+          Inputs="$(IntermediateOutputPath)shortcut-storage.pb;Storage/shortcut.json;@(GameGenerator);@(ReferencePath)"
+          Outputs="$(IntermediateOutputPath)ShortcutStorageBindings.g.cs">
+    <ItemGroup>
+      <_StorageStableGame Include="@(ReferencePath)" Condition="'%(Filename)' == 'Vulbis.Protocol.Game'" />
+    </ItemGroup>
+    <Exec Command="dotnet &quot;@(GameGenerator)&quot; &quot;$(IntermediateOutputPath)shortcut-storage.pb&quot; &quot;$(MSBuildProjectDirectory)/Storage/shortcut.json&quot; &quot;@(_StorageStableGame)&quot; &quot;$(IntermediateOutputPath)ShortcutStorageBindings.g.cs&quot;" />
+    <ItemGroup>
+      <FileWrites Include="$(IntermediateOutputPath)ShortcutStorageBindings.g.cs;$(IntermediateOutputPath)shortcut-storage.pb" />
+    </ItemGroup>
+  </Target>
+</Project>

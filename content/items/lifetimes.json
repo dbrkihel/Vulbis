@@ -1,0 +1,42 @@
+{
+  "lifetimes": [
+    {"item": 2354, "minutes": 5},
+    {"item": 9571, "minutes": 60},
+    {"item": 23631, "minutes": 60},
+    {"item": 23632, "minutes": 60},
+    {"item": 23633, "minutes": 60},
+    {"item": 23634, "minutes": 60},
+    {"item": 23636, "minutes": 60},
+    {"item": 23637, "minutes": 60},
+    {"item": 23638, "minutes": 60},
+    {"item": 23639, "minutes": 60},
+    {"item": 23640, "minutes": 60},
+    {"item": 23705, "minutes": 30},
+    {"item": 22288, "minutes": 10},
+    {"item": 22289, "minutes": 10},
+    {"item": 22290, "minutes": 10},
+    {"item": 22291, "minutes": 10},
+    {"item": 22292, "minutes": 10},
+    {"item": 22302, "minutes": 10},
+    {"item": 22303, "minutes": 10},
+    {"item": 22304, "minutes": 10},
+    {"item": 22305, "minutes": 10},
+    {"item": 22310, "minutes": 10},
+    {"item": 22311, "minutes": 10},
+    {"item": 22312, "minutes": 10},
+    {"item": 24085, "minutes": 5},
+    {"item": 24092, "minutes": 60},
+    {"item": 24093, "minutes": 60},
+    {
+      "item": 24129,
+      "minutes": 120,
+      "renewal": {
+        "criterion": "Qa=2203&Qo<17077&PO!24119&PO!24120&PO!24121&PO!24122&PO!24123&PO!24124&PO!24125&PO!24126&PO!24129",
+        "givesOneOf": [24119, 24120, 24121, 24122, 24123, 24124, 24125]
+      }
+    },
+    {"item": 11258, "minutes": 1440},
+    {"item": 19941, "minutes": 3},
+    {"item": 23376, "minutes": 60}
+  ]
+}

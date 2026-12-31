@@ -1,0 +1,245 @@
+syntax = "proto3";
+option csharp_namespace = "Vulbis.Protocol.Connection.Wire.Messages";
+enum cusq {
+  fpvo = 0;
+  fpvp = 1;
+  fpvq = 2;
+  fpvr = 3;
+  fpvs = 4;
+  fpvt = 5;
+  fpvu = 6;
+}
+enum cutm {
+  fqav = 0;
+  fqaw = 1;
+  fqax = 2;
+  fqay = 3;
+  fqaz = 4;
+  fqba = 5;
+  fqbb = 6;
+  fqbc = 7;
+  fqbd = 8;
+  fqbe = 9;
+  fqbf = 10;
+  fqbg = 11;
+  fqbh = 12;
+  fqbi = 13;
+  fqbj = 14;
+}
+enum cutt {
+  fqch = 0;
+  fqci = 1;
+  fqcj = 2;
+  fqck = 3;
+  fqcl = 4;
+}
+enum cuua {
+  fqdr = 0;
+  fqds = 1;
+  fqdt = 2;
+  fqdu = 3;
+}
+enum cuud {
+  fqee = 0;
+  fqef = 1;
+}
+enum cuum {
+  fqfr = 0;
+  fqfs = 1;
+}
+enum cuur {
+  fqgk = 0;
+  fqgl = 1;
+}
+enum cuva {
+  fqhu = 0;
+  fqhv = 1;
+  fqhw = 2;
+  fqhx = 3;
+}
+message cuss {
+  oneof gkpt {
+     cusu gkpq = 1 ;
+     cusw gkpr = 2 ;
+     cusy gkps = 3 ;
+  }
+}
+message cusu {
+     string gkpx = 1 ;
+  oneof gkqf {
+     cusz gkpy = 2 ;
+     cutd gkpz = 3 ;
+     cutr gkqa = 4 ;
+     cuug gkqb = 5 ;
+     cuul gkqc = 6 ;
+     cuup gkqd = 7 ;
+     cuux gkqe = 8 ;
+  }
+}
+message cusw {
+     string gkqj = 1 ;
+  oneof gkqq {
+     cuta gkqk = 2 ;
+     cutq gkql = 3 ;
+     cutw gkqm = 4 ;
+     cuui gkqn = 5 ;
+     cuuw gkqo = 6 ;
+     cuve gkqp = 7 ;
+  }
+}
+message cusy {
+  oneof gkqv {
+     cutb gkqu = 1 ;
+  }
+}
+message cusz {
+}
+message cuta {
+}
+message cutb {
+     cuuc gkrf = 1 ;
+}
+message cutd {
+     string gkrj = 1 ;
+     string gkrm = 5 ;
+  oneof gkrn {
+     cutg gkrk = 3 ;
+     cuth gkrl = 4 ;
+  }
+}
+message cutg {
+     string gkrw = 1 ;
+     cute gkrx = 2 ;
+}
+message cute {
+     int64 gkrr = 1 ;
+     string gkrs = 2 ;
+}
+message cuth {
+     string gksb = 1 ;
+}
+message cutq {
+  oneof gktj {
+     cutl gkth = 1 ;
+     cuto gkti = 2 ;
+  }
+}
+message cutl {
+     int64 gksm = 1 ;
+     string gksn = 2 ;
+     string gkso = 3 ;
+     cutz gksp = 4 ;
+     string gksq = 5 ;
+     cutj gksr = 6 ;
+    optional int32 gkss = 7 ;
+     cuuj gksu = 8 ;
+     cuvf gksv = 9 ;
+}
+message cutj {
+     bool gksf = 1 ;
+     bool gksg = 2 ;
+     bool gksh = 3 ;
+     bool gksi = 4 ;
+}
+message cuto {
+     cutm gksz = 1 ;
+     string gkta = 2 ;
+     string gktc = 3 ;
+}
+message cutr {
+     int32 gktn = 1 ;
+}
+message cutw {
+  oneof gkua {
+     cutu gktx = 1 ;
+     cutt gkty = 2 ;
+  }
+}
+message cutu {
+     string gktr = 1 ;
+     string gkts = 2 ;
+    repeated int32 gktt = 3 ;
+}
+message cutz {
+    repeated cuuc gkuj = 1 ;
+    repeated cutx gkuk = 2 ;
+     bool gkul = 3 ;
+}
+message cutx {
+     cusq gkue = 1 ;
+     int32 gkuf = 2 ;
+}
+message cuuc {
+     cuuf gkup = 1 ;
+     cuua gkuq = 2 ;
+    repeated cuuo gkur = 3 ;
+}
+message cuuf {
+     int32 gkuv = 1 ;
+     cuud gkuw = 2 ;
+     cusq gkux = 3 ;
+}
+message cuug {
+     int64 gkvb = 1 ;
+}
+message cuui {
+  oneof gkvh {
+     cuuj gkvf = 2 ;
+     cuuk gkvg = 3 ;
+  }
+}
+message cuuj {
+     bool gkvl = 1 ;
+     int64 gkvm = 2 ;
+     string gkvn = 3 ;
+     string gkvo = 4 ;
+     cutz gkvp = 5 ;
+}
+message cuuk {
+}
+message cuul {
+}
+message cuuo {
+     string gkvz = 1 ;
+     int32 gkwa = 2 ;
+     cuum gkwb = 3 ;
+     int32 gkwc = 4 ;
+     string gkwd = 5 ;
+}
+message cuup {
+}
+message cuuw {
+  oneof gkwx {
+     cuuu gkwu = 1 ;
+     cuur gkwv = 2 ;
+  }
+}
+message cuuu {
+    repeated cuus gkwq = 1 ;
+}
+message cuus {
+     string gkwk = 1 ;
+     string gkwl = 2 ;
+    repeated int32 gkwm = 3 ;
+}
+message cuux {
+     string gkxb = 1 ;
+     string gkxc = 2 ;
+}
+message cuve {
+  oneof gkxq {
+     cuuz gkxo = 1 ;
+     cuvc gkxp = 2 ;
+  }
+}
+message cuuz {
+    repeated int32 gkxg = 1 ;
+}
+message cuvc {
+     cuva gkxk = 1 ;
+}
+message cuvf {
+     string gkxu = 1 ;
+     string gkxv = 2 ;
+    repeated int32 gkxw = 3 ;
+}

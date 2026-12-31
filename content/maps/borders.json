@@ -1,0 +1,24 @@
+{
+  "borders": [
+    {"map": 212601347, "way": "left", "toMap": 212600322},
+    {"map": 206307328, "way": "up", "toMap": 209190912},
+    {"map": 209190912, "way": "down", "toMap": 206307328},
+    {"map": 206307840, "way": "up", "toMap": 209191424},
+    {"map": 209191424, "way": "down", "toMap": 206307840},
+    {"map": 150214660, "way": "right", "toMap": 150214662},
+    {"map": 150214662, "way": "left", "toMap": 150214660},
+    {"map": 185863682, "way": "up", "toMap": 70778880, "toCell": 443},
+    {"map": 195297280, "way": "right", "toMap": 195298304, "toCell": 463},
+    {"map": 195298304, "way": "left", "toMap": 195297280, "toCell": 152},
+    {"map": 195299328, "way": "down", "toMap": 195298304, "toCell": 262},
+    {"map": 195429380, "way": "right", "toMap": 195298308, "toCell": 123},
+    {"map": 195429380, "way": "left", "toMap": 195299332, "toCell": 418},
+    {"map": 195299332, "way": "right", "toMap": 195429380, "toCell": 211},
+    {"map": 195297286, "way": "up", "toMap": 195299334, "toCell": 516},
+    {"map": 195297286, "way": "left", "toMap": 195298310, "toCell": 484},
+    {"map": 195299334, "way": "up", "toMap": 195300358, "toCell": 515},
+    {"map": 90703364, "way": "up", "toMap": 90703363, "toCell": 478},
+    {"map": 90704642, "way": "up", "toMap": 90704643, "toCell": 443},
+    {"map": 90705920, "way": "up", "toMap": 90706177, "toCell": 429}
+  ]
+}

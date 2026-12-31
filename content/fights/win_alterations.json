@@ -1,0 +1,15 @@
+{
+  "wins": [
+    {"monster": 823, "subarea": 1038, "alteration": 634, "lostAt": 159125512},
+    {"monster": 824, "subarea": 1038, "alteration": 632, "lostAt": 159125512},
+    {"monster": 825, "subarea": 1038, "alteration": 633, "lostAt": 159125512},
+    {"monster": 8048, "subarea": 1040, "alteration": 758, "lostAt": 0, "lostEntering": 1041},
+    {"monster": 8136, "subarea": 1040, "alteration": 758, "lostAt": 0, "lostEntering": 1041},
+    {"monster": 8049, "subarea": 1040, "alteration": 759, "lostAt": 0, "lostEntering": 1041},
+    {"monster": 8137, "subarea": 1040, "alteration": 759, "lostAt": 0, "lostEntering": 1041},
+    {"monster": 8050, "subarea": 1040, "alteration": 760, "lostAt": 0, "lostEntering": 1041},
+    {"monster": 8138, "subarea": 1040, "alteration": 760, "lostAt": 0, "lostEntering": 1041},
+    {"monster": 8051, "subarea": 1040, "alteration": 761, "lostAt": 0, "lostEntering": 1041},
+    {"monster": 8139, "subarea": 1040, "alteration": 761, "lostAt": 0, "lostEntering": 1041}
+  ]
+}

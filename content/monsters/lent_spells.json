@@ -1,0 +1,12 @@
+{
+  "lent": [
+    {"monster": 3370, "spell": 3449, "grade": 1, "gradeItems": [13965, 13966, 13967, 13968, 13969, 13970]},
+    {"monster": 5842, "spell": 14407, "grade": 1},
+    {"monster": 5842, "spell": 14408, "grade": 1},
+    {"monster": 5842, "spell": 14409, "grade": 1},
+    {"monster": 5842, "spell": 14410, "grade": 1},
+    {"monster": 2911, "spell": 5260, "grade": 1},
+    {"monster": 5394, "spell": 10820, "grade": 1},
+    {"monster": 5394, "spell": 10821, "grade": 1}
+  ]
+}

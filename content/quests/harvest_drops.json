@@ -1,0 +1,24 @@
+{
+  "drops": [
+    {"resource": 289, "item": 20828, "criterion": "Qa=2070&Qo<14919&PO!20828&PB=3"},
+    {"resource": 289, "item": 19646, "criterion": "Qo=13820&PO!19646&Po=18"},
+    {"resource": 421, "item": 19647, "criterion": "Qo=13820&PO!19647&Po=18"},
+    {"resource": 303, "item": 19648, "criterion": "Qo=13820&PO!19648&Po=18"},
+    {"resource": 1782, "item": 19650, "criterion": "Qo=13820&PO!19650&Po=18"},
+    {"resource": 593, "item": 13153, "criterion": "Qo=551&PO<13153,20"},
+    {"resource": 17992, "item": 21196, "criterion": "Qa=2081&Qo=15028&PO<21196,20"},
+    {"resource": 17993, "item": 21196, "criterion": "Qa=2081&Qo=15028&PO<21196,20"},
+    {"resource": 11109, "item": 13107, "criterion": "Qo=3656&PO<13107,15"},
+    {"resource": 11102, "item": 13108, "criterion": "Qo=3657&PO<13108,10"},
+    {"resource": 11106, "item": 13109, "criterion": "Qo=3658&PO<13109,10"},
+    {"resource": 11110, "item": 13110, "criterion": "Qo=3659&PO<13110,10"},
+    {"resource": 11107, "item": 13111, "criterion": "Qo=3660&PO<13111,10"},
+    {"resource": 533, "item": 13288, "criterion": "Qo=5733&PO<13288,15&Po=0"},
+    {"resource": 476, "item": 13290, "criterion": "Qo=5734&PO<13290,15&Po=0"},
+    {"resource": 442, "item": 13289, "criterion": "Qo=5735&PO<13289,10&Po=0"},
+    {"resource": 395, "item": 13292, "criterion": "Qo=5736&PO<13292,15&Po=0"},
+    {"resource": 1757, "item": 13291, "criterion": "Qo=5737&PO<13291,10&Po=5"},
+    {"resource": 1757, "item": 13291, "criterion": "Qo=5737&PO<13291,10&Po=0"},
+    {"criterion": "Qa=2157&Qo>16630&Qo=16632&PO=23317&Pm=206308354&PO!23333&Ue!-21573201", "item": 23333, "resource": 311}
+  ]
+}

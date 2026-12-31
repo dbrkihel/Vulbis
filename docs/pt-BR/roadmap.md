@@ -1,0 +1,59 @@
+# Roteiro
+
+[English](../en/roadmap.md) · **Português (Brasil)**
+
+Cada etapa termina com algo que dá para usar e conferir. Uma etapa começa quando a anterior estiver pronta.
+
+## 1. Base limpa
+- [x] Escolher a licença.
+- [x] Trazer só o servidor de Dofus 3: sem Wakfu, sem Dofus 2 e sem o histórico privado.
+- [x] Tirar todo arquivo extraído e todo trecho de texto do jogo ou de guias citado em `content/`.
+- [x] Uma verificação que recusa arquivos do jogo, gravações e segredos antes de entrarem no repositório.
+
+**Pronto quando** o servidor compila a partir de uma cópia limpa e a verificação passa.
+
+## 2. Servidor nativo no Linux
+- [x] Servidor sem interface gráfica.
+- [x] Endereço público na configuração, sem `127.0.0.1` fixo.
+- [ ] Script de instalação, serviço do systemd, atualização e backup.
+
+**Pronto quando** uma máquina com Linux recém-instalado o roda, ele volta depois de reiniciar e um cliente em outro
+computador joga nele.
+
+## 3. Configurador do cliente
+- [ ] Programa que recebe o endereço do servidor e prepara um cliente existente.
+- [ ] Lista de servidores, conferência de versão e mensagens de erro claras.
+
+**Pronto quando** alguém que nunca viu o projeto conecta sem ajuda.
+
+## 4. Importador
+- [ ] Gerar todos os dados a partir de um cliente.
+- [ ] Relatório das diferenças entre duas versões.
+- [ ] Conferência de `content/` com os dados importados.
+
+**Pronto quando** um servidor nasce de uma pasta de dados vazia e um cliente, sem nada copiado à mão.
+
+## 5. MariaDB
+- [ ] Esquema e migrações com versão.
+- [ ] Contas, personagens e mercado migrados, com uma transação por operação.
+- [ ] Ferramenta que converte um servidor SQLite existente.
+
+**Pronto quando** os testes passam no MariaDB e um servidor convertido não perde item, kama nem personagem.
+
+## 6. Contas
+- [ ] Site de cadastro, troca e recuperação de senha, em inglês e português do Brasil.
+- [ ] Limite de tentativas, convites opcionais e registro das ações de administradores.
+
+**Pronto quando** uma revisão de segurança externa não encontra nada grave em aberto.
+
+## 7. Bots
+- [ ] Módulo separado, desligado por padrão.
+- [ ] Um arquivo de configuração documentado.
+
+**Pronto quando** o servidor se comporta igual com o módulo desligado ou ausente.
+
+## 8. Abertura ao público
+- [ ] Wiki em inglês e português do Brasil.
+- [ ] Identidade visual.
+- [ ] Compilação e testes automáticos no Linux e no Windows.
+- [ ] Revisão de tudo o que o repositório contém, inclusive o histórico.

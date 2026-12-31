@@ -1,0 +1,10 @@
+{
+  "uses": [
+    {"item": 11877, "startsQuest": 608},
+    {"item": 11878, "startsQuest": 609},
+    {"item": 11879, "startsQuest": 610},
+    {"item": 11881, "startsQuest": 611},
+    {"item": 17727, "startsQuest": 1713, "givesAlteration": 92, "says": 646},
+    {"item": 17726, "objective": 10698, "takesAlteration": 92, "says": 647}
+  ]
+}

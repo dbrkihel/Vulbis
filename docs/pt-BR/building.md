@@ -1,0 +1,63 @@
+# Compilar e testar
+
+[English](../en/building.md) · **Português (Brasil)**
+
+## O que é preciso
+
+- [SDK do .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0)
+- Python 3, para a verificação do repositório
+- 8 GB de memória
+
+## Compilar
+
+```bash
+dotnet build Vulbis.slnx
+```
+
+Um único executável para um servidor Linux, que não precisa ter o .NET instalado:
+
+```bash
+dotnet publish src/Vulbis.Server -c Release -r linux-x64 --self-contained true
+```
+
+Ele fica em `artifacts/publish/Vulbis.Server/release_linux-x64/`.
+
+## Testar
+
+```bash
+dotnet test Vulbis.slnx --filter "Needs!=ImportedData"
+```
+
+Os testes marcados com `Needs=ImportedData` leem os dados de um cliente. Com esses dados em `imported/`, rode-os também
+tirando o filtro.
+
+## Antes de um commit
+
+```bash
+python3 tools/check_repository.py
+```
+
+Ela recusa arquivos do jogo, gravações de rede, segredos e textos do jogo. Para rodar em todo commit:
+
+```bash
+git config core.hooksPath tools/hooks
+```
+
+## Pastas
+
+| Pasta | O que contém |
+|---|---|
+| `src/Vulbis.Server` | O servidor: rede, tratamento de cada mensagem, regras |
+| `src/Vulbis.World` | Lê o `content/` e os dados do mundo |
+| `src/Vulbis.Protocol*` | As mensagens do jogo, por nome, e o formato de cada versão do cliente |
+| `src/Vulbis.ProtocolGenerator` | Escreve, durante a compilação, o código que converte entre os dois |
+| `src/Vulbis.Contract` | O que um mod pode usar |
+| `mods/` | Módulos opcionais |
+| `content/` | Missões, diálogos, posições e correções, por ID numérico |
+| `tests/` | Testes |
+
+## Lacunas conhecidas
+
+- As mensagens do cliente 3.8.4.9 têm poucos testes próprios. Os que o Vulbis herdou conferiam os nomes internos de
+  clientes mais antigos e ficaram de fora.
+- A suíte grande de regras do jogo precisa de dados importados e virá com o importador.

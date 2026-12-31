@@ -1,0 +1,54 @@
+using Vulbis.Protocol.Game;
+using Vulbis.Server.Handlers;
+
+namespace Vulbis.Server.Network;
+
+/// <summary>Current map state, spell book and shortcut snapshots.</summary>
+internal sealed class GameEntryMapMessages(TimeProvider clock, Func<int> regenerationRate, Func<GameSession, SpellsEvent> spells,
+    Func<GameSession, (ShortcutBarContentEvent Spell, ShortcutBarContentEvent General)> shortcuts)
+{
+    internal static GameEntryMapMessages Live { get; } = new(TimeProvider.System, ConnectionProtocol.RegenerationRateNow,
+        SpellMessages.Live.Snapshot, ShortcutBarMessages.Live.Snapshot);
+
+    internal async Task<int> SendAsync(GameSession session, MapEntryOpeningMessages opening, GameContext context,
+        long mapId, Func<Task<int>>? afterTime = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(mapId);
+        var messages = opening.Snapshot(session, context);
+        int sent = 0;
+        foreach (var message in messages)
+            await SendAsync(message);
+
+        if (context == GameContext.RolePlay)
+        {
+            await SendAsync(new LifePointsRegenBeginEvent(regenerationRate()));
+            // Early reset only. The existing quest hooks send current marks later.
+            await SendAsync(new NpcsMapQuestStatusUpdateEvent([]));
+        }
+        await SendAsync(new MapCurrentEvent(mapId));
+        await SendAsync(ServerTimeMessages.Snapshot(clock));
+        if (afterTime != null) sent += await afterTime();
+
+        await SendAsync(spells(session));
+        var bars = shortcuts(session);
+        await SendAsync(bars.Spell);
+        await SendAsync(bars.General);
+
+        // No community or channel updates here: in every captured entry the official server
+        // sends them only as its answers to the client's own ChatCommunitySelectionRequest (hos)
+        // and ChatChannelSubscriptionRequest (ktn), which follow this block.
+        // Use the same validated launch key as an explicit refresh, so map entry
+        // cannot erase a key received just before this initial state block.
+        await SendAsync(ShopApiKeyHandler.SnapshotFor(session));
+
+        if (context == GameContext.RolePlay)
+            session.State.RegenerationStartedUtc = clock.GetUtcNow().UtcDateTime;
+        return sent;
+
+        async Task SendAsync(GameEvent message)
+        {
+            await session.SendAsync(message);
+            sent++;
+        }
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "trials": [
+    {"id": 8, "seed": "FONSOCAC", "difficulty": 6, "achievement": 9016, "monsterLifePercent": 100},
+    {
+      "id": 14,
+      "seed": "REVERSED",
+      "difficulty": 8,
+      "achievement": 9017,
+      "incarnation": 8211,
+      "enemies": [8212, 8213, 8215, 8217, 8218, 8219, 8220, 8221, 8222, 8223, 8224, 8225, 8226, 8227, 8230, 8231, 8232, 8233, 8234, 8235, 8236, 8237],
+      "rareEnemies": [8229],
+      "lateEnemies": [8228]
+    },
+    {"id": 17, "seed": "NILEZAFF", "difficulty": 5, "achievement": 9018, "everyoneCarries": 31891},
+    {"id": 19, "seed": "SINJSONJ", "difficulty": 5, "achievement": 9019, "incarnation": 8264},
+    {"id": 21, "seed": "DOFOUSSE", "difficulty": 4, "achievement": 9021, "incarnation": 8350}
+  ]
+}

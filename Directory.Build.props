@@ -1,0 +1,20 @@
+<Project>
+
+  <PropertyGroup>
+    <Product>Vulbis</Product>
+    <Authors>Vulbis contributors</Authors>
+    <Copyright>Copyright (c) Vulbis contributors; portions copyright (c) JondoEmu contributors (MIT)</Copyright>
+    <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
+    <NeutralLanguage>en</NeutralLanguage>
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+  </PropertyGroup>
+
+  <!-- The client this build speaks. Each one is a folder of Profiles in the two protocol projects. -->
+  <PropertyGroup>
+    <VulbisClient Condition="'$(VulbisClient)' == ''">3.8.4.9</VulbisClient>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(VulbisClient)' == '3.8.4.9'">
+    <DefineConstants>$(DefineConstants);VULBIS_MODERN_PROTOCOL;VULBIS_PROTOCOL_DECEMBER;VULBIS_PROTOCOL_3_8_4_9</DefineConstants>
+  </PropertyGroup>
+
+</Project>

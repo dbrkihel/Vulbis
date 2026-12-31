@@ -1,0 +1,75 @@
+{
+  "barters": [
+    {
+      "npc": 5127,
+      "recipes": [
+        {
+          "takes": [
+            {"item": 21673, "count": 1},
+            {"item": 21674, "count": 1},
+            {"item": 21675, "count": 1},
+            {"item": 21676, "count": 1},
+            {"item": 21677, "count": 1},
+            {"item": 21678, "count": 1},
+            {"item": 351, "count": 1},
+            {"item": 6857, "count": 1},
+            {"item": 8543, "count": 1}
+          ],
+          "gives": [{"item": 21672, "count": 1}]
+        }
+      ]
+    },
+    {"npc": 129, "recipes": [{"takes": [{"item": 847, "count": 10}], "gives": [{"item": 848, "count": 1}]}]},
+    {
+      "npc": 836,
+      "recipes": [
+        {"gives": [{"item": 8525, "count": 1}], "takes": [{"item": 8145, "count": 2}]},
+        {"gives": [{"item": 2351, "count": 1}], "takes": [{"item": 8145, "count": 3}]},
+        {"gives": [{"item": 8520, "count": 1}], "takes": [{"item": 8145, "count": 16}]},
+        {"gives": [{"item": 8519, "count": 1}], "takes": [{"item": 8145, "count": 20}]}
+      ]
+    },
+    {"npc": 1080, "recipes": []},
+    {"npc": 94, "recipes": []},
+    {"npc": 7913, "recipes": []},
+    {"npc": 53, "recipes": []},
+    {"npc": 2142, "recipes": []},
+    {"npc": 91, "recipes": []},
+    {"npc": 90, "recipes": []},
+    {"npc": 99, "recipes": []},
+    {"npc": 59, "recipes": []},
+    {
+      "npc": 6035,
+      "recipes": [
+        {"gives": [{"count": 1, "item": 23859}], "takes": [{"count": 1, "item": 23855}]},
+        {"gives": [{"count": 1, "item": 23859}], "takes": [{"count": 1, "item": 23856}]}
+      ]
+    },
+    {
+      "npc": 6028,
+      "recipes": [
+        {"gives": [{"count": 1, "item": 23859}], "takes": [{"count": 1, "item": 23857}]},
+        {"gives": [{"count": 1, "item": 23859}], "takes": [{"count": 1, "item": 23858}]}
+      ]
+    },
+    {
+      "npc": 6019,
+      "recipes": [
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23958}]},
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23959}]},
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23960}]},
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23961}]},
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23966}]},
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23967}]},
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23968}]},
+        {"gives": [{"count": 1, "item": 24102}], "takes": [{"count": 2, "item": 23969}]},
+        {
+          "criterion": "Qa=2408&Qo>18051&Qo<18052",
+          "gives": [{"count": 1, "item": 25246}],
+          "map": 211295238,
+          "takes": [{"count": 5, "item": 23957}, {"count": 5, "item": 23965}]
+        }
+      ]
+    }
+  ]
+}

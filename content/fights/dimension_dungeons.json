@@ -1,0 +1,41 @@
+{
+  "waves": 5,
+  "everyTurns": 5,
+  "arrivalState": 56,
+  "lifePercentFromSecondWave": 75,
+  "dungeons": [
+    {"dungeon": 76, "dimension": "Enutrosor", "beside": [3649]},
+    {"dungeon": 77, "dimension": "Enutrosor"},
+    {"dungeon": 79, "dimension": "Enutrosor"},
+    {"dungeon": 81, "dimension": "Srambad"},
+    {"dungeon": 82, "dimension": "Srambad"},
+    {"dungeon": 83, "dimension": "Srambad"},
+    {"dungeon": 85, "dimension": "Xelorium"},
+    {"dungeon": 86, "dimension": "Xelorium"},
+    {"dungeon": 87, "dimension": "Xelorium"},
+    {"dungeon": 93, "dimension": "Ecaflipus"},
+    {"dungeon": 94, "dimension": "Ecaflipus"},
+    {"dungeon": 95, "dimension": "Ecaflipus"},
+    {"dungeon": 163, "dimension": "Osavora"},
+    {"dungeon": 164, "dimension": "Osavora"},
+    {"dungeon": 165, "dimension": "Osavora", "beside": [8041]},
+    {
+      "dungeon": 133,
+      "dimension": "Dragon",
+      "beside": [6468, 6471, 6470],
+      "lifePercentFromSecondWave": 100,
+      "waves": [{"turns": 4, "monsters": [6469, 6469, 6468, 6471]}, {"turns": 5, "monsters": [6469, 6470, 6467, 6467]}]
+    },
+    {
+      "dungeon": 134,
+      "dimension": "Dragon",
+      "beside": [6477, 6474, 6476],
+      "lifePercentFromSecondWave": 100,
+      "waves": [{"turns": 4, "monsters": [6477, 6475, 6475, 6474]}, {"turns": 5, "monsters": [6476, 6473, 6473, 6475]}]
+    },
+    {"dungeon": 212, "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 75},
+    {"dungeon": 211, "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 75, "waveSizes": [3, 3, 4]},
+    {"dungeon": 210, "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 100, "bossInWave": 3},
+    {"dungeon": 209, "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 100, "waveSizes": [3, 3, 4], "bossInWave": 3}
+  ]
+}

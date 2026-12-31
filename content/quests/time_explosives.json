@@ -1,0 +1,17 @@
+{
+  "quest": 1599,
+  "workshop": {"map": 145228295, "elements": [486770]},
+  "kinds": [
+    {"craftSkill": 280, "explosive": 15946, "detonatorSkill": 285, "detonator": 15933},
+    {"craftSkill": 284, "explosive": 15949, "detonatorSkill": 286, "detonator": 15945},
+    {"craftSkill": 283, "explosive": 15948, "detonatorSkill": 287, "detonator": 15942},
+    {"craftSkill": 282, "explosive": 15947, "detonatorSkill": 288, "detonator": 15938}
+  ],
+  "places": [
+    {"map": 144442628, "element": 487835, "objective": 9303},
+    {"map": 144442626, "element": 487836, "objective": 9304},
+    {"map": 144443392, "element": 486862, "objective": 9305, "guardedBy": 9306, "beatenMark": -1599306}
+  ],
+  "guardians": {"monster": 3904, "with": [3906, 3907, 3910]},
+  "expelTo": {"map": 130155011, "cell": 315}
+}
