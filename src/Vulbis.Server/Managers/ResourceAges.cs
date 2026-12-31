@@ -69,7 +69,7 @@ internal static class ResourceAges
         {
             Since.Clear();
             _began = DateTime.UtcNow;
-            if (!File.Exists(Paths.WorldDb)) return;
+            if (!File.Exists(Paths.PlayersDb)) return;
             try
             {
                 using var connection = Open();
@@ -95,7 +95,7 @@ internal static class ResourceAges
 
     private static SqliteConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS ResourceAges (MapId INTEGER NOT NULL, ElementId INTEGER NOT NULL, " +

@@ -133,7 +133,7 @@ internal static class Church
                 Offers.AddOrUpdate(session, own with { Accepted = true });
                 return other;
             }
-            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             db.Open();
             married = Marriages.Marry(db, session.CharacterId, other.CharacterId);
             Offers.Remove(session);
@@ -183,7 +183,7 @@ internal static class Church
             if (Current(session, out var offer) && !offer.Accepted)
             {
                 Offers.Remove(session);
-                using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 db.Open();
                 if (Marriages.Divorce(db, session.CharacterId, offer.Partner, session.State.Kamas))
                 {

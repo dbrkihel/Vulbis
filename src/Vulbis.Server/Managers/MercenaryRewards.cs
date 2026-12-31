@@ -61,7 +61,7 @@ internal static class MercenaryRewards
     {
         try
         {
-            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             db.Open();
             return SpendSlot(db, character, DateTimeOffset.UtcNow);
         }

@@ -88,7 +88,7 @@ crafting, monsters and trade, set `"VillageStalls": false`.
 |---|---|
 | `/opt/vulbis/current` | The version in use |
 | `/var/lib/vulbis/config/server_settings.json` | Settings |
-| `/var/lib/vulbis/data` | Accounts, characters and the world |
+| `/var/lib/vulbis/data` | `auth.db`, the accounts; `players.db`, all the players have; `world.db`, the game itself |
 | `/var/lib/vulbis/imported` | Data built from a client |
 | `/var/lib/vulbis/mods` | Optional modules, such as the [bots](bots.md) |
 | `/var/backups/vulbis` | Backups |
@@ -112,7 +112,8 @@ changes the version and starts again. If the new version does not start, the pre
 
 ## Backups
 
-One is made every day around 5:00, checked, and the last seven are kept. To make one now:
+One is made every day around 5:00, checked, and the last seven are kept. It holds the accounts and the players. The world is
+not in it: the server makes `world.db` again from `imported/` if the file is missing. To make one now:
 
 ```bash
 sudo systemctl start vulbis-backup.service
@@ -122,7 +123,7 @@ They are on the same disk as the server: copy them to another machine too. To re
 
 ```bash
 sudo systemctl stop vulbis
-sudo rm -f /var/lib/vulbis/data/{auth,world}.db-{wal,shm}
-sudo install -o vulbis -g vulbis -m 0640 /var/backups/vulbis/DATE/{auth,world}.db /var/lib/vulbis/data/
+sudo rm -f /var/lib/vulbis/data/{auth,players}.db-{wal,shm}
+sudo install -o vulbis -g vulbis -m 0640 /var/backups/vulbis/DATE/{auth,players}.db /var/lib/vulbis/data/
 sudo systemctl start vulbis
 ```

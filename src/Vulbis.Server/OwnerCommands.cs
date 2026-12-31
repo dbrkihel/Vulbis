@@ -122,7 +122,7 @@ internal static class OwnerCommands
     {
         try
         {
-            var made = DatabaseBackups.Create([Paths.AuthDb, Paths.WorldDb], folder, keep);
+            var made = DatabaseBackups.Create(PlayersDatabase.Files(), folder, keep);
             output.WriteLine($"Backup created and checked: {made.Directory}");
             return 0;
         }

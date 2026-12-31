@@ -36,7 +36,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var picks = connection.CreateCommand();
@@ -236,7 +236,7 @@ namespace Vulbis.Server.Managers
             if (characterId == 0) return;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = sql;

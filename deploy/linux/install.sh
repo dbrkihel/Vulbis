@@ -120,9 +120,13 @@ if ! systemctl start vulbis; then
         put_mods "$previous"
         if [ -n "$safety" ]; then
             set_made="$(find "$safety" -mindepth 1 -maxdepth 1 -type d | head -1)"
-            for database in auth.db world.db; do
+            # A copy without players.db is from a version that kept the players in world.db: the file this version
+            # made for them goes, or the next update would take it for the players in use.
+            [ -e "$set_made/players.db" ] || rm -f "$STATE"/data/players.db{,-wal,-shm,.next}
+            for copy in "$set_made"/*.db; do
+                database="$(basename "$copy")"
                 rm -f "$STATE/data/$database-wal" "$STATE/data/$database-shm"
-                install -o vulbis -g vulbis -m 0640 "$set_made/$database" "$STATE/data/$database"
+                install -o vulbis -g vulbis -m 0640 "$copy" "$STATE/data/$database"
             done
         fi
         rm -rf "$release"

@@ -122,7 +122,7 @@ internal sealed class TradeSettlement(SqliteConnection db, SqliteTransaction tx)
         TradeSettlement changes;
         try
         {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var transaction = connection.BeginTransaction();
             changes = new(connection, transaction);

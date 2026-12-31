@@ -77,7 +77,7 @@ namespace Vulbis.Server.Managers
         internal static readonly Alignment Unsworn = new(Neutral, 0, 0);
 
         /// <summary>Those of this world's characters; the 2.x ones have a book of their own.</summary>
-        private static readonly AlignmentBook World = new(() => DatabaseManager.WorldConnectionString);
+        private static readonly AlignmentBook World = new(() => DatabaseManager.PlayersConnectionString);
 
         public static Alignment Of(long characterId) => World.Of(characterId);
 

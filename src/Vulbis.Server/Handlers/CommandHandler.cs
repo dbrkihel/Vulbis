@@ -561,7 +561,7 @@ namespace Vulbis.Server.Handlers
                 await ReplyUsageAsync(session, ".ogrines");
                 return;
             }
-            var (before, after) = BakOgrineLedger.Adjust(DatabaseManager.WorldConnectionString, session.AccountId, amount);
+            var (before, after) = BakOgrineLedger.Adjust(DatabaseManager.PlayersConnectionString, session.AccountId, amount);
             await ReplyAsync(session, "ogrines.result", after, after >= before ? "+" : "", after - before);
         }
 

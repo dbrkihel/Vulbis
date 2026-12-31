@@ -441,9 +441,6 @@ namespace Vulbis.Server.Managers
             MapManager.Initialize(cells);
             timing?.Mark("maps");
 
-            DatabaseManager.EnsureMobsSeeded(connection);
-            timing?.Mark("ensure_mobs");
-
             LoadMonsterData(connection);
             timing?.Mark("templates", _monsters.Count);
 

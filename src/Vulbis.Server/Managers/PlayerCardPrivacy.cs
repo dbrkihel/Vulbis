@@ -44,7 +44,7 @@ internal static class PlayerCardPrivacy
 
     internal static int Read(long id)
     {
-        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         return Read(db, id);
     }

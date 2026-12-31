@@ -74,7 +74,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var create = connection.CreateCommand();
                 create.CommandText = @"
@@ -386,7 +386,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -411,7 +411,7 @@ namespace Vulbis.Server.Managers
             _prisoners.TryRemove(characterId, out _);
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM Jail WHERE CharacterId = $id;";
@@ -429,7 +429,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "UPDATE Characters SET MapId = $map, CellId = $cell WHERE Id = $id;";

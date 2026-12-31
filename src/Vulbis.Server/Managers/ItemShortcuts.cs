@@ -179,7 +179,7 @@ public static class ItemShortcuts
 
     private static SqliteConnection Open()
     {
-        var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         return db;
     }

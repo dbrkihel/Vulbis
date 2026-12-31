@@ -122,7 +122,7 @@ internal static class AccountPublicIdentity
 
     private static SqliteConnection? OpenReadOnly()
     {
-        var builder = new SqliteConnectionStringBuilder(DatabaseManager.WorldConnectionString)
+        var builder = new SqliteConnectionStringBuilder(DatabaseManager.PlayersConnectionString)
             { Mode = SqliteOpenMode.ReadOnly };
         if (!File.Exists(builder.DataSource)) return null;
         var connection = new SqliteConnection(builder.ToString());

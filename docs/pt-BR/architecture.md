@@ -3,7 +3,7 @@
 [English](../en/architecture.md) · **Português (Brasil)**
 
 > Este é o desenho a que queremos chegar. O [roteiro](roadmap.md) mostra quais partes existem. Hoje os dados dos
-> jogadores ficam em SQLite.
+> jogadores ficam em um arquivo SQLite só deles, o `players.db`, separado do mundo.
 
 ## Programas
 

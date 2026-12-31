@@ -650,7 +650,7 @@ namespace Vulbis.Server.Bots
             var sales = new List<PlayerbotEconomyPolicy.Sale>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT s.Price, s.Quantity, s.SellerAccountId, b.AccountId " +

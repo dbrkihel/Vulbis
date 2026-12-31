@@ -88,7 +88,7 @@ equipamentos por conta do ofício, dos monstros e das trocas, use `"VillageStall
 |---|---|
 | `/opt/vulbis/current` | A versão em uso |
 | `/var/lib/vulbis/config/server_settings.json` | Configuração |
-| `/var/lib/vulbis/data` | Contas, personagens e o mundo |
+| `/var/lib/vulbis/data` | `auth.db`, as contas; `players.db`, tudo o que é dos jogadores; `world.db`, o jogo em si |
 | `/var/lib/vulbis/imported` | Dados gerados a partir de um cliente |
 | `/var/lib/vulbis/mods` | Módulos opcionais, como os [bots](bots.md) |
 | `/var/backups/vulbis` | Backups |
@@ -112,7 +112,8 @@ e liga de novo. Se a versão nova não ligar, a anterior e os bancos dela voltam
 
 ## Backups
 
-Um é feito todo dia por volta das 5h, conferido, e os sete últimos ficam guardados. Para fazer um agora:
+Um é feito todo dia por volta das 5h, conferido, e os sete últimos ficam guardados. Ele tem as contas e os jogadores. O mundo
+fica de fora: se o `world.db` faltar, o servidor o faz de novo a partir de `imported/`. Para fazer um agora:
 
 ```bash
 sudo systemctl start vulbis-backup.service
@@ -122,7 +123,7 @@ Eles ficam no mesmo disco do servidor: copie-os também para outra máquina. Par
 
 ```bash
 sudo systemctl stop vulbis
-sudo rm -f /var/lib/vulbis/data/{auth,world}.db-{wal,shm}
-sudo install -o vulbis -g vulbis -m 0640 /var/backups/vulbis/DATA/{auth,world}.db /var/lib/vulbis/data/
+sudo rm -f /var/lib/vulbis/data/{auth,players}.db-{wal,shm}
+sudo install -o vulbis -g vulbis -m 0640 /var/backups/vulbis/DATA/{auth,players}.db /var/lib/vulbis/data/
 sudo systemctl start vulbis
 ```

@@ -172,7 +172,7 @@ namespace Vulbis.Server.Managers
 
         internal static SqliteConnection Open()
         {
-            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.WorldConnectionString);
+            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
             conexion.Open();
             if (_tablesReady && ConnectionStringOverride == null) return conexion;
             EnsureTables(conexion);

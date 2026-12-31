@@ -107,7 +107,7 @@ internal static class OsatopiaTrack
             !DatabaseManager.TryGetItemTemplateEffects(27068, out var first) ||
             !DatabaseManager.TryGetItemTemplateEffects(20763, out var second)) return;
         long a = DatabaseManager.NextItemUid(), b = DatabaseManager.NextItemUid();
-        using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
+        using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
         {
             db.Open();
             if (!PayLeague(db, session.CharacterId, a, b, first, second)) return;
@@ -158,7 +158,7 @@ internal static class OsatopiaTrack
             !DatabaseManager.TryGetItemTemplateEffects(26988,out var effects)) return;
         long uid = DatabaseManager.NextItemUid();
         bool paid;
-        using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
+        using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
         {
             db.Open();
             paid = ClaimMiaou(db,session.CharacterId,session.State.MapId,required,uid,effects);
@@ -196,7 +196,7 @@ internal static class OsatopiaTrack
             int gid = kroma ? step.Kroma : step.Item;
             if (!DatabaseManager.TryGetItemTemplateEffects(gid, out var effects)) return;
             long uid = DatabaseManager.NextItemUid();
-            using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
+            using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
             {
                 db.Open();
                 if (!Pay(db, session.CharacterId, step, kroma, uid, effects)) return;

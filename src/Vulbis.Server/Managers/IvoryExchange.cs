@@ -105,7 +105,7 @@ internal static class IvoryExchange
         if (coins <= 0 || !DatabaseManager.TryGetItemTemplateEffects(Coin, out var effects)) return;
         var existing = Equipment.StackFor(session, Coin, effects);
         long uid = existing?.Uid ?? DatabaseManager.NextItemUid();
-        using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
+        using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
         {
             db.Open();
             if (!Pay(db, session.CharacterId, balances, uid, existing?.Quantity ?? 0, effects)) return;

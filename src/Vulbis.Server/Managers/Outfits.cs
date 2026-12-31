@@ -46,7 +46,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -88,7 +88,7 @@ namespace Vulbis.Server.Managers
             _ = _tables.Value;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -210,7 +210,7 @@ namespace Vulbis.Server.Managers
             var outfits = new List<Outfit>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -288,7 +288,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();

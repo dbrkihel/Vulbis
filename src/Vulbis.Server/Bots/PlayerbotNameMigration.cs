@@ -41,7 +41,7 @@ internal static class PlayerbotNameMigration
         if (!DatabaseManager.RenameCharacter(characterId, replacement)) return false;
         try
         {
-            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             db.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = """

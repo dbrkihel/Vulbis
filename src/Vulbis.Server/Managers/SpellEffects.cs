@@ -850,7 +850,7 @@ namespace Vulbis.Server.Managers
             var items = new List<(int Position, int Template, IReadOnlyList<Equipment.ItemEffect> Effects)>();
             try
             {
-                using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var conexion = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 conexion.Open();
                 using var orden = conexion.CreateCommand();
                 orden.CommandText = "SELECT Position, Gid, Effects FROM CharacterItems WHERE CharacterId = $id " +

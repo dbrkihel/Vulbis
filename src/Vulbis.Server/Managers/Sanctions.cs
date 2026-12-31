@@ -49,7 +49,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var create = connection.CreateCommand();
                 create.CommandText = @"
@@ -95,7 +95,7 @@ namespace Vulbis.Server.Managers
             _bans[accountId] = ban;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "INSERT INTO Bans (AccountId, Name, UntilMs, BannedBy) VALUES ($a, $n, $u, $b) " +
@@ -123,7 +123,7 @@ namespace Vulbis.Server.Managers
             _bans.TryRemove(ban.AccountId, out _);
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM Bans WHERE AccountId = $a;";

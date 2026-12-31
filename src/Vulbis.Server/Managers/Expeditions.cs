@@ -305,7 +305,7 @@ namespace Vulbis.Server.Managers
             if (characterId <= 0) return false;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 return ClaimRoom(connection, characterId, dungeon.Id, mapId, when);
             }
@@ -357,7 +357,7 @@ namespace Vulbis.Server.Managers
             _hallOf[characterId] = hallMapId;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "INSERT INTO CharacterExpeditionHall (CharacterId, MapId) VALUES ($c, $m) " +
@@ -378,7 +378,7 @@ namespace Vulbis.Server.Managers
             if (_hallOf.TryGetValue(characterId, out long map)) return map;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT MapId FROM CharacterExpeditionHall WHERE CharacterId = $c;";

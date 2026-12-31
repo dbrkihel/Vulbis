@@ -222,7 +222,7 @@ namespace Vulbis.Server.Managers
 
         private static SqliteConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (_schema) return connection;
             using var create = connection.CreateCommand();
@@ -257,7 +257,7 @@ namespace Vulbis.Server.Managers
             var people = new List<(Person, long)>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =

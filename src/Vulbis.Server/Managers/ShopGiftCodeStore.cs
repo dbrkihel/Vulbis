@@ -17,7 +17,7 @@ internal sealed record ShopGiftCodeReceipt(int GiftId, string Title, int Gid, in
 internal sealed class ShopGiftCodeStore
 {
     private static readonly Lazy<ShopGiftCodeStore> Current =
-        new(() => new(DatabaseManager.WorldConnectionString,
+        new(() => new(DatabaseManager.PlayersConnectionString,
             id => Forgemagic.TemplateOf(id) is not null));
     internal static ShopGiftCodeStore Live => Current.Value;
     private readonly string _connectionString;

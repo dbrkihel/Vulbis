@@ -2,7 +2,8 @@
 
 **English** · [Português (Brasil)](../pt-BR/architecture.md)
 
-> This is the target design. The [roadmap](roadmap.md) says which parts exist. Today the players' data is in SQLite.
+> This is the target design. The [roadmap](roadmap.md) says which parts exist. Today the players' data is in
+> a SQLite file of its own, `players.db`, apart from the world's.
 
 ## Programs
 

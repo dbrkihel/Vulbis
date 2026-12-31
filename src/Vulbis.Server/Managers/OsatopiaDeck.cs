@@ -69,7 +69,7 @@ internal static class OsatopiaDeck
 
     private static SqliteConnection Open()
     {
-        var c = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var c = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         c.Open();
         return c;
     }

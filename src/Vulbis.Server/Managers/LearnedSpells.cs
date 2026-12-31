@@ -173,7 +173,8 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = Open();
+                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT SpellId FROM SpellLevels WHERE Id = $l;";
                 command.Parameters.AddWithValue("$l", levelId);
@@ -225,7 +226,7 @@ namespace Vulbis.Server.Managers
 
         private static SqliteConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             return connection;
         }

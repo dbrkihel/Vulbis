@@ -530,7 +530,7 @@ namespace Vulbis.Server.Network
             return active;
         }
 
-        private static bool BaseEnPie() => File.Exists(Paths.AuthDb) && File.Exists(Paths.WorldDb);
+        private static bool BaseEnPie() => File.Exists(Paths.AuthDb) && File.Exists(Paths.PlayersDb);
 
         private static bool ServiciosEnPie() => LauncherProtocol.ZaapServer.IsRunning && GameServerProxy.IsRunning;
 

@@ -16,7 +16,7 @@ internal sealed record ShopOrder(string Id, long AccountId, long CharacterId, st
 /// <summary>One SQLite commit owns payment, receipt, stock/quota consumption and durable delivery.</summary>
 internal sealed class ShopStore
 {
-    private static readonly Lazy<ShopStore> Current = new(() => new(DatabaseManager.WorldConnectionString,
+    private static readonly Lazy<ShopStore> Current = new(() => new(DatabaseManager.PlayersConnectionString,
         gid => Forgemagic.TemplateOf(gid) is not null,
         account => DateTimeOffset.TryParse(DatabaseManager.GetRawSubscriptionEnd(account),
             CultureInfo.InvariantCulture, DateTimeStyles.None, out var end) ? end : null));

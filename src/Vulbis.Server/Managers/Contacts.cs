@@ -32,7 +32,7 @@ namespace Vulbis.Server.Managers
         public const int Contact = 0;
         public const int Blocked = 1;
 
-        private static readonly ContactBook World = new(() => DatabaseManager.WorldConnectionString);
+        private static readonly ContactBook World = new(() => DatabaseManager.PlayersConnectionString);
 
         /// <summary>The accounts this one has added, oldest first.</summary>
         public static IReadOnlyList<long> ContactsOf(long accountId) => World.ContactsOf(accountId);

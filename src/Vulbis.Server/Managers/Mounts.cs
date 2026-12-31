@@ -318,7 +318,7 @@ namespace Vulbis.Server.Managers
             try
             {
                 using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
-                    DatabaseManager.WorldConnectionString);
+                    DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();

@@ -85,7 +85,7 @@ namespace Vulbis.Server.Network
             try
             {
                 Task.Run(CommandHandler.SaveEverybodyAsync).GetAwaiter().GetResult();
-                var databases = new List<string> { Paths.AuthDb, Paths.WorldDb }.Where(File.Exists);
+                var databases = PlayersDatabase.Files().Where(File.Exists);
                 string root = Path.Combine(Path.GetDirectoryName(Paths.DatabaseBackupsDir)!, PanelBackups);
                 var made = DatabaseBackups.Create(databases, root, PanelBackupsKept);
                 Console.WriteLine($"[Panel] Verified backup created in {made.Directory}.");

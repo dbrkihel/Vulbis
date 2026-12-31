@@ -28,7 +28,7 @@ internal static class Marriages
     internal static long SpouseOf(long id)
     {
         if (id <= 0) return 0;
-        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         return SpouseOf(db, id);
     }

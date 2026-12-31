@@ -83,7 +83,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -109,7 +109,7 @@ namespace Vulbis.Server.Managers
             if (ServerSettings.Current.UnlimitedDungeonKeys || characterId <= 0) return spent;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT DungeonId FROM CharacterKeyring WHERE CharacterId = $c AND Week = $w;";
@@ -130,7 +130,7 @@ namespace Vulbis.Server.Managers
         internal static void RestoreFreeEntry(long characterId, int dungeonId)
         {
             if (characterId <= 0 || dungeonId <= 0) return;
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "DELETE FROM CharacterKeyring WHERE CharacterId = $c AND DungeonId = $d";
@@ -147,7 +147,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();

@@ -203,7 +203,7 @@ namespace Vulbis.Server.Managers
         /// </summary>
         private static SqliteConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (_schema) return connection;
             using var create = connection.CreateCommand();

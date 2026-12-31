@@ -201,7 +201,7 @@ namespace Vulbis.Server.Managers
         /// <summary>A connection to world.db, with the table made the first time.</summary>
         private static SqliteConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (_tableReady) return connection;
             using var create = connection.CreateCommand();

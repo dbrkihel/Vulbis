@@ -13,7 +13,7 @@ public static class CharacterSlotEntitlements
     public static int LimitFor(long accountId)
     {
         if (accountId <= 0) return BaseSlots;
-        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         connection.Open();
         EnsureSchema(connection);
         return LimitFor(connection, null, accountId, BaseSlots);

@@ -30,7 +30,7 @@ internal static class PlayerbotStarterKit
         lock (SchemaGate)
         {
             if (_schemaReady) return;
-            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             db.Open();
             using var cmd = db.CreateCommand();
             cmd.CommandText = """
@@ -53,7 +53,7 @@ internal static class PlayerbotStarterKit
     internal static (bool Finished, HashSet<long> Tagged) Read(long characterId)
     {
         EnsureSchema();
-        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         using var done = db.CreateCommand();
         done.CommandText = "SELECT 1 FROM PlayerbotStarterKit WHERE CharacterId=$c LIMIT 1";
@@ -71,7 +71,7 @@ internal static class PlayerbotStarterKit
     internal static void RecordItem(long characterId, long uid)
     {
         EnsureSchema();
-        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = "INSERT OR IGNORE INTO PlayerbotStarterKitItems(ItemUid,CharacterId) VALUES ($uid,$character)";
@@ -83,7 +83,7 @@ internal static class PlayerbotStarterKit
     internal static void Finish(long characterId)
     {
         EnsureSchema();
-        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = "INSERT OR IGNORE INTO PlayerbotStarterKit(CharacterId,GrantedAtUtc) VALUES ($character,$at)";

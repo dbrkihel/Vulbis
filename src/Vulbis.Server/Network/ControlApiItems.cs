@@ -141,7 +141,7 @@ namespace Vulbis.Server.Network
                 : Breeding.NetByItem(gid) != null ? Managers.RideCapture.ConsumableSlot
                 : Equipment.SlotOf(gid) is { } slot ? slot
                 : WeaponTypes.Contains(item.Value.Type) ? 1 : item.Value.Type == 82 ? 15 : 9;
-            using (var connection = new SqliteConnection(DatabaseManager.WorldConnectionString))
+            using (var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString))
             {
                 connection.Open();
                 using var off = connection.CreateCommand();

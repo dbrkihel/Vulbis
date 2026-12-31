@@ -27,7 +27,7 @@ internal sealed record AccountServiceReceipt(string Id, string QuoteId, string K
 /// <summary>Account service effect, wallet debit and immutable receipt share one world transaction.</summary>
 internal sealed class AccountServicesStore
 {
-    private static readonly Lazy<AccountServicesStore> Current = new(() => new(DatabaseManager.WorldConnectionString,
+    private static readonly Lazy<AccountServicesStore> Current = new(() => new(DatabaseManager.PlayersConnectionString,
         Paths.AuthConnectionString, () => ShopCatalog.Live, () => DateTimeOffset.UtcNow,
         () => CharacterSlotEntitlements.BaseSlots,
         () => DatabaseManager.GetServers().FirstOrDefault(s => s.IsDefault)?.Id ?? DatabaseManager.DefaultServerId));

@@ -613,7 +613,7 @@ namespace Vulbis.Server.Managers
     {
         private static SqliteConnection Open()
         {
-            var connection = new SqliteConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.WorldConnectionString);
+            var connection = new SqliteConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var create = connection.CreateCommand();
             create.CommandText = @"

@@ -196,7 +196,7 @@ namespace Vulbis.Server.Managers
             try
             {
                 using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
-                    DatabaseManager.WorldConnectionString);
+                    DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -230,7 +230,7 @@ namespace Vulbis.Server.Managers
             var worn = new List<Item>();
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Uid, Gid, Quantity, Position, Effects FROM CharacterItems " +
@@ -273,7 +273,7 @@ namespace Vulbis.Server.Managers
             try
             {
                 using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
-                    DatabaseManager.WorldConnectionString);
+                    DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -693,7 +693,7 @@ namespace Vulbis.Server.Managers
 
             int total = checked(onto.Quantity + item.Quantity);
             long character = session.CharacterId;
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var transaction = connection.BeginTransaction();
             using (var update = connection.CreateCommand())

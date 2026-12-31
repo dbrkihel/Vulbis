@@ -4,8 +4,8 @@ using Microsoft.Data.Sqlite;
 namespace Vulbis.Server;
 
 /// <summary>
-/// Puts the data of a new import in a server that already has players. The world's tables and the players' live in
-/// the same database: only the ones the client fills are written, and either everything changes or nothing does.
+/// Puts the data of a new import in a server that already has players. Only the tables the client fills are written,
+/// all in the world's file, and either everything changes or nothing does. The players' file is not even opened.
 /// </summary>
 internal static class GameDataUpdate
 {

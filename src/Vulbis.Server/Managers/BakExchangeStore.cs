@@ -29,7 +29,7 @@ internal sealed partial class BakExchangeStore
     internal const long MaximumKamas = 1_000_000_000_000;
     internal const long MaximumRate = 10_000_000;
     private static readonly Lazy<BakExchangeStore> Current =
-        new(() => new BakExchangeStore(DatabaseManager.WorldConnectionString));
+        new(() => new BakExchangeStore(DatabaseManager.PlayersConnectionString));
     internal static BakExchangeStore Live => Current.Value;
 
     internal static void MigrateServerReceipts(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)

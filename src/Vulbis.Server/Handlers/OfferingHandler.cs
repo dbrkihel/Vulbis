@@ -60,7 +60,7 @@ internal static class OfferingHandler
             !DatabaseManager.TryGetItemTemplateEffects(marker, out string markerEffects)) return false;
         long timerUid = DatabaseManager.NextItemUid(), markerUid = DatabaseManager.NextItemUid();
         long character = session.CharacterId;
-        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         using var tx = db.BeginTransaction();
         using var cmd = db.CreateCommand();

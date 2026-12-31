@@ -116,7 +116,7 @@ internal static class HavenBagAccess
 
     private static SqliteConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         connection.Open();
         EnsureSchema(connection);
         return connection;

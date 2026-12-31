@@ -62,7 +62,7 @@ internal sealed class AlignmentWorld : IAlignmentWorld, IWorldStorage, ISimulate
 
     private static SqliteConnection OpenWorldDatabase()
     {
-        var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
         try
         {
             connection.Open();

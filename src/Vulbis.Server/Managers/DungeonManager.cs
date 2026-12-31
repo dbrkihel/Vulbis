@@ -1266,7 +1266,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.WorldWriteConnectionString);
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
 

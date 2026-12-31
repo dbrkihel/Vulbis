@@ -205,7 +205,7 @@ namespace Vulbis.Server.Managers
 
         private static SqliteConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             return connection;
         }

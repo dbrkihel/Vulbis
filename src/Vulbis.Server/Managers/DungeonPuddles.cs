@@ -105,7 +105,7 @@ namespace Vulbis.Server.Managers
             if (characterId <= 0) return held;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Colour, COUNT(*) FROM CharacterDungeonPuddles " +
@@ -140,7 +140,7 @@ namespace Vulbis.Server.Managers
             if (characterId <= 0 || dungeon.Colours == null) return;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = sql;

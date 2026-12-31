@@ -63,7 +63,14 @@ namespace Vulbis.Launcher
         // ─── Databases ──────────────────────────────────────────────────────────
         // The databases create themselves the first time, so they go through ResolveWritable: if they do not
         // exist yet, the path that comes out is that of data/ and not that of the root.
+        /// <summary>
+        /// What the game is: items, monsters, spells, maps. Made from imported/world.zip and only read once the
+        /// server has started, so it can be made again at any time. The players are in <see cref="PlayersDb"/>.
+        /// </summary>
         public static string WorldDb => ResolveWritable("world.db", DatabaseFolder);
+
+        /// <summary>What belongs to the players: characters, items, guilds, houses, the market. Always beside the world.</summary>
+        public static string PlayersDb => Path.Combine(Path.GetDirectoryName(WorldDb)!, "players.db");
         public static string AuthDb => SharedAccounts ?? ResolveWritable("auth.db", DatabaseFolder);
 
         /// <summary>
@@ -125,7 +132,11 @@ namespace Vulbis.Launcher
         /// </summary>
         public static string PacketTelemetryDb => ResolveWritable("paquetes.db", DatabaseFolder);
 
-        public static string WorldConnectionString => "Data Source=" + WorldDb.Replace('\\', '/');
+        public static string WorldConnectionString => WorldWriteConnectionString + ";Mode=ReadOnly";
+
+        /// <summary>Only for the start of the server, which prepares the world.</summary>
+        public static string WorldWriteConnectionString => "Data Source=" + WorldDb.Replace('\\', '/');
+        public static string PlayersConnectionString => "Data Source=" + PlayersDb.Replace('\\', '/');
         public static string AuthConnectionString => "Data Source=" + AuthDb.Replace('\\', '/');
         public static string PacketTelemetryConnectionString
             => "Data Source=" + PacketTelemetryDb.Replace('\\', '/');
@@ -511,6 +522,7 @@ namespace Vulbis.Launcher
         {
             Console.WriteLine($"[Paths] emulator root     : {Root}");
             Console.WriteLine($"[Paths] world.db          : {WorldDb}");
+            Console.WriteLine($"[Paths] players.db        : {PlayersDb}");
             Console.WriteLine($"[Paths] auth.db           : {AuthDb}");
             Console.WriteLine($"[Paths] walkable cells    : {WalkableCellsJson}");
             Console.WriteLine($"[Paths] client            : {ClientDir}");

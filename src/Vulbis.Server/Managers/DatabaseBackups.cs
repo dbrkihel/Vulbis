@@ -25,7 +25,7 @@ namespace Vulbis.Server
 
         public static Result? CreateBeforeMigration()
         {
-            var databases = new[] { Paths.AuthDb, Paths.WorldDb }
+            var databases = PlayersDatabase.Files()
                 .Where(File.Exists)
                 .ToArray();
             if (databases.Length == 0)
