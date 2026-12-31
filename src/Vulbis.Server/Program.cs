@@ -15,9 +15,9 @@ namespace Vulbis.Server
     {
         static void Main(string[] args)
         {
-            if (AccountCommands.Asked(args))
+            if (OwnerCommands.Asked(args))
             {
-                Environment.ExitCode = AccountCommands.Run(args, AccountCommands.ReadPassword, Console.Out);
+                Environment.ExitCode = OwnerCommands.Run(args, OwnerCommands.ReadPassword, Console.Out);
                 return;
             }
 
@@ -382,6 +382,7 @@ namespace Vulbis.Server
             if (!IsShuttingDown)
             {
                 _ready = true;
+                ServiceManager.Ready();
                 Console.ForegroundColor = ConsoleColor.Green;
                 Console.WriteLine("\n[+] ALL EMULATION SERVICES ONLINE AND READY!");
                 Console.ResetColor();
@@ -460,6 +461,7 @@ namespace Vulbis.Server
         {
             if (Interlocked.Exchange(ref _shutdownRequested, 1) != 0) return;
             Console.WriteLine($"[+] Shutting down the emulator ({reason})...");
+            ServiceManager.Stopping();
             _shutdown.TrySetResult();
         }
 

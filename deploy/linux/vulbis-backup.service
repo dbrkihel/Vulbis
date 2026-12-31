@@ -1,0 +1,17 @@
+[Unit]
+Description=Vulbis database backup
+
+[Service]
+Type=oneshot
+User=vulbis
+Group=vulbis
+Environment=VULBIS_ROOT=/var/lib/vulbis
+Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/cache/vulbis
+ExecStart=/opt/vulbis/current/vulbis backup /var/backups/vulbis 7
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/vulbis /var/backups/vulbis /var/cache/vulbis

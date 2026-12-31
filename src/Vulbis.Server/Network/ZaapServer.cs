@@ -168,7 +168,8 @@ namespace Vulbis.Server.Network
             // so if the bind failed —the normal case when another server is already up—
             // IsRunning said yes and the launcher's traffic light showed «en línea» with the listener
             // dead. With a single process it was not noticed because the failure killed the whole emulator.
-            _tcpListener = new TcpListener(ServerBinding.TcpAddress, port);
+            // Never open to the network: a client only ever looks for its launcher on its own computer.
+            _tcpListener = new TcpListener(IPAddress.Loopback, port);
             _tcpListener.Start();
             _isRunning = true;
 

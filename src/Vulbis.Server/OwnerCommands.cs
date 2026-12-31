@@ -1,22 +1,24 @@
 using System.Text;
+using Microsoft.Data.Sqlite;
 using Vulbis.Launcher;
 using Vulbis.Server.Managers;
 
 namespace Vulbis.Server;
 
 /// <summary>
-/// What the owner of a server does with its accounts from the terminal: <c>vulbis account ...</c>.
+/// What the owner of a server does from the terminal, with the server running or not.
 /// </summary>
 /// <remarks>
 /// A new server has no account at all, so nobody can come in with a password known beforehand. The first
 /// administrator is made here, by whoever already commands the machine.
 /// </remarks>
-internal static class AccountCommands
+internal static class OwnerCommands
 {
     private const string Usage = """
         Usage:
           vulbis account create <login> [--admin]    Creates an account. Asks for the password.
           vulbis account role <login> <role>         Changes a role: player, moderator, padawan, master or admin.
+          vulbis backup <folder> [sets to keep]      Copies the databases and checks the copy. Keeps 7 sets.
         """;
 
     private static readonly Dictionary<string, int> RoleNames = new(StringComparer.OrdinalIgnoreCase)
@@ -26,25 +28,48 @@ internal static class AccountCommands
     };
 
     /// <summary>Whether the arguments ask for one of these commands instead of starting the server.</summary>
-    internal static bool Asked(string[] args) => args is ["account", ..];
+    internal static bool Asked(string[] args) => args is ["account" or "backup" or "help" or "--help", ..];
 
     /// <summary>Runs the command and returns the exit code of the process.</summary>
     internal static int Run(string[] args, Func<string> readPassword, TextWriter output)
     {
+        if (args[0] is "help" or "--help")
+        {
+            output.WriteLine(Usage);
+            return 0;
+        }
         if (!File.Exists(Paths.AuthDb))
         {
-            output.WriteLine("There are no accounts yet: start the server once and try again.");
+            output.WriteLine("The server has no databases yet: start it once and try again.");
             return 1;
         }
         switch (args)
         {
-            case [_, "create", var login]: return Create(login, admin: false, readPassword, output);
-            case [_, "create", var login, "--admin"]: return Create(login, admin: true, readPassword, output);
-            case [_, "role", var login, var name] when RoleNames.TryGetValue(name, out int role):
+            case ["backup", var folder]: return BackUp(folder, keep: 7, output);
+            case ["backup", var folder, var sets] when int.TryParse(sets, out int keep) && keep > 0:
+                return BackUp(folder, keep, output);
+            case ["account", "create", var login]: return Create(login, admin: false, readPassword, output);
+            case ["account", "create", var login, "--admin"]: return Create(login, admin: true, readPassword, output);
+            case ["account", "role", var login, var name] when RoleNames.TryGetValue(name, out int role):
                 return SetRole(login, role, output);
             default:
                 output.WriteLine(Usage);
                 return 2;
+        }
+    }
+
+    private static int BackUp(string folder, int keep, TextWriter output)
+    {
+        try
+        {
+            var made = DatabaseBackups.Create([Paths.AuthDb, Paths.WorldDb], folder, keep);
+            output.WriteLine($"Backup created and checked: {made.Directory}");
+            return 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or SqliteException)
+        {
+            output.WriteLine($"The backup failed: {ex.Message}");
+            return 1;
         }
     }
 

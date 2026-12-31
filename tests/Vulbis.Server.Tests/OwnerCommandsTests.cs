@@ -1,3 +1,4 @@
+using Microsoft.Data.Sqlite;
 using Vulbis.Launcher;
 using Vulbis.Server.Managers;
 using Xunit;
@@ -6,12 +7,12 @@ namespace Vulbis.Server.Tests;
 
 /// <summary>How the owner of a new server, which has no account, gets the first one.</summary>
 [Trait("Needs", "ImportedData")]
-public sealed class AccountCommandsTests
+public sealed class OwnerCommandsTests
 {
     private const string Password = "a long enough one";
     private readonly string _login = "owner" + Guid.NewGuid().ToString("N")[..8];
 
-    public AccountCommandsTests() => DatabaseManager.Initialize();
+    public OwnerCommandsTests() => DatabaseManager.Initialize();
 
     [Fact]
     public void The_owner_creates_an_administrator_who_can_come_in()
@@ -43,8 +44,30 @@ public sealed class AccountCommandsTests
         Assert.True(DatabaseManager.ValidateAccountCredentials(_login, Password, "", out _, out _));
     }
 
+    [Fact]
+    public void A_backup_holds_the_accounts_and_the_oldest_ones_go()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            Assert.Equal(0, Run(["account", "create", _login]).Code);
+            for (int i = 0; i < 3; i++) Assert.Equal(0, Run(["backup", folder.FullName, "2"]).Code);
+            var kept = folder.GetDirectories();
+            Assert.Equal(2, kept.Length);
+            Assert.All(kept, set => Assert.True(DatabaseBackups.Verify(Path.Combine(set.FullName, "auth.db"), out _)));
+            using var copy = new SqliteConnection($"Data Source={Path.Combine(kept[0].FullName, "auth.db")};Pooling=False");
+            copy.Open();
+            using var command = copy.CreateCommand();
+            command.CommandText = "SELECT COUNT(*) FROM Accounts WHERE Login = $login;";
+            command.Parameters.AddWithValue("$login", _login);
+            Assert.Equal(1L, command.ExecuteScalar());
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
     [Theory]
     [InlineData("account")]
+    [InlineData("backup")]
     [InlineData("account", "role", "somebody", "king")]
     [InlineData("account", "create", "somebody", "--administrator")]
     public void What_is_not_understood_changes_nothing_and_explains_itself(params string[] args)
@@ -57,7 +80,7 @@ public sealed class AccountCommandsTests
     private static (int Code, string Said) Run(string[] args, string password = Password)
     {
         using var said = new StringWriter();
-        int code = AccountCommands.Run(args, () => password, said);
+        int code = OwnerCommands.Run(args, () => password, said);
         return (code, said.ToString());
     }
 

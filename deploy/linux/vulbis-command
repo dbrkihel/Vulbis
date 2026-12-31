@@ -1,0 +1,10 @@
+#!/bin/sh
+# The server's commands, run as its own user so that every file stays readable to the service.
+set -e
+if [ "$(id -un)" != vulbis ]; then
+    exec sudo -u vulbis -- "$0" "$@"
+fi
+cd /var/lib/vulbis
+export VULBIS_ROOT=/var/lib/vulbis VULBIS_CONTENT_ROOT=/opt/vulbis/current/content DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/cache/vulbis
+if [ $# -eq 0 ]; then set -- help; fi
+exec /opt/vulbis/current/vulbis "$@"

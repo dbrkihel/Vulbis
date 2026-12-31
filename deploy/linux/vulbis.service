@@ -1,0 +1,51 @@
+[Unit]
+Description=Vulbis game server
+Documentation=https://github.com/dbrkihel/Vulbis
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=10min
+StartLimitBurst=5
+
+[Service]
+Type=notify
+User=vulbis
+Group=vulbis
+WorkingDirectory=/var/lib/vulbis
+Environment=VULBIS_ROOT=/var/lib/vulbis
+Environment=VULBIS_CONTENT_ROOT=/opt/vulbis/current/content
+Environment=VULBIS_RESTART_MODE=exit
+Environment=DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/cache/vulbis
+ExecStart=/opt/vulbis/current/vulbis
+# A server that asks to be restarted, to apply its settings, ends with 75.
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=5min
+TimeoutStopSec=2min
+LimitNOFILE=65536
+
+StateDirectory=vulbis
+StateDirectoryMode=0750
+CacheDirectory=vulbis
+UMask=0027
+
+# The server only writes to its own folders and only talks to the network.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
