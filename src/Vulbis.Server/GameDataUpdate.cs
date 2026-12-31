@@ -18,7 +18,7 @@ internal static class GameDataUpdate
     ];
 
     /// <summary>The ones that also hold what was written by hand: only what is new comes in.</summary>
-    private static readonly string[] OnlyNew = ["MapPositions", "MapTemplates", "MapScrolls", "MapSubareas", "Dungeons", "DungeonRooms"];
+    private static readonly string[] OnlyNew = ["MapPositions", "MapTemplates", "MapScrolls", "MapSubareas", "Dungeons"];
 
     /// <param name="fresh">The folder the importer made.</param>
     /// <param name="imported">The server's own, which is replaced.</param>
@@ -54,6 +54,9 @@ internal static class GameDataUpdate
             }
             using var transaction = db.BeginTransaction();
             foreach (string table in FromClient) changed[table] = Merge(db, transaction, table, replace: true);
+            // Before the dungeons themselves. Its rooms go by their place in it, and the server puts them in another order:
+            // one that is already here would end with rooms of both.
+            changed["DungeonRooms"] = Merge(db, transaction, "DungeonRooms", replace: false, "DungeonId NOT IN (SELECT Id FROM main.Dungeons)");
             foreach (string table in OnlyNew) changed[table] = Merge(db, transaction, table, replace: false);
             Swap(imported, previous, next);
             try { transaction.Commit(); }
@@ -72,7 +75,7 @@ internal static class GameDataUpdate
         return changed;
     }
 
-    private static int Merge(SqliteConnection db, SqliteTransaction transaction, string table, bool replace)
+    private static int Merge(SqliteConnection db, SqliteTransaction transaction, string table, bool replace, string which = "true")
     {
         var fresh = Columns(db, transaction, "fresh", table);
         var own = Columns(db, transaction, "main", table).Select(column => column.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -90,8 +93,8 @@ internal static class GameDataUpdate
             : "DO NOTHING";
         using var command = db.CreateCommand();
         command.Transaction = transaction;
-        // «WHERE true» keeps SQLite from reading ON CONFLICT as the condition of a join.
-        command.CommandText = $"INSERT INTO main.{Quoted(table)} ({columns}) SELECT {columns} FROM fresh.{Quoted(table)} WHERE true " +
+        // There is always a WHERE: without it SQLite reads ON CONFLICT as the condition of a join.
+        command.CommandText = $"INSERT INTO main.{Quoted(table)} ({columns}) SELECT {columns} FROM fresh.{Quoted(table)} WHERE {which} " +
                               $"ON CONFLICT ({string.Join(", ", keys)}) {onConflict};";
         return command.ExecuteNonQuery();
     }

@@ -11,8 +11,10 @@ public sealed class GameDataUpdateTests : IDisposable
     [
         "ItemTemplates", "ItemEffects", "MonsterTemplates", "Monsters", "NpcTemplates", "SpellTemplates", "Spells", "SpellLevels", "SpellVariants",
         "Skills", "Recipes", "RecipeIngredients", "SkillCraftableItems", "SubAreaTemplates", "SubAreas", "Effects", "Translations",
-        "MapPositions", "MapTemplates", "MapScrolls", "MapSubareas", "Dungeons", "DungeonRooms",
+        "MapPositions", "MapTemplates", "MapScrolls", "MapSubareas", "Dungeons",
     ];
+
+    private const string Rooms = "CREATE TABLE DungeonRooms (DungeonId INTEGER, Position INTEGER, MapId INTEGER, PRIMARY KEY (DungeonId, Position));";
 
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory();
     private string World => Path.Combine(_root.FullName, "world.db");
@@ -21,7 +23,7 @@ public sealed class GameDataUpdateTests : IDisposable
 
     public GameDataUpdateTests()
     {
-        string schema = string.Concat(Tables.Select(table => $"CREATE TABLE {table} (Id INTEGER PRIMARY KEY, Data TEXT);"));
+        string schema = string.Concat(Tables.Select(table => $"CREATE TABLE {table} (Id INTEGER PRIMARY KEY, Data TEXT);")) + Rooms;
         // The server's own columns and tables are not in what the importer makes.
         Run(World, schema + """
             ALTER TABLE ItemTemplates ADD COLUMN Own INTEGER DEFAULT 5;
@@ -54,12 +56,22 @@ public sealed class GameDataUpdateTests : IDisposable
     public void Data_the_server_does_not_understand_changes_nothing_at_all()
     {
         // It fails on the last of the tables, with every other one already written.
-        Pack(string.Concat(Tables.Where(table => table != "DungeonRooms").Select(table => $"CREATE TABLE {table} (Id INTEGER PRIMARY KEY, Data TEXT);"))
-             + "CREATE TABLE DungeonRooms (Id INTEGER PRIMARY KEY, Unknown TEXT); INSERT INTO ItemTemplates VALUES (1, 'new');");
+        Pack(string.Concat(Tables.Where(table => table != "Dungeons").Select(table => $"CREATE TABLE {table} (Id INTEGER PRIMARY KEY, Data TEXT);")) + Rooms
+             + "CREATE TABLE Dungeons (Id INTEGER PRIMARY KEY, Unknown TEXT); INSERT INTO ItemTemplates VALUES (1, 'new');");
         Assert.Throws<InvalidDataException>(() => GameDataUpdate.Apply(Fresh, World, Imported));
         Assert.Equal(["old", "dropped by the client"], Read("SELECT Data FROM ItemTemplates ORDER BY Id"));
         Assert.Equal("old", File.ReadAllText(Path.Combine(Imported, "sets.json")));
         Assert.Equal(["fresh", "imported"], _root.GetDirectories().Select(folder => folder.Name).Order());
+    }
+
+    [Fact]
+    public void A_dungeon_comes_whole_and_one_already_here_keeps_its_rooms()
+    {
+        Run(World, "INSERT INTO Dungeons VALUES (1, ''); INSERT INTO DungeonRooms VALUES (1, 1, 20), (1, 2, 10);");
+        Pack(string.Concat(Tables.Select(table => $"CREATE TABLE {table} (Id INTEGER PRIMARY KEY, Data TEXT);")) + Rooms
+             + "INSERT INTO Dungeons VALUES (1, ''), (2, ''); INSERT INTO DungeonRooms VALUES (1, 0, 10), (1, 1, 20), (2, 0, 30), (2, 1, 40);");
+        GameDataUpdate.Apply(Fresh, World, Imported);
+        Assert.Equal(["1:20", "1:10", "2:30", "2:40"], Read("SELECT DungeonId || ':' || MapId FROM DungeonRooms ORDER BY DungeonId, Position"));
     }
 
     [Fact]
