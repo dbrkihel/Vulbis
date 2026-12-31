@@ -77,10 +77,17 @@ On a system without `apt`, set up your own proxy: HTTPS for the domain, forwardi
 The owner creates them, with the command above. To let anybody create one from the launcher, set `"OpenRegistration":
 true`.
 
-## Village stalls
+## As the game has it
 
-A new server has stalls beside Amakna Village's zaap that sell nearly every piece of equipment. To leave equipment to
-crafting, monsters and trade, set `"VillageStalls": false`.
+A new server follows the game: level 1, no kamas, no gift, at most 12 action points and 6 movement points, five
+characters per account, no bonus. What the game does not have is there for whoever wants it, and off until turned on:
+
+| Setting | What it adds |
+|---|---|
+| `VillageStalls` | Stalls beside Amakna Village's zaap with nearly every piece of equipment, at the price the client gives each |
+| `HavenBagLottery` | The haven bag's machine draws equipment no item of the game matches |
+| `StartingKamas`, `StartingScrollStats`, `StartingAdventurerSet` | What a new character starts with |
+| `ExperienceBonusPercent`, `JobExperienceBonusPercent`, `DropBonusPercent`, `KamasBonusPercent` | More of each |
 
 ## Where things are
 

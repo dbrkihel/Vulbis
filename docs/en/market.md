@@ -42,7 +42,8 @@ does not run and cannot take its lots away.
 ## The village stalls
 
 The [stalls](installation.md) of Amakna Village sell equipment far below what the simulated people pay for it, so a player
-could buy there and sell in the marketplace without end. With the market on, set `"VillageStalls": false`.
+could buy there and sell in the marketplace without end. They are off in a new server: with the
+market on, leave them off.
 
 ## Settings
 

@@ -53,9 +53,9 @@ namespace Vulbis.Server
 
         /// <summary>
         /// The stalls by Amakna Village's zaap, with nearly every piece of equipment (<see cref="Managers.Stalls"/>).
-        /// Off, equipment comes from crafting, monsters and other players.
+        /// They are this server's own, not the game's. Off, equipment comes from crafting, monsters and other players.
         /// </summary>
-        public bool VillageStalls { get; set; } = true;
+        public bool VillageStalls { get; set; }
 
         /// <summary>No subscription: every account has full access for good, and the shop sells no subscription.</summary>
         public bool FreeSubscription { get; set; }
@@ -96,11 +96,11 @@ namespace Vulbis.Server
         /// <summary>Maximum temporary announcement bots across all active rooms (1-64).</summary>
         public int MaxLobbyBots { get; set; } = 64;
 
-        /// <summary>The most action points a character can have; 0 means no cap (the official one is 12).</summary>
-        public int MaxActionPoints { get; set; }
+        /// <summary>The most action points a character can have; 0 means no cap. The game's is 12.</summary>
+        public int MaxActionPoints { get; set; } = 12;
 
-        /// <summary>The most movement points a character can have; 0 means no cap (the official one is 6).</summary>
-        public int MaxMovementPoints { get; set; }
+        /// <summary>The most movement points a character can have; 0 means no cap. The game's is 6.</summary>
+        public int MaxMovementPoints { get; set; } = 6;
 
         /// <summary>Extra experience for everybody, in percent: what fights, quests and rewards give.</summary>
         public int ExperienceBonusPercent { get; set; }
@@ -133,9 +133,9 @@ namespace Vulbis.Server
 
         /// <summary>
         /// The haven bag's lottery machine (<see cref="Managers.Lottery"/>): on, it draws a piece of
-        /// equipment with effects no item of the game carries, as often as it is used; off, it refuses.
+        /// equipment with effects no item of the game carries, as often as it is used. What the game's own machine gives is not known: off, it refuses.
         /// </summary>
-        public bool HavenBagLottery { get; set; } = true;
+        public bool HavenBagLottery { get; set; }
 
         /// <summary>Item template ids and relative weights for a daily account gift. An empty catalogue uses the equipment lottery.</summary>
         public Dictionary<int, int> HavenBagLotteryPrizes { get; set; } = new();
@@ -228,18 +228,18 @@ namespace Vulbis.Server
 
         /// <summary>
         /// How many characters an account may have per category of server: the server list's
-        /// «Clásico (5/8)». Eight by default; the official server's is five.
+        /// «Clásico (5/8)». Five by default, as on the official servers.
         /// </summary>
-        public int CharacterSlots { get; set; } = 8;
+        public int CharacterSlots { get; set; } = 5;
 
-        /// <summary>How many scrolled stats a player starts with.</summary>
-        public int StartingScrollStats { get; set; } = Handlers.CharacterCreationHandler.ScrolledStat;
+        /// <summary>How many scrolled points of each characteristic a player starts with: none in the game.</summary>
+        public int StartingScrollStats { get; set; }
 
-        /// <summary>How many kamas a player starts with.</summary>
-        public long StartingKamas { get; set; } = 1_000_000L;
+        /// <summary>How many kamas a player starts with: none in the game.</summary>
+        public long StartingKamas { get; set; }
 
-        /// <summary>Give each new character an Adventurer's Set.</summary>
-        public bool StartingAdventurerSet { get; set; } = true;
+        /// <summary>Give each new character an Adventurer's Set, a gift the game does not give.</summary>
+        public bool StartingAdventurerSet { get; set; }
 
         /// <summary>Require characters to visit ordinary zaaps before travelling to them. Set in the file.</summary>
         public bool RequireZaapDiscovery { get; set; } = true;

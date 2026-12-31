@@ -42,7 +42,8 @@ consegue recolher os lotes.
 ## As barracas da vila
 
 As [barracas](installation.md) da Vila de Amakna vendem equipamentos bem abaixo do que as pessoas simuladas pagam: daria para
-comprar lá e vender no mercado sem parar. Com o mercado ligado, use `"VillageStalls": false`.
+comprar lá e vender no mercado sem parar. Num servidor novo elas vêm
+desligadas: com o mercado ligado, deixe assim.
 
 ## Opções
 

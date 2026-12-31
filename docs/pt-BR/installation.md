@@ -77,10 +77,17 @@ servidor.
 O dono as cria, com o comando acima. Para deixar qualquer pessoa criar a sua pelo launcher, use `"OpenRegistration":
 true`.
 
-## Bancas da vila
+## Como no jogo
 
-Um servidor novo tem bancas ao lado do zaap da Vila de Amakna, que vendem quase todos os equipamentos. Para deixar os
-equipamentos por conta do ofício, dos monstros e das trocas, use `"VillageStalls": false`.
+Um servidor novo segue o jogo: nível 1, sem kamas, sem presente, no máximo 12 pontos de ação e 6 de movimento, cinco
+personagens por conta, nenhum bônus. O que o jogo não tem fica desligado até alguém ligar:
+
+| Opção | O que acrescenta |
+|---|---|
+| `VillageStalls` | Bancas ao lado do zaap da Vila de Amakna com quase todos os equipamentos, pelo preço que o client dá a cada um |
+| `HavenBagLottery` | A máquina da mochila-refúgio sorteia equipamentos que nenhum item do jogo iguala |
+| `StartingKamas`, `StartingScrollStats`, `StartingAdventurerSet` | Com o que um personagem novo começa |
+| `ExperienceBonusPercent`, `JobExperienceBonusPercent`, `DropBonusPercent`, `KamasBonusPercent` | Mais de cada coisa |
 
 ## Onde fica cada coisa
 
