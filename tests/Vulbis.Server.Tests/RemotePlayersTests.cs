@@ -60,12 +60,12 @@ public sealed class RemotePlayersTests
             File.WriteAllText(file, signed.ExportCertificatePem() + "\n" + middle.ExportCertificatePem() + "\n");
             File.WriteAllText(keyFile, key.ExportPkcs8PrivateKeyPem());
 
-            var (certificate, authorities) = ChatServer.ReadCertificate(file, keyFile);
+            var certificate = ChatCertificate.Read(file, keyFile);
             using var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
             using var client = new TcpClient();
             await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
-            _ = ChatServer.HandleClientAsync(await listener.AcceptTcpClientAsync(), certificate, _ => { }, authorities);
+            _ = ChatServer.HandleClientAsync(await listener.AcceptTcpClientAsync(), certificate, _ => { });
 
             using var tls = new SslStream(client.GetStream());
             await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
@@ -78,6 +78,66 @@ public sealed class RemotePlayersTests
                 },
             });
             Assert.True(tls.IsAuthenticated);
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void A_renewed_chat_certificate_is_shown_without_a_restart_and_a_bad_one_changes_nothing()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            string file = Path.Combine(folder.FullName, "both.pem");
+            void Write(string text, int minute)
+            {
+                File.WriteAllText(file, text);
+                File.SetLastWriteTimeUtc(file, new DateTime(2026, 1, 1, 0, minute, 0, DateTimeKind.Utc));
+            }
+            static string Pem(X509Certificate2 made) => made.ExportCertificatePem() + "\n" + made.GetRSAPrivateKey()!.ExportPkcs8PrivateKeyPem();
+            using var first = Authority("first", null);
+            using var second = Authority("second", null);
+            var said = new List<string>();
+            var chat = new ChatCertificate(file, "", said.Add) { Pause = TimeSpan.Zero };
+
+            Assert.Null(chat.Current);
+            Write(Pem(first), 1);
+            Assert.Equal(first.Thumbprint, chat.Current!.Certificate.Thumbprint);
+            Assert.Same(chat.Current, chat.Current);
+            Write("half a file", 2);
+            Assert.Equal(first.Thumbprint, chat.Current!.Certificate.Thumbprint);
+            Assert.Contains("the one before stays", said[^1]);
+            Write(Pem(second), 3);
+            Assert.Equal(second.Thumbprint, chat.Current!.Certificate.Thumbprint);
+        }
+        finally { folder.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public async Task Whoever_has_not_signed_in_to_the_chat_cannot_announce_a_large_message()
+    {
+        using var input = new MemoryStream([0, 2, 0, 0, 1]);
+        bool signedIn = false;
+        await ChatServer.ServeAsync(input, () => signedIn = true);
+        Assert.Equal(4, input.Position); // Refused on its size, before any of it is read.
+        Assert.False(signedIn);
+    }
+
+    [Theory]
+    [InlineData("play.example.org", "not for play.example.org")]
+    [InlineData("203.0.113.9", "not a domain name")]
+    [InlineData("localhost", "not a domain name")]
+    public void A_domain_is_only_set_with_a_certificate_made_for_it(string domain, string reason)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            string file = Path.Combine(folder.FullName, "both.pem");
+            using var other = Authority("other.example.org", null);
+            File.WriteAllText(file, other.ExportCertificatePem() + "\n" + other.GetRSAPrivateKey()!.ExportPkcs8PrivateKeyPem());
+            var output = new StringWriter();
+            Assert.Equal(1, OwnerCommands.Run(["domain", domain, file, file], () => "", output));
+            Assert.Contains(reason, output.ToString());
         }
         finally { folder.Delete(recursive: true); }
     }

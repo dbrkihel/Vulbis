@@ -16,6 +16,7 @@ Cada etapa termina com algo que dá para usar e conferir. Uma etapa começa quan
 - [x] Servidor sem interface gráfica.
 - [x] Endereço público na configuração, sem `127.0.0.1` fixo.
 - [x] Script de instalação, serviço do systemd, atualização e backup.
+- [x] Domínio, HTTPS e o certificado do chat com um comando, renovados sem desconectar ninguém.
 - [ ] Um cliente em outro computador joga nele.
 
 **Pronto quando** uma máquina com Linux recém-instalado o roda, ele volta depois de reiniciar e um cliente em outro

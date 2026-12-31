@@ -16,6 +16,7 @@ Each stage ends with something that can be used and checked. A stage starts when
 - [x] Server without a graphical interface.
 - [x] Public address in the configuration, with no fixed `127.0.0.1`.
 - [x] Installation script, systemd service, update and backup.
+- [x] Domain, HTTPS and the chat's certificate with one command, renewed with nobody disconnected.
 - [ ] A client on another computer plays on it.
 
 **Done when** a machine with a fresh Linux runs it, survives a restart, and a client on another computer plays on it.

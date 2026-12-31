@@ -32,7 +32,7 @@ public sealed class NetworkLifetimeTests
         var messages = new List<string>();
 
         if (scenario == "disposed") accepted.Dispose();
-        Task handling = ChatServer.HandleClientAsync(accepted, certificate, messages.Add);
+        Task handling = ChatServer.HandleClientAsync(accepted, new ChatCertificate.Signed(certificate, []), messages.Add);
         try
         {
             if (scenario == "invalid-tls")

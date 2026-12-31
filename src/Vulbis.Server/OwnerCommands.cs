@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.Data.Sqlite;
 using Vulbis.Launcher;
 using Vulbis.Server.Managers;
+using Vulbis.Server.Network;
 
 namespace Vulbis.Server;
 
@@ -20,6 +21,7 @@ internal static class OwnerCommands
           vulbis account role <login> <role>         Changes a role: player, moderator, padawan, master or admin.
           vulbis backup <folder> [sets to keep]      Copies the databases and checks the copy. Keeps 7 sets.
           vulbis data <folder>                       Puts the data the importer made. The server has to be stopped.
+          vulbis domain <name> <certificate> <key>   Players come by this name, over HTTPS. Restart the server after it.
         """;
 
     private static readonly Dictionary<string, int> RoleNames = new(StringComparer.OrdinalIgnoreCase)
@@ -29,7 +31,7 @@ internal static class OwnerCommands
     };
 
     /// <summary>Whether the arguments ask for one of these commands instead of starting the server.</summary>
-    internal static bool Asked(string[] args) => args is ["account" or "backup" or "data" or "help" or "--help", ..];
+    internal static bool Asked(string[] args) => args is ["account" or "backup" or "data" or "domain" or "help" or "--help", ..];
 
     /// <summary>Runs the command and returns the exit code of the process.</summary>
     internal static int Run(string[] args, Func<string> readPassword, TextWriter output)
@@ -40,7 +42,8 @@ internal static class OwnerCommands
             return 0;
         }
         if (args is ["data", var fresh]) return UpdateData(fresh, output);
-        if (args[0] != "data" && !File.Exists(Paths.AuthDb))
+        if (args is ["domain", var domain, var certificate, var key]) return SetDomain(domain, certificate, key, output);
+        if (args[0] is not ("data" or "domain") && !File.Exists(Paths.AuthDb))
         {
             output.WriteLine("The server has no databases yet: start it once and try again.");
             return 1;
@@ -75,6 +78,32 @@ internal static class OwnerCommands
             return 0;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or SqliteException)
+        {
+            output.WriteLine($"Nothing was changed: {ex.Message}");
+            return 1;
+        }
+    }
+
+    /// <summary>The name players come by, the HTTPS address of the API and the chat's certificate, which go together.</summary>
+    private static int SetDomain(string name, string certificate, string key, TextWriter output)
+    {
+        try
+        {
+            if (Uri.CheckHostName(name) != UriHostNameType.Dns || !name.Contains('.'))
+                throw new InvalidDataException($"'{name}' is not a domain name.");
+            using var signed = ChatCertificate.Read(certificate, key).Certificate;
+            if (!signed.MatchesHostname(name)) throw new InvalidDataException($"that certificate is not for {name}.");
+            if (signed.NotAfter < DateTime.Now) throw new InvalidDataException($"that certificate expired on {signed.NotAfter:yyyy-MM-dd}.");
+
+            var settings = ServerSettings.Load();
+            (settings.PublicAddress, settings.PublicApiUrl) = (name, $"https://{name}");
+            (settings.ChatCertificate, settings.ChatCertificateKey) = (Path.GetFullPath(certificate), Path.GetFullPath(key));
+            settings.Save();
+            output.WriteLine($"Players come by {name}. Restart the server to apply it.");
+            return 0;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException
+                                       or System.Security.Cryptography.CryptographicException)
         {
             output.WriteLine($"Nothing was changed: {ex.Message}");
             return 1;

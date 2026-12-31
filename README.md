@@ -32,6 +32,7 @@ trademark of its owner.
 
 - [Playing on a server](docs/en/playing.md)
 - [Installing on Linux](docs/en/installation.md)
+- [Hosting: domain, HTTPS and playing from home](docs/en/hosting.md)
 - [The version of the game](docs/en/client.md)
 - [Game data](docs/en/importing.md)
 - [Bots](docs/en/bots.md)

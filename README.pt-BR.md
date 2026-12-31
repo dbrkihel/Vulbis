@@ -33,6 +33,7 @@ do seu respectivo dono.
 
 - [Jogar em um servidor](docs/pt-BR/playing.md)
 - [Instalação no Linux](docs/pt-BR/installation.md)
+- [Hospedagem: domínio, HTTPS e jogar de casa](docs/pt-BR/hosting.md)
 - [A versão do jogo](docs/pt-BR/client.md)
 - [Dados do jogo](docs/pt-BR/importing.md)
 - [Bots](docs/pt-BR/bots.md)

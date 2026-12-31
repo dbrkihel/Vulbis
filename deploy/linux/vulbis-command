@@ -5,6 +5,8 @@ if [ "$(id -un)" != vulbis ]; then
     exec sudo -u vulbis -- "$0" "$@"
 fi
 cd /var/lib/vulbis
+# As in the service: what it writes is read by nobody else.
+umask 027
 export VULBIS_ROOT=/var/lib/vulbis VULBIS_CONTENT_ROOT=/opt/vulbis/current/content DOTNET_BUNDLE_EXTRACT_BASE_DIR=/var/cache/vulbis
 if [ $# -eq 0 ]; then set -- help; fi
 exec /opt/vulbis/current/vulbis "$@"

@@ -88,13 +88,15 @@ namespace Vulbis.Server.Network
         /// <summary>The longest frame taken; the client's own limit is of the same order.</summary>
         private const int MaxFrame = 1 << 20;
 
+        /// <summary>How long a client may wait, once the service answers, to say whose it is.</summary>
+        private static readonly TimeSpan SignIn = TimeSpan.FromMinutes(2);
+
         private static TcpListener? _listener;
         private static bool _isRunning;
-        private static X509Certificate2? _certificate;
-        private static X509Certificate2Collection _authorities = [];
+        private static ChatCertificate? _certificate;
 
         /// <summary>SHA-256 of the running service's certificate, so that a client can accept that one and no other.</summary>
-        internal static string CertificateFingerprint => _certificate?.GetCertHashString(HashAlgorithmName.SHA256) ?? "";
+        internal static string CertificateFingerprint => _certificate?.Current?.Certificate.GetCertHashString(HashAlgorithmName.SHA256) ?? "";
 
         private static readonly ConcurrentDictionary<Guid, Connection> _connections = new();
         private static readonly ConcurrentDictionary<long, int> _status = new();
@@ -143,18 +145,9 @@ namespace Vulbis.Server.Network
             if (_isRunning) return;
             _isRunning = true;
 
-            try
-            {
-                var settings = ServerSettings.Current;
-                (_certificate, _authorities) = settings.ChatCertificate is { Length: > 0 } file
-                    ? ReadCertificate(file, settings.ChatCertificateKey)
-                    : (GenerateSelfSignedCertificate(), []);
-                if (_certificate.NotAfter < DateTime.Now) Console.WriteLine($"[-] Chat Server: its certificate expired on {_certificate.NotAfter:yyyy-MM-dd}.");
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[-] Chat Server: no certificate, so there is no chat: {ex.Message}");
-            }
+            var settings = ServerSettings.Current;
+            _certificate = new ChatCertificate(settings.ChatCertificate, settings.ChatCertificateKey, Console.WriteLine);
+            _ = _certificate.Current; // Says at the start what is wrong with it.
 
             _listener = new TcpListener(ServerBinding.TcpAddress, port);
             _listener.Start();
@@ -172,7 +165,6 @@ namespace Vulbis.Server.Network
             _isRunning = false;
             _listener?.Stop();
             _listener = null;
-            _certificate?.Dispose();
             _certificate = null;
         }
 
@@ -195,10 +187,9 @@ namespace Vulbis.Server.Network
         }
 
         private static Task HandleClientAsync(TcpClient client)
-            => HandleClientAsync(client, _certificate, Console.WriteLine, _authorities);
+            => HandleClientAsync(client, _certificate?.Current, Console.WriteLine);
 
-        internal static async Task HandleClientAsync(TcpClient client, X509Certificate2? certificate, Action<string> log,
-            X509Certificate2Collection? authorities = null)
+        internal static async Task HandleClientAsync(TcpClient client, ChatCertificate.Signed? certificate, Action<string> log)
         {
             using (client)
             {
@@ -211,16 +202,26 @@ namespace Vulbis.Server.Network
                 string peer = "unknown";
                 try
                 {
-                    // Disposing TLS closes its underlying socket before the catch block runs.
                     // Keep diagnostics independent of that socket, including early disposal races.
                     peer = client.Client?.RemoteEndPoint?.ToString() ?? peer;
-                    using var tls = new SslStream(client.GetStream(), false, (sender, cert, chain, errors) => true);
-                    await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
+                    // Whoever has not said who they are takes one of the few places of their address, and not for long.
+                    using var place = ConnectionGuard.Enter(client.Client);
+                    if (place == null)
                     {
-                        // Whoever signed it goes along: without it a client cannot reach an authority it knows.
-                        ServerCertificateContext = SslStreamCertificateContext.Create(certificate, authorities, offline: true),
+                        log($"[Chat Server] Rejected {peer}: too many sockets that have not signed in.");
+                        return;
+                    }
+                    bool secure = false, known = false;
+                    ConnectionGuard.CloseUnless(client.Client, ConnectionGuard.FirstFrame, () => secure, "no TLS handshake in the chat");
+                    ConnectionGuard.CloseUnless(client.Client, SignIn, () => known, "nobody signed in to the chat");
+                    using var tls = new SslStream(client.GetStream(), false);
+                    await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificateContext = certificate.Context });
+                    secure = true;
+                    await ServeAsync(tls, () =>
+                    {
+                        known = true;
+                        place.Dispose();
                     });
-                    await ServeAsync(tls);
                 }
                 catch (Exception ex)
                 {
@@ -229,15 +230,15 @@ namespace Vulbis.Server.Network
             }
         }
 
-        /// <summary>A client's whole session on the service, on a stream already past TLS.</summary>
-        internal static async Task ServeAsync(Stream stream)
+        /// <param name="signedIn">Called once, when the connection has an account.</param>
+        internal static async Task ServeAsync(Stream stream, Action? signedIn = null)
         {
             var connection = new Connection(stream);
             try
             {
                 while (true)
                 {
-                    var message = await ReadAsync(stream);
+                    var message = await ReadAsync(stream, connection.AccountId == 0 ? ConnectionGuard.UnauthenticatedFrame : MaxFrame);
                     if (message == null) break;
                     var (type, payload) = message.Value;
 
@@ -252,6 +253,7 @@ namespace Vulbis.Server.Network
                     {
                         if (type != Application) continue;
                         if (!await AuthenticateAsync(connection, payload)) break;
+                        signedIn?.Invoke();
                         continue;
                     }
 
@@ -286,12 +288,12 @@ namespace Vulbis.Server.Network
 
         // ─── the transport ───────────────────────────────────────────────────────────────────
 
-        private static async Task<(byte Type, byte[] Payload)?> ReadAsync(Stream stream)
+        private static async Task<(byte Type, byte[] Payload)?> ReadAsync(Stream stream, int largest)
         {
             var header = new byte[4];
             if (!await ReadExactAsync(stream, header)) return null;
             int length = (header[0] << 24) | (header[1] << 16) | (header[2] << 8) | header[3];
-            if (length < 5 || length > MaxFrame) throw new InvalidDataException($"Spin frame of {length} bytes.");
+            if (length < 5 || length > largest) throw new InvalidDataException($"Spin frame of {length} bytes.");
 
             var body = new byte[length - 4];
             if (!await ReadExactAsync(stream, body)) return null;
@@ -648,54 +650,6 @@ namespace Vulbis.Server.Network
         {
             try { return Encoding.UTF8.GetString(Bytes(message, number)).Trim(); }
             catch (Exception) { return ""; }
-        }
-
-        /// <summary>The certificate of a PEM file, which comes first in it, and the ones that signed it.</summary>
-        internal static (X509Certificate2 Certificate, X509Certificate2Collection Authorities) ReadCertificate(string file, string keyFile)
-        {
-            using var read = X509Certificate2.CreateFromPemFile(file, keyFile.Length == 0 ? file : keyFile);
-            var authorities = new X509Certificate2Collection();
-            authorities.ImportFromPemFile(file);
-            authorities.RemoveAt(0);
-            // Windows does not serve a key that only lives in memory.
-            return (X509CertificateLoader.LoadPkcs12(read.Export(X509ContentType.Pfx), ""), authorities);
-        }
-
-        private static X509Certificate2 GenerateSelfSignedCertificate()
-        {
-            using (var rsa = RSA.Create(2048))
-            {
-                var request = new CertificateRequest(
-                    "CN=" + PublicEndpoint.Host,
-                    rsa,
-                    HashAlgorithmName.SHA256,
-                    RSASignaturePadding.Pkcs1);
-
-                var sanBuilder = new SubjectAlternativeNameBuilder();
-                sanBuilder.AddIpAddress(IPAddress.Parse("127.0.0.1"));
-                sanBuilder.AddDnsName("localhost");
-                if (IPAddress.TryParse(PublicEndpoint.Host, out var publicAddress)) sanBuilder.AddIpAddress(publicAddress);
-                else sanBuilder.AddDnsName(PublicEndpoint.Host);
-                request.CertificateExtensions.Add(sanBuilder.Build());
-
-                request.CertificateExtensions.Add(
-                    new X509BasicConstraintsExtension(false, false, 0, false));
-
-                request.CertificateExtensions.Add(
-                    new X509KeyUsageExtension(
-                        X509KeyUsageFlags.DigitalSignature | X509KeyUsageFlags.KeyEncipherment,
-                        false));
-
-                request.CertificateExtensions.Add(
-                    new X509EnhancedKeyUsageExtension(
-                        new OidCollection { new Oid("1.3.6.1.5.5.7.3.1") },
-                        false));
-
-                var certificate = request.CreateSelfSigned(
-                    DateTimeOffset.UtcNow.AddDays(-1),
-                    DateTimeOffset.UtcNow.AddYears(5));
-                return X509CertificateLoader.LoadPkcs12(certificate.Export(X509ContentType.Pfx), "", X509KeyStorageFlags.MachineKeySet);
-            }
         }
     }
 }

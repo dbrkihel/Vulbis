@@ -45,37 +45,32 @@ sudo vulbis account create seunome --admin
 | 5555 | Entrada e lista de servidores | Sim |
 | 5556 | O jogo | Sim |
 | 6337 | Chat | Sim |
-| 8888 | API HTTP | Sim, ou atrás de HTTPS, como abaixo |
+| 80, 443 | HTTPS da API, quando houver um domínio | Sim |
+| 8888 | A API sem HTTPS | Só enquanto não houver domínio |
 | 15881 | Um launcher na mesma máquina | Não: ela nunca sai da máquina |
 
-## HTTPS para a API
+## Domínio e HTTPS
 
-Os jogadores enviam a senha para a API, e a porta 8888 é HTTP sem proteção. Na internet, coloque na frente dela um
-proxy reverso com certificado e informe o endereço dele:
-
-```bash
-sudo ./install.sh --address jogar.example.org --api-url https://jogar.example.org
-```
-
-Com um endereço `https://`, a porta 8888 fica fechada para a rede. O proxy precisa rodar na mesma máquina, encaminhar
-para `127.0.0.1:8888` e preencher `X-Forwarded-For`. Num servidor já instalado, mude `PublicApiUrl` na configuração.
-
-## Certificado do chat
-
-O jogo só abre o chat com um certificado assinado por uma autoridade conhecida, para o nome usado em `--address`. Sem
-ele, os jogadores têm tudo menos o chat. Com um do Let's Encrypt, copie-o para onde o serviço consegue ler, e repita a
-cada renovação:
+Sem isto, as senhas atravessam a internet abertas e o jogo fica sem chat. Um comando resolve os dois, com o nginx na
+frente da API e um certificado em que o jogo confia:
 
 ```bash
-sudo install -o vulbis -g vulbis -m 0640 /etc/letsencrypt/live/jogar.example.org/{fullchain,privkey}.pem /var/lib/vulbis/config/
+sudo ./https.sh play.example.org --email voce@example.org
 ```
 
-Depois acrescente à configuração e reinicie:
+O certificado vem da Let's Encrypt e se renova sozinho, sem desconectar ninguém. O domínio já precisa apontar para a
+máquina, com a porta 80 aberta. Se você tem um certificado de outro lugar, use-o, e repita quando ele for renovado:
 
-```json
-"ChatCertificate": "/var/lib/vulbis/config/fullchain.pem",
-"ChatCertificateKey": "/var/lib/vulbis/config/privkey.pem"
+```bash
+sudo ./https.sh play.example.org --certificate fullchain.pem --key privkey.pem
 ```
+
+O guia de [Hospedagem](hosting.md) vai do domínio ao firewall e diz o que fazer enquanto não há um servidor alugado.
+
+Em um sistema sem `apt`, configure o seu próprio proxy: HTTPS para o domínio, encaminhando para `127.0.0.1:8888`, com o
+cabeçalho `Host: 127.0.0.1:8888` e o `X-Forwarded-For` **substituído** pelo endereço de quem chama. Depois,
+`sudo vulbis domain play.example.org CERTIFICADO CHAVE`, com arquivos que o usuário `vulbis` consiga ler, e reinicie o
+servidor.
 
 ## Contas
 

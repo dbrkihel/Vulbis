@@ -13,6 +13,6 @@ dotnet build mods/Playerbots/Playerbots.Server.csproj -c Release --nologo -v qui
 cp artifacts/publish/Vulbis.Server/release_linux-x64/vulbis "$out/"
 cp artifacts/bin/Playerbots.Server/release/Playerbots.Server.dll mods/Playerbots/manifest.json "$out/mods/playerbots/"
 cp -r content .vulbis-root LICENSE NOTICE.md deploy/linux/. "$out/"
-chmod +x "$out/vulbis" "$out/install.sh" "$out/vulbis-command"
+chmod +x "$out/vulbis" "$out/install.sh" "$out/https.sh" "$out/vulbis-command"
 tar -C artifacts/package --owner=0 --group=0 -czf artifacts/vulbis-linux-x64.tar.gz vulbis
 ls -lh artifacts/vulbis-linux-x64.tar.gz
