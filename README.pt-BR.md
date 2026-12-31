@@ -28,6 +28,7 @@ do seu respectivo dono.
 - [Jogar em um servidor](docs/pt-BR/playing.md)
 - [Instalação no Linux](docs/pt-BR/installation.md)
 - [Dados do jogo e atualizações](docs/pt-BR/importing.md)
+- [Bots](docs/pt-BR/bots.md)
 - [Compilar e testar](docs/pt-BR/building.md)
 - [Roteiro](docs/pt-BR/roadmap.md)
 - [Arquitetura](docs/pt-BR/architecture.md)

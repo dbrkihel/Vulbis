@@ -90,7 +90,7 @@ true`.
 | `/var/lib/vulbis/config/server_settings.json` | Settings |
 | `/var/lib/vulbis/data` | Accounts, characters and the world |
 | `/var/lib/vulbis/imported` | Data built from a client |
-| `/var/lib/vulbis/mods` | Optional modules |
+| `/var/lib/vulbis/mods` | Optional modules, such as the [bots](bots.md) |
 | `/var/backups/vulbis` | Backups |
 
 After changing a setting: `sudo systemctl restart vulbis`.

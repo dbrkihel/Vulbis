@@ -99,6 +99,13 @@ def problems(name, data):
             yield f"is not valid JSON: {error}"
 
 
+def undocumented(manifest, guide):
+    """The settings of a module its guide does not list with their default."""
+    for field in json.loads(manifest)["settings"]["fields"]:
+        if "default" in field and field["key"] != "Enabled" and f"| `{field['key']}` | {json.dumps(field['default'])} |" not in guide:
+            yield f"does not list the setting {field['key']} with its default"
+
+
 def main():
     staged = "--staged" in sys.argv[1:]
     found = 0
@@ -110,6 +117,11 @@ def main():
         for problem in problems(name, data):
             print(f"{name}: {problem}")
             found += 1
+    if manifest := read("mods/Playerbots/manifest.json", staged):
+        for guide in ("docs/en/bots.md", "docs/pt-BR/bots.md"):
+            for problem in undocumented(manifest, (read(guide, staged) or b"").decode("utf-8")):
+                print(f"{guide}: {problem}")
+                found += 1
     print(f"{len(names)} file(s) checked, {found} problem(s).")
     return 1 if found else 0
 

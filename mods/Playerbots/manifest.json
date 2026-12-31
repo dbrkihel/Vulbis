@@ -13,7 +13,8 @@
     "name": "Playerbots",
     "title": {
       "en": "Playerbots",
-      "fr": "Playerbots"
+      "fr": "Playerbots",
+      "pt": "Bots"
     },
     "fields": [
       {
@@ -21,7 +22,8 @@
         "default": false,
         "label": {
           "fr": "Activer Playerbots",
-          "en": "Enable Playerbots"
+          "en": "Enable Playerbots",
+          "pt": "Ativar os bots"
         },
         "hint": {
           "fr": "Population persistante, chargée progressivement. Les personnages et leurs ressources restent sauvegardés lorsque le mod est désactivé.",
@@ -33,7 +35,8 @@
         "default": 700,
         "label": {
           "fr": "Nombre de bots",
-          "en": "Bot population"
+          "en": "Bot population",
+          "pt": "Número de bots"
         },
         "minimum": 1,
         "maximum": 10000,
@@ -49,7 +52,8 @@
         "default": 0,
         "label": {
           "fr": "Nombre de bots aux heures creuses",
-          "en": "Bot population at the quietest hour"
+          "en": "Bot population at the quietest hour",
+          "pt": "Número de bots na hora mais vazia"
         },
         "minimum": 0,
         "maximum": 10000,
@@ -65,7 +69,8 @@
         "default": 0,
         "label": {
           "fr": "Personnages qui se relaient",
-          "en": "Characters taking turns"
+          "en": "Characters taking turns",
+          "pt": "Personagens que se revezam"
         },
         "minimum": 0,
         "maximum": 10000,
@@ -81,7 +86,8 @@
         "default": 24,
         "label": {
           "fr": "Décisions autonomes par seconde",
-          "en": "Background decisions per second"
+          "en": "Background decisions per second",
+          "pt": "Decisões por segundo"
         },
         "minimum": 1,
         "maximum": 500,
@@ -93,7 +99,8 @@
         "default": 32,
         "label": {
           "fr": "Activités autonomes simultanées",
-          "en": "Concurrent background activities"
+          "en": "Concurrent background activities",
+          "pt": "Atividades ao mesmo tempo"
         },
         "minimum": 1,
         "maximum": 256,
@@ -105,7 +112,8 @@
         "default": 16,
         "label": {
           "fr": "Bots en combat autonome ou en attente PvP",
-          "en": "Bots fighting autonomously or waiting for PvP"
+          "en": "Bots fighting autonomously or waiting for PvP",
+          "pt": "Bots em combate por conta própria"
         },
         "minimum": 0,
         "maximum": 256,
@@ -121,7 +129,8 @@
         "default": 500,
         "label": {
           "fr": "Intervalle des connexions (ms)",
-          "en": "Connection interval (ms)"
+          "en": "Connection interval (ms)",
+          "pt": "Intervalo entre entradas (ms)"
         },
         "minimum": 100,
         "maximum": 60000,
@@ -133,7 +142,8 @@
         "default": 5000,
         "label": {
           "fr": "Pause minimale près des joueurs (ms)",
-          "en": "Minimum think interval near players (ms)"
+          "en": "Minimum think interval near players (ms)",
+          "pt": "Pausa mínima perto dos jogadores (ms)"
         },
         "minimum": 1000,
         "maximum": 60000,
@@ -145,7 +155,8 @@
         "default": 30000,
         "label": {
           "fr": "Pause loin des joueurs (ms)",
-          "en": "Think interval away from players (ms)"
+          "en": "Think interval away from players (ms)",
+          "pt": "Pausa longe dos jogadores (ms)"
         },
         "minimum": 1000,
         "maximum": 300000,
@@ -157,7 +168,8 @@
         "default": true,
         "label": {
           "fr": "Réserve pour la recherche de donjons",
-          "en": "Dungeon finder reserve"
+          "en": "Dungeon finder reserve",
+          "pt": "Reserva para a busca de calabouços"
         }
       },
       {
@@ -165,7 +177,8 @@
         "default": 20,
         "label": {
           "fr": "Réserve de donjon (%)",
-          "en": "Dungeon reserve (%)"
+          "en": "Dungeon reserve (%)",
+          "pt": "Reserva para calabouços (%)"
         },
         "minimum": 1,
         "maximum": 100,
@@ -177,7 +190,8 @@
         "default": 10,
         "label": {
           "fr": "Délai visé pour compléter une recherche (s)",
-          "en": "Target dungeon recruitment delay (s)"
+          "en": "Target dungeon recruitment delay (s)",
+          "pt": "Tempo para completar o grupo (s)"
         },
         "minimum": 1,
         "maximum": 120,
@@ -193,7 +207,8 @@
         "default": 1,
         "label": {
           "fr": "Niveau initial minimum",
-          "en": "Minimum initial level"
+          "en": "Minimum initial level",
+          "pt": "Nível inicial mínimo"
         },
         "minimum": 1,
         "maximum": 200,
@@ -210,7 +225,8 @@
         "default": 200,
         "label": {
           "fr": "Niveau initial maximum",
-          "en": "Maximum initial level"
+          "en": "Maximum initial level",
+          "pt": "Nível inicial máximo"
         },
         "minimum": 1,
         "maximum": 200,
@@ -227,7 +243,8 @@
         "default": true,
         "label": {
           "fr": "Joueurs expérimentés autour d'Astrub",
-          "en": "Experienced players around Astrub"
+          "en": "Experienced players around Astrub",
+          "pt": "Jogadores experientes em volta de Astrub"
         },
         "hint": {
           "fr": "À leur création, les personnages au-dessus du niveau 1 sont répartis autour du zaap d'Astrub. Ceux de niveau 1 commencent toujours par le tutoriel d'Incarnam.",
@@ -239,7 +256,8 @@
         "default": true,
         "label": {
           "fr": "Quêtes autonomes",
-          "en": "Autonomous quests"
+          "en": "Autonomous quests",
+          "pt": "Missões"
         }
       },
       {
@@ -288,7 +306,8 @@
         "default": false,
         "label": {
           "fr": "Achats, ventes et artisanat",
-          "en": "Buying, selling and crafting"
+          "en": "Buying, selling and crafting",
+          "pt": "Compra e venda no mercado"
         }
       },
       {
@@ -296,7 +315,8 @@
         "default": true,
         "label": {
           "fr": "Panoplie initiale des bots",
-          "en": "Initial bot equipment"
+          "en": "Initial bot equipment",
+          "pt": "Equipamento inicial dos bots"
         },
         "hint": {
           "fr": "Panoplie de rattrapage une fois par bot; les objets ne sont pas revendus a l'HDV.",
@@ -308,7 +328,8 @@
         "default": true,
         "label": {
           "fr": "Vie de guilde",
-          "en": "Guild activities"
+          "en": "Guild activities",
+          "pt": "Guildas"
         }
       },
       {
@@ -316,7 +337,8 @@
         "default": true,
         "label": {
           "fr": "Duels entre bots",
-          "en": "Duels between bots"
+          "en": "Duels between bots",
+          "pt": "Duelos entre bots"
         }
       },
       {
@@ -324,7 +346,8 @@
         "default": true,
         "label": {
           "fr": "Kolizéum",
-          "en": "Koliseum"
+          "en": "Koliseum",
+          "pt": "Coliseu"
         }
       },
       {
@@ -332,7 +355,8 @@
         "default": true,
         "label": {
           "fr": "Récolte",
-          "en": "Gathering"
+          "en": "Gathering",
+          "pt": "Coleta"
         }
       },
       {
@@ -367,7 +391,8 @@
         "default": true,
         "label": {
           "fr": "Exploration du monde",
-          "en": "World exploration"
+          "en": "World exploration",
+          "pt": "Exploração do mundo"
         }
       },
       {
@@ -375,7 +400,8 @@
         "default": false,
         "label": {
           "fr": "Messages contextuels discrets",
-          "en": "Restrained contextual messages"
+          "en": "Restrained contextual messages",
+          "pt": "Conversa no chat"
         }
       },
       {
@@ -383,7 +409,8 @@
         "default": 25,
         "label": {
           "fr": "Budget HDV par visite (%)",
-          "en": "Marketplace budget per visit (%)"
+          "en": "Marketplace budget per visit (%)",
+          "pt": "Orçamento por visita ao mercado (%)"
         },
         "minimum": 1,
         "maximum": 50,
@@ -400,7 +427,8 @@
         "default": 3,
         "label": {
           "fr": "Mises en vente par visite",
-          "en": "Listings per visit"
+          "en": "Listings per visit",
+          "pt": "Vendas por visita"
         },
         "minimum": 0,
         "maximum": 10,
@@ -412,7 +440,8 @@
         "default": 30,
         "label": {
           "fr": "Pause entre visites HDV (min)",
-          "en": "Interval between marketplace visits (min)"
+          "en": "Interval between marketplace visits (min)",
+          "pt": "Pausa entre visitas ao mercado (min)"
         },
         "minimum": 5,
         "maximum": 1440,
@@ -424,7 +453,8 @@
         "default": 90,
         "label": {
           "fr": "Actions HDV par minute, tous bots",
-          "en": "Marketplace actions per minute, whole population"
+          "en": "Marketplace actions per minute, whole population",
+          "pt": "Ações no mercado por minuto, todos os bots"
         },
         "minimum": 1,
         "maximum": 3600,
@@ -436,7 +466,8 @@
         "default": 15,
         "label": {
           "fr": "Pause entre initiatives sociales (min)",
-          "en": "Social activity interval (min)"
+          "en": "Social activity interval (min)",
+          "pt": "Pausa entre iniciativas sociais (min)"
         },
         "minimum": 1,
         "maximum": 1440,
@@ -462,7 +493,8 @@
         "type": "status",
         "label": {
           "fr": "État de la population",
-          "en": "Population status"
+          "en": "Population status",
+          "pt": "Situação da população"
         }
       }
     ]

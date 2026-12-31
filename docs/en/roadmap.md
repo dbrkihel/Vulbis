@@ -51,8 +51,8 @@ Each stage ends with something that can be used and checked. A stage starts when
 **Done when** an outside security review finds nothing serious open.
 
 ## 7. Bots
-- [ ] Separate module, off by default.
-- [ ] One documented configuration file.
+- [x] Separate module, off by default.
+- [x] Documented settings, in the server's own file.
 
 **Done when** the server behaves the same with the module off or absent.
 

@@ -28,6 +28,7 @@ trademark of its owner.
 - [Playing on a server](docs/en/playing.md)
 - [Installing on Linux](docs/en/installation.md)
 - [Game data and updates](docs/en/importing.md)
+- [Bots](docs/en/bots.md)
 - [Building and testing](docs/en/building.md)
 - [Roadmap](docs/en/roadmap.md)
 - [Architecture](docs/en/architecture.md)

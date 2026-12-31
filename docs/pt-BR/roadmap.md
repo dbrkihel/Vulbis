@@ -52,8 +52,8 @@ computador joga nele.
 **Pronto quando** uma revisão de segurança externa não encontra nada grave em aberto.
 
 ## 7. Bots
-- [ ] Módulo separado, desligado por padrão.
-- [ ] Um arquivo de configuração documentado.
+- [x] Módulo separado, desligado por padrão.
+- [x] Opções documentadas, no arquivo do próprio servidor.
 
 **Pronto quando** o servidor se comporta igual com o módulo desligado ou ausente.
 
