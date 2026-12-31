@@ -40,7 +40,8 @@ do seu respectivo dono.
 - [Compilar e testar](docs/pt-BR/building.md)
 - [Roteiro](docs/pt-BR/roadmap.md)
 - [Arquitetura](docs/pt-BR/architecture.md)
-- [Como contribuir](CONTRIBUTING.pt-BR.md)
+- [Como contribuir](CONTRIBUTING.pt-BR.md): issues e pull requests, passo a passo
+- [Diretrizes de desenvolvimento](docs/pt-BR/guidelines.md)
 - [Segurança](SECURITY.md)
 
 ## Licença

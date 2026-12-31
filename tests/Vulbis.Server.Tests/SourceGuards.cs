@@ -2,9 +2,11 @@ using Vulbis.Launcher;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
+using Xunit;
 
-namespace Vulbis.Server
+namespace Vulbis.Server.Tests
 {
     /// <summary>
     /// The guards that look at the SOURCE CODE, not at what the program does.
@@ -12,7 +14,7 @@ namespace Vulbis.Server
     /// They catch the kind of failure that gives no error anywhere: a database query not filtered
     /// by owner, a password written in the code itself, an ownership check that switches itself
     /// off. None of that breaks a game, it does not show in the log and it is not noticed playing;
-    /// it is only seen by reading, and that is why it is read here at every start.
+    /// it is only seen by reading, and that is why it is read here.
     ///
     /// It is checked on the text and not by running it, on purpose. Testing the owner part for real
     /// would need setting up a database with two characters in here, and what is to be avoided is
@@ -22,7 +24,7 @@ namespace Vulbis.Server
     /// Each guard says what it broke back then. If one fires, that is what has to be read before
     /// touching anything.
     /// </summary>
-    public static class SecurityGuardTests
+    public sealed class SourceGuards
     {
         /// <summary>A code file that was read, with its path.</summary>
         public readonly struct Fuente
@@ -33,17 +35,52 @@ namespace Vulbis.Server
             public string Nombre => Path.GetFileName(Ruta);
         }
 
-        public static void Run(List<Fuente> fuentes)
+        private static readonly Lazy<List<Fuente>> Sources = new(ReadSources);
+
+        public static TheoryData<string> Guards() => [.. Every.Keys];
+
+        private static readonly Dictionary<string, Action<List<Fuente>>> Every = new()
         {
-            AssertItemQueriesAreScopedToOwner(fuentes);
-            AssertNoPlaintextPasswordComparison(fuentes);
-            AssertNoSeededCredentials(fuentes);
-            AssertOwnershipChecksAreNotSelfDisabling(fuentes);
-            AssertLengthPrefixIsCapped(fuentes);
-            AssertSecretsAreNotLogged(fuentes);
-            AssertGuardsThrowInsteadOfReturning(fuentes);
-            AssertDataFilesGoThroughPaths(fuentes);
-            AssertCachedSpellDataIsNotMutated(fuentes);
+            [nameof(AssertNoCaptureLiterals)] = AssertNoCaptureLiterals,
+            [nameof(AssertItemQueriesAreScopedToOwner)] = AssertItemQueriesAreScopedToOwner,
+            [nameof(AssertNoPlaintextPasswordComparison)] = AssertNoPlaintextPasswordComparison,
+            [nameof(AssertNoSeededCredentials)] = AssertNoSeededCredentials,
+            [nameof(AssertOwnershipChecksAreNotSelfDisabling)] = AssertOwnershipChecksAreNotSelfDisabling,
+            [nameof(AssertLengthPrefixIsCapped)] = AssertLengthPrefixIsCapped,
+            [nameof(AssertSecretsAreNotLogged)] = AssertSecretsAreNotLogged,
+            [nameof(AssertGuardsThrowInsteadOfReturning)] = AssertGuardsThrowInsteadOfReturning,
+            [nameof(AssertDataFilesGoThroughPaths)] = AssertDataFilesGoThroughPaths,
+            [nameof(AssertCachedSpellDataIsNotMutated)] = AssertCachedSpellDataIsNotMutated,
+        };
+
+        [Theory]
+        [MemberData(nameof(Guards))]
+        public void The_code_keeps(string guard) => Every[guard](Sources.Value);
+
+        /// <summary>
+        /// Everything that runs in a server or in a player's computer. With no code to read it fails: for a long time
+        /// these guards looked in folders that had moved, and said nothing.
+        /// </summary>
+        private static List<Fuente> ReadSources()
+        {
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root != null && !File.Exists(Path.Combine(root.FullName, "Vulbis.slnx"))) root = root.Parent;
+            Assert.NotNull(root);
+            var files = new[] { "src", "mods" }
+                .SelectMany(folder => Directory.GetFiles(Path.Combine(root.FullName, folder), "*.cs", SearchOption.AllDirectories))
+                .Where(file => !file.Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin"))
+                .Select(file => new Fuente(file, File.ReadAllText(file))).ToList();
+            Assert.True(files.Count > 500, $"Only {files.Count} code files were found in {root.FullName}.");
+            return files;
+        }
+
+        /// <summary>Names and coordinates that only a capture of somebody's session would bring.</summary>
+        private static void AssertNoCaptureLiterals(List<Fuente> fuentes)
+        {
+            foreach (var f in fuentes)
+                foreach (string literal in new[] { "-20003", "\"Fortellon\"" })
+                    if (f.Texto.Contains(literal))
+                        throw new InvalidOperationException($"[SecurityGuard FAILED] '{f.Nombre}' carries the capture literal '{literal}'.");
         }
 
         // ─── Items and their owner ─────────────────────────────────────────────────────

@@ -1,0 +1,35 @@
+name: Suggestion / Sugestão
+description: An idea for the project. / Uma ideia para o projeto.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does it solve, and for whom? / Que problema isso resolve, e para quem?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea / Sua ideia
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to make it? / Você gostaria de fazer?
+      options:
+        - "Yes / Sim"
+        - "With help / Com ajuda"
+        - "No / Não"
+    validations:
+      required: true
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before sending / Antes de enviar
+      options:
+        - label: I searched the open and closed issues. / Procurei nas issues abertas e fechadas.
+          required: true
+        - label: There are no accounts, passwords, addresses or game files here. / Não há contas, senhas, endereços nem arquivos do jogo aqui.
+          required: true

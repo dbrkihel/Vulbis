@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Security flaw / Falha de segurança
+    url: https://github.com/dbrkihel/Vulbis/security/advisories/new
+    about: Private, never an issue. / Em particular, nunca em uma issue.
+  - name: Guides / Guias
+    url: https://github.com/dbrkihel/Vulbis#documentation
+    about: Installing, playing and hosting. / Instalar, jogar e hospedar.

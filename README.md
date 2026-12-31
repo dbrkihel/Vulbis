@@ -39,7 +39,8 @@ trademark of its owner.
 - [Building and testing](docs/en/building.md)
 - [Roadmap](docs/en/roadmap.md)
 - [Architecture](docs/en/architecture.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](CONTRIBUTING.md): issues and pull requests, step by step
+- [Development guidelines](docs/en/guidelines.md)
 - [Security](SECURITY.md)
 
 ## Licence

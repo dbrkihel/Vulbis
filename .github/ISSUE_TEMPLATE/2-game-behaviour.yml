@@ -1,0 +1,56 @@
+name: Game behaviour / Comportamento do jogo
+description: A quest, spell, monster, item or map is not as in the game. / Uma missão, feitiço, monstro, item ou mapa não está como no jogo.
+labels: [game behaviour]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: What it is about / Do que se trata
+      options:
+        - Quest or dialogue / Missão ou diálogo
+        - Combat, spell or monster / Combate, feitiço ou monstro
+        - Item, craft or market / Item, ofício ou mercado
+        - Map, door or transport / Mapa, porta ou transporte
+        - Dungeon / Masmorra
+        - Other / Outro
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: Name and numeric ID / Nome e ID numérico
+      description: What you know of the quest, character, spell, item or map. / O que você souber da missão, personagem, feitiço, item ou mapa.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What happens on Vulbis / O que acontece no Vulbis
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen / O que deveria acontecer
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: How do you know? / Como você sabe?
+      description: "A guide, a video, playing it. If it is from memory, say so: it helps too. No network captures. / Um guia, um vídeo, jogando. Se for de memória, diga: também ajuda. Nada de gravações de rede."
+    validations:
+      required: true
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before sending / Antes de enviar
+      options:
+        - label: I searched the open and closed issues. / Procurei nas issues abertas e fechadas.
+          required: true
+        - label: There are no accounts, passwords, addresses or game files here. / Não há contas, senhas, endereços nem arquivos do jogo aqui.
+          required: true

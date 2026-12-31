@@ -7,6 +7,9 @@
     <PackageLicenseExpression>GPL-3.0-only</PackageLicenseExpression>
     <NeutralLanguage>en</NeutralLanguage>
     <UseArtifactsOutput>true</UseArtifactsOutput>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <!-- A package with a high or critical flaw stops the automatic checks, not somebody building at home. -->
+    <WarningsAsErrors Condition="'$(CI)' == 'true'">$(WarningsAsErrors);NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
 
   <!-- The client this build speaks. Each one is a folder of Profiles in the two protocol projects. -->

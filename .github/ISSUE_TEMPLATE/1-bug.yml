@@ -1,0 +1,60 @@
+name: Bug report / Relato de defeito
+description: Something is broken in the server, the launcher or the tools. / Algo está quebrado no servidor, no launcher ou nas ferramentas.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A security flaw? Stop here** and use [Report a vulnerability](https://github.com/dbrkihel/Vulbis/security/advisories/new). / **É uma falha de segurança? Pare aqui** e use [Report a vulnerability](https://github.com/dbrkihel/Vulbis/security/advisories/new).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where / Onde
+      options:
+        - Server / Servidor
+        - Launcher
+        - Installation and hosting / Instalação e hospedagem
+        - Importer / Importador
+        - Bots
+        - Documentation / Documentação
+        - I do not know / Não sei
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Passos para repetir
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / O que aconteceu, e o que você esperava?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Vulbis version or commit, and system / Versão ou commit do Vulbis, e sistema
+      placeholder: 51d6d66, Debian 13
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / Registro
+      description: "On the server: `journalctl -u vulbis -n 100`. Remove accounts, addresses and passwords first. / No servidor: `journalctl -u vulbis -n 100`. Tire antes contas, endereços e senhas."
+      render: text
+  - type: checkboxes
+    id: before
+    attributes:
+      label: Before sending / Antes de enviar
+      options:
+        - label: I searched the open and closed issues. / Procurei nas issues abertas e fechadas.
+          required: true
+        - label: There are no accounts, passwords, addresses or game files here. / Não há contas, senhas, endereços nem arquivos do jogo aqui.
+          required: true
