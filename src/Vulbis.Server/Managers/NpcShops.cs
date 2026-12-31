@@ -93,8 +93,7 @@ namespace Vulbis.Server.Managers
                 LoadEffects(distinct);
 
                 int fromTemplate = distinct.Count(gid => !_prices.ContainsKey(gid) && TemplatePriceOf(gid) > 0);
-                int atDefault = distinct.Count(gid => !_prices.ContainsKey(gid) && TemplatePriceOf(gid) <= 0
-                    && _byNpc.Any(shop => shop.Value.Contains(gid) && Stalls.Of(shop.Key) is not { Least: > 0 }));
+                int atDefault = distinct.Count(gid => !_prices.ContainsKey(gid) && TemplatePriceOf(gid) <= 0);
                 Console.WriteLine($"[Shops] {_byNpc.Count} vendors, {Items} distinct items, " +
                                   $"{_effects.Count} with effects; {fromTemplate} priced from their template, " +
                                   $"{atDefault} at {DefaultPrice} kama (no price anywhere).");
@@ -336,7 +335,7 @@ namespace Vulbis.Server.Managers
             => _prices.TryGetValue(gid, out long price) ? price : TemplateOrDefaultPriceOf(gid);
 
         public static long PriceOf(int npcId, int gid)
-            => CataloguePriceOf(npcId, gid) ?? Math.Max(TemplateOrDefaultPriceOf(gid), Stalls.Of(npcId)?.Least ?? 0);
+            => CataloguePriceOf(npcId, gid) ?? TemplateOrDefaultPriceOf(gid);
 
         /// <summary>The price a catalogue writes for the item at that vendor, or null when none does.</summary>
         internal static long? CataloguePriceOf(int npcId, int gid)

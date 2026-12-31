@@ -82,18 +82,6 @@ true`.
 A new server has stalls beside Amakna Village's zaap that sell nearly every piece of equipment. To leave equipment to
 crafting, monsters and trade, set `"VillageStalls": false`.
 
-## Characters of your own
-
-To put a character on a map of this server alone, or take one away, write `/var/lib/vulbis/config/npc_spawns.json` and
-restart. An update never touches it:
-
-```json
-{ "spawns": [
-  {"npc": 100, "map": 88212759, "cell": 300, "orientation": 3},
-  {"npc": 101, "map": 88212759, "cell": 310, "remove": true}
-] }
-```
-
 ## Where things are
 
 | Path | What it holds |

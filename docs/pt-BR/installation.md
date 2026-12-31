@@ -82,18 +82,6 @@ true`.
 Um servidor novo tem bancas ao lado do zaap da Vila de Amakna, que vendem quase todos os equipamentos. Para deixar os
 equipamentos por conta do ofício, dos monstros e das trocas, use `"VillageStalls": false`.
 
-## Personagens só seus
-
-Para pôr um personagem num mapa só deste servidor, ou tirar um, escreva `/var/lib/vulbis/config/npc_spawns.json` e
-reinicie. As atualizações nunca mexem nele:
-
-```json
-{ "spawns": [
-  {"npc": 100, "map": 88212759, "cell": 300, "orientation": 3},
-  {"npc": 101, "map": 88212759, "cell": 310, "remove": true}
-] }
-```
-
 ## Onde fica cada coisa
 
 | Caminho | O que guarda |

@@ -72,7 +72,7 @@ namespace Vulbis.World.Content
     /// <remarks>
     /// The base is imported/npc_spawns.json: whom the client's quests put on a map, on a cell the importer
     /// chooses, since no client says it (tools/importer/people.py). On top goes content/npcs/spawns.json: who else there
-    /// is, where they really stand, and whom to take away. Last comes config/npc_spawns.json, which one server keeps for itself.
+    /// is, where they really stand, and whom to take away.
     /// </remarks>
     public static class NpcSpawnContent
     {
@@ -85,13 +85,11 @@ namespace Vulbis.World.Content
         /// <summary>
         /// Reads the layers and merges them.
         /// </summary>
-        public static ContentStore<NpcSpawnKey, NpcSpawn> Load(string? derivedPath, string? authoredPath, Action<string>? report = null,
-                                                                   string? serverPath = null)
+        public static ContentStore<NpcSpawnKey, NpcSpawn> Load(string? derivedPath, string? authoredPath, Action<string>? report = null)
         {
             var store = new ContentStore<NpcSpawnKey, NpcSpawn>();
             ReadDerived(store, derivedPath, report);
             ReadAuthored(store, authoredPath, report);
-            ReadAuthored(store, serverPath, report);
             return store;
         }
 

@@ -293,7 +293,7 @@ namespace Vulbis.Server.Managers
             var spawns = Vulbis.World.Content.NpcSpawnContent.Load(
                 Paths.NpcSpawnsJson,
                 Paths.ContentFile(Vulbis.World.Content.NpcSpawnContent.AuthoredFile),
-                Console.WriteLine, Paths.ServerNpcSpawnsFile);
+                Console.WriteLine);
 
             if (spawns.Count == 0)
             {
