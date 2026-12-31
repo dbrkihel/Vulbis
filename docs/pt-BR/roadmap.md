@@ -39,6 +39,11 @@ computador joga nele.
 **Pronto quando** um servidor nasce de uma pasta de dados vazia e um cliente, sem nada copiado à mão.
 
 ## 5. MariaDB
+Das 162 tabelas do servidor, 30 são do jogo, que só o importador muda, e 132 são de contas e personagens. Nas consultas que
+conseguimos classificar, só duas migrações usam as duas. O plano é separá-las primeiro: as do jogo ficam em um arquivo local, e só
+as dos jogadores vão para o MariaDB.
+
+- [ ] Dados do jogo e jogadores em bancos separados.
 - [ ] Esquema e migrações com versão.
 - [ ] Contas, personagens e mercado migrados, com uma transação por operação.
 - [ ] Ferramenta que converte um servidor SQLite existente.

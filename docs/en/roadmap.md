@@ -38,6 +38,11 @@ Each stage ends with something that can be used and checked. A stage starts when
 **Done when** a server starts from an empty data folder and a client, with nothing copied by hand.
 
 ## 5. MariaDB
+Of the 162 tables of the server, 30 are the game's, which only the importer changes, and 132 belong to accounts and
+characters. In the queries we could classify, only two migrations use both. The plan is to split them first: the game's stay in a
+local file, and only the players' go to MariaDB.
+
+- [ ] Game data and players in separate databases.
 - [ ] Schema and versioned migrations.
 - [ ] Accounts, characters and market moved, with one transaction per operation.
 - [ ] Tool that converts an existing SQLite server.

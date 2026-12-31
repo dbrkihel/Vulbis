@@ -168,6 +168,26 @@ def merge_maps(data, db, assets, text, version):
     return dict(map_metadata=len(info), map_geometry=len(maps), placements=len(placements))
 
 
+# What a world is made of. Every other table is of somebody who played on the server the data came from.
+GAME = {
+    'DungeonRooms', 'Dungeons', 'Effects', 'InteractiveTeleports', 'ItemEffects', 'ItemTemplates', 'Jobs', 'MapMobs',
+    'MapPositions', 'MapScrolls', 'MapSubareas', 'MapTemplates', 'MonsterTemplates', 'Monsters', 'NpcSpawns', 'NpcTemplates',
+    'RecipeIngredients', 'Recipes', 'Servers', 'SkillCraftableItems', 'SkillModifiableItemTypes', 'Skills', 'SpellLevels',
+    'SpellTemplates', 'SpellVariants', 'Spells', 'SubAreaTemplates', 'Subareas', 'Translations',
+}
+
+
+def leave_only_the_game(db):
+    """Empties the players' tables: their characters, items and guilds are nobody's on another server."""
+    tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")]
+    counted = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'").fetchone()
+    for table in tables:
+        if table not in GAME:
+            db.execute(f'DELETE FROM "{table}"')
+            if counted:
+                db.execute('DELETE FROM sqlite_sequence WHERE name = ?', (table,))
+
+
 def client_version(client):
     """The version a client says it is, and the Unity it was made with, which its bundles leave out."""
     streaming = client / 'Dofus_Data/StreamingAssets'
@@ -210,6 +230,7 @@ def build(client, previous, output, language):
             with db:
                 counts.update(merge_maps(data, db, assets, text, version))
                 counts.update(catalogue.world(db, tables, text))
+                leave_only_the_game(db)
                 db.executemany('INSERT OR REPLACE INTO Translations (Key,Text) VALUES (?,?)', text.items())
             if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
                 raise ValueError('The new world database is damaged')

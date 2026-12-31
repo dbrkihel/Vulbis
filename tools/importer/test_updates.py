@@ -68,6 +68,16 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(check_content.missing(content, *check_content.known(self.root / 'new')),
                          {('item', 99): ('unknown', ['dialogues.json']), ('npc', 8): ('only in an earlier client', ['dialogues.json'])})
 
+    def test_who_played_on_the_earlier_server_does_not_come_along(self):
+        with closing(sqlite3.connect(self.root / 'new.db')) as db:
+            db.executescript('CREATE TABLE Characters (Id INTEGER PRIMARY KEY AUTOINCREMENT, Name); CREATE TABLE Guilds (Id INTEGER PRIMARY KEY);'
+                             "INSERT INTO Characters VALUES (900, 'somebody'); INSERT INTO Guilds VALUES (1);")
+            importer.leave_only_the_game(db)
+            rows = {name: db.execute(f'SELECT COUNT(*) FROM {name}').fetchone()[0] for name in ('Characters', 'Guilds', 'ItemTemplates', 'NpcTemplates')}
+            self.assertEqual(rows, dict(Characters=0, Guilds=0, ItemTemplates=3, NpcTemplates=2))
+            # Nor does the count of the ids they had.
+            self.assertEqual(db.execute("INSERT INTO Characters (Name) VALUES ('new') RETURNING Id").fetchone(), (1,))
+
     def test_the_client_says_its_version_and_its_editor(self):
         data = self.root / 'Dofus_Data'
         (data / 'StreamingAssets').mkdir(parents=True)
