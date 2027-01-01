@@ -216,11 +216,24 @@ namespace Vulbis.Server.Network
         {
             if (!IsAuthenticated || !HasCharacter)
                 throw new InvalidOperationException("A session needs an account and character before entering the world.");
+            bool came = !IsInWorld;
             IsInWorld = true;
+            if (came) TellOfPlayer(came);
+        }
+
+        private void TellOfPlayer(bool came)
+        {
+            if (Quiet) return;
+            int others = SessionRegistry.InWorld().Count(s => !s.Quiet && s.Id != Id);
+            int now = came ? others + 1 : others;
+            string who = $"{State.CharacterName} ({State.CharacterLevel})";
+            Diagnostics.ConsoleView.Notice(Diagnostics.LogKind.Player,
+                $"{who} {(came ? "came in" : "left")}. Playing now: {now}.", $"{who} {(came ? "entrou" : "saiu")}. Jogando agora: {now}.");
         }
 
         public void LeaveWorld()
         {
+            if (IsInWorld) TellOfPlayer(came: false);
             WatchingLobbyBoard = false;
             QuestStateService.ClearProgress(this);
             State.LeaveMap();

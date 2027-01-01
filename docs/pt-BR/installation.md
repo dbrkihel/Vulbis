@@ -104,13 +104,21 @@ personagens por conta, nenhum bônus. O que o jogo não tem fica desligado até 
 | `/var/lib/vulbis/mods` | Módulos opcionais, como os [bots](bots.md) e o [mercado simulado](market.md) |
 | `/var/backups/vulbis` | Backups |
 
-Depois de mudar uma configuração: `sudo systemctl restart vulbis`.
+Depois de mudar uma configuração: `sudo systemctl restart vulbis`. Depois do primeiro `vulbis module`, as opções de cada
+módulo ficam em `/var/lib/vulbis/mods/config/<módulo>.json`.
+
+O log fala a língua de `WindowLanguage`: `en` ou `pt`. Cada linha fica guardada em
+`/var/lib/vulbis/logs/emulator_console.log`.
 
 ## No dia a dia
 
 ```bash
 systemctl status vulbis                          # está ligado?
-journalctl -u vulbis -f                          # as mensagens dele
+sudo vulbis log                                  # o que está acontecendo, ao vivo e colorido
+sudo vulbis log --essential                      # só o que importa: quem entra, módulos, erros
+sudo vulbis log --all                            # também os pacotes de rede e cada lote do mercado
+sudo vulbis modules                              # quais módulos estão ligados
+sudo vulbis module playerbots on                 # ou off; depois, sudo systemctl restart vulbis
 sudo vulbis account create amigo                 # conta de um jogador
 sudo vulbis account role amigo moderator         # player, moderator, padawan, master ou admin
 sudo vulbis help

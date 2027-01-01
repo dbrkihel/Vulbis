@@ -164,7 +164,9 @@ namespace Vulbis.Server.Handlers
         public static async Task ChangedAsync(Anomalies.Anomaly anomaly, bool open)
         {
             long closes = open ? Anomalies.ClosesMs(anomaly.SubAreaId) : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-            Console.WriteLine($"[Anomalies] Subarea {anomaly.SubAreaId}: {(open ? "open" : "closed")}.");
+            string zone = DatabaseManager.GetSubAreaName(anomaly.SubAreaId, Diagnostics.ConsoleView.Portuguese ? "pt" : "en");
+            Diagnostics.ConsoleView.Notice(Diagnostics.LogKind.Anomaly, $"{(open ? "Opened" : "Closed")}: {zone} (level {anomaly.Level}).",
+                $"{(open ? "Abriu" : "Fechou")}: {zone} (nível {anomaly.Level}).");
             var told = SessionRegistry.InWorld().Where(s => !s.State.IsInFight).ToList();
             if (told.Count > 0) await SessionRegistry.SendToAsync(told, new Game.AnomalyStateEvent(anomaly.SubAreaId, open, closes));
         }

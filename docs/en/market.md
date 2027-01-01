@@ -8,6 +8,8 @@ is **off** until you turn it on. It does not need the [bots](bots.md), nor they 
 
 ## Turn it on
 
+`sudo vulbis module simulated-market on`, then `sudo systemctl restart vulbis`. Or by hand:
+
 In `/var/lib/vulbis/config/server_settings.json`:
 
 ```json

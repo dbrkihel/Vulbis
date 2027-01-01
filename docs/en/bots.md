@@ -7,6 +7,8 @@ optional module. It comes with the server and is **off** until you turn it on.
 
 ## Turn them on
 
+`sudo vulbis module playerbots on`, then `sudo systemctl restart vulbis`. Or by hand:
+
 In `/var/lib/vulbis/config/server_settings.json`:
 
 ```json

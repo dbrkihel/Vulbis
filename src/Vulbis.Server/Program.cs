@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Vulbis.Server.Diagnostics;
 using Vulbis.Server.Network;
 using Vulbis.Server.Handlers;
 using Vulbis.Server.Mods;
@@ -147,6 +148,9 @@ namespace Vulbis.Server
             Console.WriteLine($"[Protocol] Game profile: {Vulbis.Protocol.Game.Wire.GameCodec.VulbisVersion}");
             // Freeze this run's settings before the desktop can save edits for the next run.
             ServerSettings.LoadAtStartup();
+            ConsoleView.Portuguese = ServerNames.ServerLanguage == "pt";
+            ConsoleView.Notice(LogKind.Server, $"Vulbis is starting, for client {Vulbis.Protocol.Game.Wire.GameCodec.VulbisVersion}.",
+                $"O Vulbis está ligando, para o cliente {Vulbis.Protocol.Game.Wire.GameCodec.VulbisVersion}.");
 
             // 1. Initialize Database and Map Manager
             Console.WriteLine("[+] Initializing Database...");
@@ -388,13 +392,22 @@ namespace Vulbis.Server
             {
                 _ready = true;
                 ServiceManager.Ready();
-                Console.ForegroundColor = ConsoleColor.Green;
-                Console.WriteLine("\n[+] ALL EMULATION SERVICES ONLINE AND READY!");
-                Console.ResetColor();
+                TellModules();
+                int seconds = (int)(DateTime.Now - System.Diagnostics.Process.GetCurrentProcess().StartTime).TotalSeconds;
+                string address = ServerSettings.Current.PublicAddress is { Length: > 0 } given ? given : "127.0.0.1";
+                ConsoleView.Notice(LogKind.Server, $"READY in {seconds} s. Players come in at {address}.",
+                    $"PRONTO em {seconds} s. Os jogadores entram por {address}.");
             }
 
             await using var seasons = IsShuttingDown ? null : TemporisHost.Start(ServerSettings.Current, Paths.Root);
             await Network.CharacterAutosave.RunUntilAsync(ShutdownRequested);
+        }
+
+        /// <summary>Every installed module and whether it is on.</summary>
+        private static void TellModules()
+        {
+            foreach (var (_, name, on) in ServerModules.All(ServerSettings.Current))
+                ConsoleView.Notice(LogKind.Module, $"{name}: {(on ? "on" : "off")}", $"{name}: {(on ? "ligado" : "desligado")}");
         }
 
         private static readonly TaskCompletionSource _shutdown =
@@ -465,7 +478,7 @@ namespace Vulbis.Server
         public static void RequestShutdown(string reason)
         {
             if (Interlocked.Exchange(ref _shutdownRequested, 1) != 0) return;
-            Console.WriteLine($"[+] Shutting down the emulator ({reason})...");
+            ConsoleView.Notice(LogKind.Server, $"Shutting down ({reason})...", $"Desligando ({reason})...");
             ServiceManager.Stopping();
             _shutdown.TrySetResult();
         }
@@ -482,7 +495,7 @@ namespace Vulbis.Server
             try { GameServerProxy.Stop(); } catch { }
             try { GameNodeProxy.Stop(); } catch { }
             try { ChatServer.Stop(); } catch { }
-            Console.WriteLine("[+] Services stopped.");
+            ConsoleView.Notice(LogKind.Server, "Stopped.", "Desligado.");
         }
 
         /// <summary>

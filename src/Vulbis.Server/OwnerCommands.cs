@@ -23,6 +23,9 @@ internal static partial class OwnerCommands
           vulbis mariadb <server> [user]             Moves accounts and players to MariaDB, at its socket or its address.
                                                      Both databases have to exist, empty, and the server to be stopped.
           vulbis data <folder>                       Puts the data the importer made. The server has to be stopped.
+          vulbis modules                             Says which modules are on.
+          vulbis module <name> on|off                Turns one on or off. Restart the server after it.
+          vulbis log [--essential|--all]             Shows the log live: as it is, only what matters, or packets too.
           vulbis domain <name> <certificate> <key>   Players come by this name, over HTTPS. Restart the server after it.
         """;
 
@@ -33,7 +36,7 @@ internal static partial class OwnerCommands
     };
 
     /// <summary>Whether the arguments ask for one of these commands instead of starting the server.</summary>
-    internal static bool Asked(string[] args) => args is ["account" or "backup" or "restore" or "mariadb" or "data" or "domain" or "help" or "--help", ..];
+    internal static bool Asked(string[] args) => args is ["account" or "backup" or "restore" or "mariadb" or "data" or "domain" or "modules" or "module" or "help" or "--help", ..];
 
     /// <summary>Runs the command and returns the exit code of the process.</summary>
     internal static int Run(string[] args, Func<string> readPassword, TextWriter output)
@@ -45,6 +48,8 @@ internal static partial class OwnerCommands
         }
         if (args is ["data", var fresh]) return UpdateData(fresh, output);
         if (args is ["domain", var domain, var certificate, var key]) return SetDomain(domain, certificate, key, output);
+        if (args is ["modules"]) return ServerModules.Tell(output);
+        if (args is ["module", var module, "on" or "off"]) return ServerModules.Turn(module, args[2] == "on", output);
         if (args is ["mariadb", var where]) return UseMariaDb(where, "vulbis", readPassword, output);
         if (args is ["mariadb", var server, var user]) return UseMariaDb(server, user, readPassword, output);
         if (args is ["restore", var set]) return Restore(set, output);

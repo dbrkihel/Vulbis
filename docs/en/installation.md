@@ -104,13 +104,21 @@ characters per account, no bonus. What the game does not have is there for whoev
 | `/var/lib/vulbis/mods` | Optional modules, such as the [bots](bots.md) and the [simulated market](market.md) |
 | `/var/backups/vulbis` | Backups |
 
-After changing a setting: `sudo systemctl restart vulbis`.
+After changing a setting: `sudo systemctl restart vulbis`. Once `vulbis module` has been used, each module's options are in
+`/var/lib/vulbis/mods/config/<module>.json`.
+
+The log speaks the language of `WindowLanguage`: `en` or `pt`. It keeps every line in
+`/var/lib/vulbis/logs/emulator_console.log`.
 
 ## Day to day
 
 ```bash
 systemctl status vulbis                          # is it running?
-journalctl -u vulbis -f                          # its messages
+sudo vulbis log                                  # what is happening, live and in colour
+sudo vulbis log --essential                      # only what matters: who comes in, modules, errors
+sudo vulbis log --all                            # network packets and every lot of the market too
+sudo vulbis modules                              # which modules are on
+sudo vulbis module playerbots on                 # or off; then sudo systemctl restart vulbis
 sudo vulbis account create friend                # a player's account
 sudo vulbis account role friend moderator        # player, moderator, padawan, master or admin
 sudo vulbis help

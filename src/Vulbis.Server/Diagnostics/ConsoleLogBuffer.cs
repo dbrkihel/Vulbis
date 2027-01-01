@@ -99,6 +99,15 @@ namespace Vulbis.Server
             Console.SetOut(new InterceptWriter(_originalOut));
         }
 
+        /// <summary>A line already in the form it is shown in (<see cref="Diagnostics.ConsoleView"/>), with its plain text for the file.</summary>
+        internal static void WriteShown(string plain, string shown)
+        {
+            if (Quiet) return;
+            if (_originalOut == null) return;
+            lock (_originalOut) _originalOut.Write(shown);
+            AddLog(plain);
+        }
+
         /// <summary>
         /// And to disk as well. The console lives in a window that closes with the emulator, and what
         /// is most needed afterwards -- the dump of a client packet we do not know how to handle --
@@ -232,7 +241,6 @@ namespace Vulbis.Server
             public override void WriteLine(string? value)
             {
                 if (Quiet) return;
-                _underlying.WriteLine(value);
 
                 string line;
                 lock (_gate)
@@ -241,6 +249,8 @@ namespace Vulbis.Server
                     line = _pending.ToString();
                     _pending.Clear();
                 }
+                string shown = Diagnostics.ConsoleView.Show(line);
+                lock (_underlying) _underlying.Write(shown);
                 if (Network.SessionContext.Actual?.Capture is { } capture)
                     lock (capture) capture.Add(line);
                 Collect(line);
@@ -250,7 +260,6 @@ namespace Vulbis.Server
             public override void Write(string? value)
             {
                 if (Quiet) return;
-                _underlying.Write(value);
                 if (string.IsNullOrEmpty(value)) return;
 
                 lock (_gate)

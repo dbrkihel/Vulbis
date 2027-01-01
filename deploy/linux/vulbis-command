@@ -1,6 +1,34 @@
 #!/bin/sh
 # The server's commands, run as its own user so that every file stays readable to the service.
 set -e
+
+# The log, live, from the server's last start on. Its lines carry their level in the journal, so how much is shown is
+# chosen here, with the server running: 5 what matters, 6 everything that happens, 7 network packets and every lot too.
+if [ "$1" = log ]; then
+    case "$2" in
+        --essential) level=5 ;;
+        "") level=6 ;;
+        --all) level=7 ;;
+        *) echo "Usage: vulbis log [--essential|--all]"; exit 2 ;;
+    esac
+    since=$(systemctl show vulbis -p InactiveExitTimestamp --timestamp=unix --value)
+    follow() { journalctl -u vulbis -f -n 2000 -o cat -p "$level" ${since:+--since "$since"}; }
+    if [ ! -t 1 ]; then follow; exit; fi
+    e=$(printf '\033')
+    # paint COLOUR TAG...: the tag in its colour, in either language.
+    script=''
+    paint() { c=$1; shift; for tag; do script="$script
+s/^([0-9:]{8}) (\\[$tag\\] *)/$e[90m\\1$e[0m $e[${c}m\\2$e[0m/;t"; done; }
+    script="s/^([0-9:]{8}) (\\[(ERRO|ERROR)\\] *)(.*)/$e[90m\\1$e[0m $e[1;97;41m[\\3]$e[0m $e[1;91m\\4$e[0m/;t
+s/^([0-9:]{8}) (\\[(AVISO|WARNING)\\] *)(.*)/$e[90m\\1$e[0m $e[1;93m\\2\\4$e[0m/;t"
+    paint '1;92' SERVIDOR SERVER;  paint 32 MUNDO WORLD;       paint '1;96' JOGADOR PLAYER; paint 95 LUTA FIGHT
+    paint 33 MERCADO MARKET;       paint 34 BOTS;              paint '1;95' ANOMALIA ANOMALY
+    paint 93 MISSÃO QUEST;         paint 35 MASMORRA DUNGEON;  paint 94 GUILDA GUILD BANCO DATABASE
+    paint '1;97' COMANDO COMMAND;  paint 36 REDE NETWORK;      paint 96 MÓDULO MODULE;      paint 90 PACOTE PACKET
+    follow | sed -u -E "$script"
+    exit
+fi
+
 if [ "$(id -un)" != vulbis ]; then
     exec sudo -u vulbis -- "$0" "$@"
 fi

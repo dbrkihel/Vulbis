@@ -8,6 +8,8 @@ procura, e os jogadores negociam com elas como com qualquer um. É um módulo op
 
 ## Ligar
 
+`sudo vulbis module simulated-market on` e, depois, `sudo systemctl restart vulbis`. Ou à mão:
+
 Em `/var/lib/vulbis/config/server_settings.json`:
 
 ```json

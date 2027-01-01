@@ -7,6 +7,8 @@ jogadores. São um módulo opcional. Ele vem com o servidor e fica **desligado**
 
 ## Ligar
 
+`sudo vulbis module playerbots on` e, depois, `sudo systemctl restart vulbis`. Ou à mão:
+
 Em `/var/lib/vulbis/config/server_settings.json`:
 
 ```json

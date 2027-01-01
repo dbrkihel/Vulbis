@@ -181,4 +181,4 @@ done
 
 say "Vulbis is running."
 say "  First administrator:  sudo vulbis account create <login> --admin"
-say "  Messages:             journalctl -u vulbis -f"
+say "  Live log:             sudo vulbis log"
