@@ -7,16 +7,16 @@ using System.Text.Json;
 namespace Vulbis.Server.Managers
 {
     /// <summary>
-    /// Recycling: resources destroyed for nuggets (item 14635), at the Temple of Alliances' neutral
-    /// prism or while collecting a tax collector.
+    /// Recycling: resources destroyed for nuggets (item 14635), from the inventory (update 3.8)
+    /// or while collecting a tax collector.
     /// </summary>
     /// <remarks>
     /// <para>
     /// The rules are the client's own (Translations 1149998). Any character of level 50 or more
-    /// recycles. A recipe's item and a dungeon guardian's drop give more. At the neutral prism the
-    /// player gets 60 % of the nuggets and the rest is destroyed (update 3.3, RecycleHandler.NeutralPrismShare);
+    /// recycles. A recipe's item and a dungeon guardian's drop give more. From the inventory the
+    /// player gets 80 % of the nuggets and the rest is destroyed (RecycleHandler.InventoryShare);
     /// while collecting a tax collector they are split between the
-    /// player and his alliance's pot, half each, and controlling territories next to the tax
+    /// player and his alliance's pot (RecycleHandler.TaxCollectorPlayerShare), and controlling territories next to the tax
     /// collector's gives more.
     /// </para>
     /// <para>

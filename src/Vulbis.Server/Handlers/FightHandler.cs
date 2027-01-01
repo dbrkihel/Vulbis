@@ -14449,6 +14449,9 @@ namespace Vulbis.Server.Handlers
                                                       int turnsBeforeNext, Action<Fighter> shape,
                                                       IReadOnlyList<MobSpawnManager.MobMember>? allies = null)
         {
+            foreach (var standing in fight.Todos.Where(f => f.IsAlive).ToList())
+                await DispararAsync(stream, fight, standing, Managers.EffectEngine.AlLlegarUnaOleada);
+
             var fallen = fight.Rojo.LastOrDefault();
             var arrivals = new List<Fighter>();
             foreach (var member in group?.Members ?? new List<MobSpawnManager.MobMember>())

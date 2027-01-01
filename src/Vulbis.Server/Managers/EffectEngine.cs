@@ -3005,6 +3005,9 @@ namespace Vulbis.Server.Managers
         /// </summary>
         public const string AlMorir = "X";
 
+        /// <summary>A new wave of monsters comes in: Domi Reversi's rows, which bring its target back.</summary>
+        public const string AlLlegarUnaOleada = "NWS";
+
         /// <summary>
         /// When the bearer stops being invisible (IOFF): its row ran out, a dispel or a reveal took
         /// it, or he dealt direct damage. The Sram's passive, La Sombra de Sram (21978), casts
@@ -6066,6 +6069,12 @@ namespace Vulbis.Server.Managers
                 if (GuildRaidPrincesa.ChangesSideForReal(combate, sobre))
                     combate.SwitchSide(sobre, efecto.DiceNum == 1 ? GuildRaidPrincesa.HomeSideOf(combate, sobre)
                                                                    : 1 - sobre.TeamId);
+                // Its die's 1 is the way back: it never adds a turn over there, and the row a new
+                // wave sets off (update 3.8) ends the one it had.
+                else if (efecto.DiceNum == 1)
+                {
+                    if ((efecto.Triggers ?? "").Split('|').Contains(AlLlegarUnaOleada)) sobre.TurnsOnTheOtherSide = 0;
+                }
                 else
                     sobre.TurnsOnTheOtherSide = Math.Max(sobre.TurnsOnTheOtherSide, Math.Max(1, efecto.DiceSide));
             }

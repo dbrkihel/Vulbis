@@ -322,8 +322,27 @@ namespace Vulbis.Server.Managers
         /// <summary>What a focused breaking keeps of every other characteristic.</summary>
         public const double FocusShare = 0.5;
 
+        /// <summary>
+        /// The Chacha (the client's 1728): the one pet the crusher still takes, for the achievement
+        /// that asks to break one, and it gives no runes (update 3.8).
+        /// </summary>
+        public const int Chacha = 1728;
+
+        /// <summary>
+        /// Pets, petsmounts and the mounts by family, none of which can be broken since update 3.8:
+        /// the item types of the client's superType 12.
+        /// </summary>
+        private static bool IsCompanion(int type) => type is 18 or 121 or 331 or 332 or 333;
+
+        /// <summary>Whether the crusher takes an item.</summary>
+        public static bool Breakable(int template, IEnumerable<Equipment.ItemEffect> effects)
+            => template == Chacha || Breakable(DatabaseManager.GetItemTemplateType(template), template, effects);
+
+        internal static bool Breakable(int type, int template, IEnumerable<Equipment.ItemEffect> effects)
+            => template == Chacha || (!IsCompanion(type) && GivesRunes(effects));
+
         /// <summary>Whether an item gives anything at all: a characteristic with a rune of its own.</summary>
-        public static bool Breakable(IEnumerable<Equipment.ItemEffect> effects)
+        private static bool GivesRunes(IEnumerable<Equipment.ItemEffect> effects)
             => effects.Any(e => e.Effect > 0 && e.Text == null && e.Value > 0 && Forgemagic.InfoOf(e.Effect).Weight > 0
                                 && !Forgemagic.InfoOf(e.Effect).IsWeaponDamage && BaseRuneOf(e.Effect) != null);
     }

@@ -223,7 +223,7 @@ internal sealed partial class SimulatedPlayer
                     $"improves {name} to sell it for more", stop => SmithAsync(session, work, stop));
             yield break;
         }
-        var spare = SpareGear(session).Where(i => Breaking.Breakable(i.Effects)).ToArray();
+        var spare = SpareGear(session).Where(i => i.Template != Breaking.Chacha && Breaking.Breakable(i.Template, i.Effects)).ToArray();
         if (spare.Length >= BrokenAtOnce)
             yield return Wants(PlayerbotActivity.Smith, "break", 0.42, $"has {spare.Length} pieces nobody needs and wants their runes",
                 stop => BreakAsync(session, spare.Take(BrokenAtOnce).ToArray(), stop));

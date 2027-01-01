@@ -110,6 +110,7 @@ namespace Vulbis.Server.Managers
                 _matches.Clear();
                 _groups.Clear();
                 _bannedUntil.Clear();
+                _offences.Clear();
             }
         }
 
@@ -286,8 +287,15 @@ namespace Vulbis.Server.Managers
         /// <summary>The wait before another vote of the same kind once one fails: two minutes, an inference.</summary>
         public const int VoteCooldownSeconds = 120;
 
-        /// <summary>The search's ban for leaving a full group or being put out of one: «durante 1 hora».</summary>
-        public const int BanSeconds = 3600;
+        /// <summary>
+        /// The search's bans for leaving a full group or being put out of one, by how many times it
+        /// has happened: none the first, ten minutes, then an hour (update 3.8, a flat hour before).
+        /// The real ladder goes on up to a month; its later steps are not published, so here it
+        /// stays at the hour.
+        /// </summary>
+        private static readonly int[] BanLadder = { 0, 600, 3600 };
+
+        private static readonly Dictionary<long, int> _offences = new();
 
         /// <summary>
         /// A vote may also lapse when its target leaves before the last ballot.
@@ -528,6 +536,21 @@ namespace Vulbis.Server.Managers
                 }
                 return settled;
             }
+        }
+
+        /// <summary>One more offence: the character is barred for as long as the ladder says. The seconds of it.</summary>
+        public static int Penalise(long characterId, DateTime now)
+        {
+            if (ServerSettings.Current.DisableDungeonSearchPenalties) return 0;
+            int seconds;
+            lock (_lock)
+            {
+                int before = _offences.GetValueOrDefault(characterId);
+                _offences[characterId] = before + 1;
+                seconds = BanLadder[Math.Min(before, BanLadder.Length - 1)];
+            }
+            if (seconds > 0) Ban(characterId, now.AddSeconds(seconds));
+            return seconds;
         }
 
         /// <summary>Barred from the search until then.</summary>

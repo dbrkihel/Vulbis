@@ -397,12 +397,14 @@ namespace Vulbis.Server.Handlers
         /// <summary>
         /// Whether the player can go in by the automatic search: high enough, and with the way in
         /// a door that asks nothing would take -- the keyring while this week's free entry is
-        /// left, or the dungeon's own key.
+        /// left, or the dungeon's own key --, or with a run of it left half way, which is taken before
+        /// any key (update 3.8).
         /// </summary>
         internal static bool CanEnterByMatch(GameSession session, DungeonManager.Dungeon? dungeon)
         {
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
             if (dungeon.MinLevel > 0 && session.State.CharacterLevel < dungeon.MinLevel) return false;
+            if (ResumeRoom(dungeon, session.CharacterId) != 0) return true;
             bool freeEntryLeft = dungeon.OnKeyring && DungeonKeyring.FreeEntryLeft(session.CharacterId, dungeon.Id, DateTime.Now);
             var method = Chosen(session, dungeon, new DungeonDoor.Options(), 0, freeEntryLeft) ?? EntryMethod.Key;
             return TryTakeTheKey(session, dungeon, method, freeEntryLeft, out _, out _);
@@ -412,9 +414,10 @@ namespace Vulbis.Server.Handlers
         /// The automatic search's way in: the key spent as at the door, then straight into the
         /// first room -- the capture's iun and jru, room 1 of dungeon 141 --, or into
         /// <paramref name="room"/>, where the group one comes to complete is. False when the key
-        /// is gone by now.
+        /// is gone by now. With <paramref name="savedRun"/>, a run left half way pays instead of the key;
+        /// it does not choose the room, which is the group's.
         /// </summary>
-        internal static async Task<bool> EnterByMatchAsync(GameSession session, DungeonManager.Dungeon dungeon, long room = 0, bool randomEntry = false)
+        internal static async Task<bool> EnterByMatchAsync(GameSession session, DungeonManager.Dungeon dungeon, long room = 0, bool randomEntry = false, bool savedRun = false)
         {
             var state = session.State;
             bool freeEntryLeft = dungeon.OnKeyring && DungeonKeyring.FreeEntryLeft(state.CharacterId, dungeon.Id, DateTime.Now);
@@ -422,13 +425,14 @@ namespace Vulbis.Server.Handlers
             bool freeEntry = method == EntryMethod.Keyring && freeEntryLeft;
             long uid = 0;
             int item = 0;
-            if (!randomEntry && !TryTakeTheKey(session, dungeon, method, freeEntry, out uid, out item))
+            bool keyless = randomEntry || (savedRun && ResumeRoom(dungeon, state.CharacterId) != 0);
+            if (!keyless && !TryTakeTheKey(session, dungeon, method, freeEntry, out uid, out item))
             {
                 await TellAsync(session, Refusal(session, dungeon, method, false, freeEntryLeft, DateTime.Now));
                 return false;
             }
             long to = room != 0 && dungeon.Rooms.Contains(room) ? room : dungeon.FirstRoom;
-            var admission = await CommitAdmissionAsync(session, dungeon, to, uid, !randomEntry && method == EntryMethod.Keyring,
+            var admission = await CommitAdmissionAsync(session, dungeon, to, uid, !keyless && method == EntryMethod.Keyring,
                 weigh: true, warnOnFailure: false);
             if (admission == null) return false;
             if (uid != 0)

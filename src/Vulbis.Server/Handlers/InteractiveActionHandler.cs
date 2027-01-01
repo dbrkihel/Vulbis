@@ -488,8 +488,6 @@ namespace Vulbis.Server.Handlers
                 case InteractiveActionKind.PaddockGate:
                     await BreedingHandler.UseGateAsync(session, interactive.Element.Id, action.SkillId);
                     break;
-                case InteractiveActionKind.Recycle:
-                    await RecycleHandler.OpenAtPrismAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.TopTaxCollectors:
                     await TaxCollectorHandler.ShowTopsAsync(session, interactive.Element.Id, action.SkillId);

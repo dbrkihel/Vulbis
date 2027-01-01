@@ -45,6 +45,10 @@ namespace Vulbis.Server.Managers
             public string Description { get; set; } = "";
             public DateTime Created { get; init; } = DateTime.UtcNow;
             public Player Owner { get; init; }
+
+            /// <summary>When its owner went offline, while he has not been back; see <see cref="OwnerGrace"/>.</summary>
+            public DateTime? OwnerGoneAt { get; set; }
+
             public List<Player> Members { get; } = new();
             public List<Player> Applicants { get; } = new();
             public List<Player> Rejected { get; } = new();
@@ -65,12 +69,27 @@ namespace Vulbis.Server.Managers
         public const int MinGroupSize = 2, MaxGroupSize = 8;
 
         /// <summary>
-        /// INFERRED: how many applications an announcement takes and a player sends at once -- the
-        /// client has a text for each limit (lobbyFullApply, playerFullApply) but no figure.
+        /// How many applications a player has waiting at once (the 3.8.4.9 client's ConstantsDataRoot,
+        /// 154) and how long an announcement's text may be (157).
         /// </summary>
-        public const int MaxApplicants = 20, MaxApplications = 10;
+        public const int MaxApplications = 5, MaxDescription = 200;
 
-        public const int MaxDescription = 300;
+        /// <summary>
+        /// INFERRED: how many applications an announcement takes -- the client has a text for the
+        /// limit (lobbyFullApply) but no figure.
+        /// </summary>
+        public const int MaxApplicants = 20;
+
+        /// <summary>The wait between two announcements of one player (ConstantsDataRoot, 162).</summary>
+        public static readonly TimeSpan CreateDelay = TimeSpan.FromSeconds(30);
+
+        /// <summary>
+        /// How long an announcement outlives its owner's disconnection, for him to come back to it:
+        /// twenty minutes (update 3.8).
+        /// </summary>
+        public static readonly TimeSpan OwnerGrace = TimeSpan.FromMinutes(20);
+
+        private static readonly Dictionary<long, DateTime> _lastCreated = new();
 
         private static readonly List<Lobby> _all = new();
         private static readonly object _lock = new();
@@ -84,7 +103,7 @@ namespace Vulbis.Server.Managers
 
         public static void Clear()
         {
-            lock (_lock) _all.Clear();
+            lock (_lock) { _all.Clear(); _lastCreated.Clear(); }
         }
 
         /// <summary>
@@ -96,10 +115,34 @@ namespace Vulbis.Server.Managers
             lock (_lock) return read();
         }
 
-        /// <summary>The board: every announcement whose owner is on, the oldest first.</summary>
-        public static List<Lobby> Board(Func<long, bool> online)
+        /// <summary>The board: every announcement whose owner is on, or has not been gone long, the oldest first.</summary>
+        public static List<Lobby> Board(Func<long, bool> online, DateTime? nowUtc = null)
         {
-            lock (_lock) return _all.Where(l => online(l.Owner.CharacterId)).OrderBy(l => l.Created).ToList();
+            var now = nowUtc ?? DateTime.UtcNow;
+            lock (_lock)
+                return _all.Where(l => online(l.Owner.CharacterId) || (l.OwnerGoneAt is { } gone && now - gone < OwnerGrace))
+                           .OrderBy(l => l.Created).ToList();
+        }
+
+        /// <summary>An owner goes offline: his announcement starts its <see cref="OwnerGrace"/>. Null when he has none.</summary>
+        public static Lobby? OwnerLeft(long characterId, DateTime nowUtc)
+        {
+            lock (_lock)
+            {
+                var lobby = _all.FirstOrDefault(l => l.Owner.CharacterId == characterId);
+                if (lobby != null) lobby.OwnerGoneAt = nowUtc;
+                return lobby;
+            }
+        }
+
+        /// <summary>
+        /// The end of that grace: the announcement goes, unless its owner is on or has been back and
+        /// left again since <paramref name="goneAt"/>.
+        /// </summary>
+        public static bool Lapse(Lobby lobby, DateTime goneAt, bool ownerOnline)
+        {
+            lock (_lock)
+                return !ownerOnline && lobby.OwnerGoneAt == goneAt && _all.Remove(lobby);
         }
 
         public static Lobby ByUid(string uid)
@@ -131,8 +174,9 @@ namespace Vulbis.Server.Managers
         /// while he is someone else's member.
         /// </summary>
         public static (LobbyWriteResult Code, Lobby? Lobby) Create(Player owner, Spec spec, bool clearApplications = true,
-            IReadOnlyList<Player>? party = null)
+            IReadOnlyList<Player>? party = null, DateTime? nowUtc = null)
         {
+            var now = nowUtc ?? DateTime.UtcNow;
             if (spec.Type < FirstType || spec.Type > LastType) return (LobbyWriteResult.InvalidActivityType, null);
             if (spec.GroupSize < MinGroupSize || spec.GroupSize > MaxGroupSize) return (LobbyWriteResult.InvalidGroupSize, null);
             if ((spec.Description ?? "").Length > MaxDescription) return (LobbyWriteResult.InvalidDescription, null);
@@ -142,6 +186,8 @@ namespace Vulbis.Server.Managers
                 if (OwnedBy(owner.CharacterId) != null) return (LobbyWriteResult.AlreadyOwned, null);
                 if (JoinedBy(owner.CharacterId) != null) return (LobbyWriteResult.AlreadyMember, null);
                 if (!clearApplications && AppliedBy(owner.CharacterId).Count != 0) return (LobbyWriteResult.AlreadyApplying, null);
+                if (_lastCreated.TryGetValue(owner.CharacterId, out var last) && now - last < CreateDelay)
+                    return (LobbyWriteResult.PlayerDelayed, null);
 
                 var lobby = new Lobby
                 {
@@ -171,6 +217,7 @@ namespace Vulbis.Server.Managers
 #endif
                 foreach (var other in _all) other.Applicants.RemoveAll(a => a.CharacterId == owner.CharacterId);
                 _all.Add(lobby);
+                _lastCreated[owner.CharacterId] = now;
                 return (LobbyWriteResult.Success, lobby);
             }
         }

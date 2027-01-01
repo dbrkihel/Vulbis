@@ -167,7 +167,7 @@ namespace Vulbis.Server.Handlers
                 case ".where": await WhereAsync(session, rest); break;
                 case ".mapinfo": await MapInfoAsync(session); break;
                 case ".dialdebug": await DialogueDebugAsync(session, rest); break;
-                case ".version": await ReplyAsync(session, "version.result", Contract.Version, SessionRegistry.InWorld().Count); break;
+                case ".version": await ReplyAsync(session, "version.result", Vulbis.Launcher.GameVersion.Compiled.Client, SessionRegistry.InWorld().Count); break;
                 case ".goto": await WithPlayerAsync(session, command, rest, (s, name) => GotoAsync(session, s)); break;
                 case ".summon": await WithPlayerAsync(session, command, rest, (s, name) => SummonAsync(session, s)); break;
                 case ".jail": await WithPlayerAsync(session, command, rest, (s, name) => JailAsync(session, s)); break;

@@ -103,7 +103,7 @@ public sealed class LobbyBotPolicyTests : IDisposable
     public void Private_server_can_disable_even_existing_hour_long_matchmaking_cooldowns()
     {
         var now = DateTime.UtcNow;
-        Matchmaking.Ban(7788, now.AddSeconds(Matchmaking.BanSeconds));
+        Matchmaking.Ban(7788, now.AddHours(1));
         Assert.True(Matchmaking.BanLeft(7788, now).TotalMinutes > 59);
         ServerSettings.UseForTests(new ServerSettings { DisableDungeonSearchPenalties = true });
         Assert.Equal(TimeSpan.Zero, Matchmaking.BanLeft(7788, now));

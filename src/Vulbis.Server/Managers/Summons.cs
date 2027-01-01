@@ -245,6 +245,31 @@ namespace Vulbis.Server.Managers
             }
 
             if (receta.Raza == OsamodasRace) InheritFromOsamodas(invocado, receta, quienInvoca);
+            InheritFinalDamage(invocado, FinalDamageShare(receta.Plantilla, receta.SummonCost), quienInvoca);
+        }
+
+        /// <summary>
+        /// How much of its summoner's final damage -- spells, melee, ranged -- a summon strikes with:
+        /// update 3.8's list. The Osamodas' twelve creatures at the share of everything else they
+        /// take; the Eniripsa's wisps (7376 to 7379) and flask (7371), and the Steamer's arponera,
+        /// arrastrero and perforadora whole. The Rogue's bombs, in the list too, strike with his own
+        /// numbers already (FightHandler.StatSourceOf).
+        /// </summary>
+        public static int FinalDamageShare(int template, int summonCost) => template switch
+        {
+            >= 8070 and <= 8081 => OsamodasShare(summonCost),
+            7371 or (>= 7376 and <= 7379) or 5832 or 5833 or 5836 => 100,
+            _ => 0,
+        };
+
+        internal static void InheritFinalDamage(Fighter invocado, int share, Fighter quienInvoca)
+        {
+            if (share == 0 || quienInvoca == null) return;
+            foreach (int percentage in new[] { DamagePercentages.Spells, DamagePercentages.Melee, DamagePercentages.Ranged })
+            {
+                int bonus = quienInvoca.Otra(percentage) * share / 100;
+                if (bonus != 0) invocado.Otras[percentage] = invocado.Otra(percentage) + bonus;
+            }
         }
 
         /// <summary>The race of the Osamodas' creatures, 8070 to 8083: Tofus, Bouftous, Crapauds, Dragons and the rest.</summary>

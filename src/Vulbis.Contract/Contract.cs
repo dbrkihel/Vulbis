@@ -16,9 +16,6 @@ namespace Vulbis.Launcher
     /// </summary>
     public static class Contract
     {
-        /// <summary>The version published in the status.</summary>
-        public const string Version = "3.6.10.10";
-
         /// <summary>The source address when the request comes from this same machine.</summary>
         public const string LocalIp = "127.0.0.1";
 

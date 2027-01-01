@@ -116,7 +116,7 @@ namespace Vulbis.Server
                     JsonSerializer.Serialize(new
                     {
                         createdUtc = now,
-                        version = Contract.Version,
+                        version = Vulbis.Launcher.GameVersion.Compiled.Client,
                         files = manifestFiles,
                     }, new JsonSerializerOptions { WriteIndented = true }));
 

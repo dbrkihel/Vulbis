@@ -67,8 +67,9 @@ namespace Vulbis.Server.Managers
             [Pwak] = year => Weeks(TuesdayOnOrBefore(new DateTime(year, 4, 1)), 4),
             [Vulkania] = year => (new DateTime(year, 7, 1), new DateTime(year, 9, 1)),
             [Ripate] = year => Weeks(TuesdayOnOrBefore(new DateTime(year, 9, 19)).AddDays(-7), 2),
-            // Mid-December into January, as the island's events have run: across the new year.
-            [Kwismas] = year => (new DateTime(year, 12, 15), new DateTime(year + 1, 2, 1)),
+            // The first Tuesday of December to 6 January, as published for 2026: 1 December to 6
+            // January (2025 opened on its first Tuesday too, and closed a day earlier).
+            [Kwismas] = year => (TuesdayOnOrBefore(new DateTime(year, 12, 7)), new DateTime(year + 1, 1, 7)),
         };
 
         /// <summary>That event's days in that year, [start, end): the one starting in that year.</summary>

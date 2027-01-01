@@ -12,12 +12,28 @@ internal static class MercenaryRewards
         Parties.Of(character) is { } party && DungeonManager.OfRoom(map) is { } dungeon &&
         Matchmaking.Mercenary(party.Id, character, dungeon.Id);
 
-    internal static int Chest(int level) => level switch
+    /// <summary>
+    /// The random search's choices by dungeon level, as the 3.8.4.9 client lists them
+    /// (DungeonMatchmaking.s_levelSlices): 10 to 40, 50 to 80, 90 to 120, 130 and 140, 150 and 160,
+    /// 170 and 180, 190, and 200. Minus one for no level.
+    /// </summary>
+    internal static int Tier(int level) => level switch
     {
-        < 1 or > 200 => 0,
-        200 => 34294,
-        _ => 34284 + (level - 1) / 20
+        < 1 or > 200 => -1,
+        <= 40 => 0,
+        <= 80 => 1,
+        <= 120 => 2,
+        <= 140 => 3,
+        <= 160 => 4,
+        <= 180 => 5,
+        < 200 => 6,
+        _ => 7,
     };
+
+    /// <summary>Each choice's chest, in its order: the client's ConstantsDataRoot, 146.</summary>
+    private static readonly int[] Chests = { 34285, 34287, 34289, 34290, 34291, 34292, 34293, 34294 };
+
+    internal static int Chest(int level) => Tier(level) is >= 0 and var tier ? Chests[tier] : 0;
 
     internal static bool IsChest(int item) => item is >= 34284 and <= 34294;
 

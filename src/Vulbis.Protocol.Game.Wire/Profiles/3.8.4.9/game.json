@@ -11190,6 +11190,38 @@
         "gbve": "BonusMin"
       }
     },
+    "crct": {
+      "name": "RecycleObjectsRequest",
+      "fields": {
+        "fwgo": "Objects"
+      },
+      "kind": "request"
+    },
+    "crer": {
+      "name": "RecycleObjectsResponse",
+      "fields": {},
+      "oneofs": {
+        "fwof": {
+          "member": "Result",
+          "noneType": "RecycleObjectsCaseNone",
+          "cases": {
+            "fwoc": {
+              "type": "RecycleObjectsCaseSuccess",
+              "member": "Value"
+            },
+            "fwod": {
+              "type": "RecycleObjectsCaseError",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "response"
+    },
+    "crep": {
+      "name": "RecycleObjectsSuccess",
+      "fields": {}
+    },
     "csob": {
       "name": "ExchangeRecycleStartedEvent",
       "fields": {
@@ -15656,6 +15688,21 @@
     }
   },
   "enums": {
+    "creo": {
+      "name": "RecycleObjectsError",
+      "values": {
+        "etln": "Unknown0",
+        "etlo": "Unknown1",
+        "etlp": "Unknown2",
+        "etlq": "Unknown3",
+        "etlr": "Unknown4",
+        "etls": "Unknown5",
+        "etlt": "Unknown6",
+        "etlu": "Unknown7",
+        "etlv": "Unknown8",
+        "etlw": "Unknown9"
+      }
+    },
     "crjw": {
       "name": "DailyLotteryResult",
       "values": {

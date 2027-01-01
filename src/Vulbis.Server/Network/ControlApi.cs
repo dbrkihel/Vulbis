@@ -510,7 +510,7 @@ namespace Vulbis.Server.Network
             enLinea = ServiciosEnPie() && BaseEnPie(),
             base_ = BaseEnPie(),
             servicios = ServiciosEnPie(),
-            version = Contract.Version,
+            version = Vulbis.Launcher.GameVersion.Compiled.Client,
             // Which client it speaks to: the launcher offers more than one version of the game.
             protocolo = Vulbis.Protocol.Game.Wire.GameCodec.VulbisVersion,
             // Which edition this is, and which ones it has open: the launcher beside it offers them.

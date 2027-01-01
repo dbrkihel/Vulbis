@@ -261,7 +261,7 @@ namespace Vulbis.Server.Handlers
             }
 
             // The grinder only takes what gives runes; a craft bench takes anything.
-            if (bench.Breaker && delta > 0 && (item == null || !Breaking.Breakable(item.Effects))) return true;
+            if (bench.Breaker && delta > 0 && (item == null || !Breaking.Breakable(item.Template, item.Effects))) return true;
 
             int index = bench.Slots.FindIndex(s => s.Uid == uid);
             int had = index >= 0 ? bench.Slots[index].Quantity : 0;
@@ -995,7 +995,7 @@ namespace Vulbis.Server.Handlers
                 double coefficient = Breaking.CoefficientOf(item.Template);
 
                 var runes = new Dictionary<int, int>();
-                for (int u = 0; u < units; u++)
+                for (int u = 0; u < units && item.Template != Breaking.Chacha; u++)
                     foreach (var (rune, n) in Breaking.Yield(template.Level, item.Effects, coefficient, Dice, focus))
                         runes[rune] = (runes.TryGetValue(rune, out int had) ? had : 0) + n;
                 Breaking.Broke(item.Template, units);

@@ -125,6 +125,26 @@ internal static class LobbyHandler
         await session.SendAsync(new LobbyDeleteResponse(result), uid);
     }
 
+    /// <summary>An owner disconnects: his announcement stays on the board for a while, and goes if he does not come back.</summary>
+    internal static void OwnerLeft(long characterId)
+    {
+        var goneAt = DateTime.UtcNow;
+        if (Lobbies.OwnerLeft(characterId, goneAt) is { } lobby) _ = LapseAsync(lobby, goneAt);
+    }
+
+    private static async Task LapseAsync(Lobbies.Lobby lobby, DateTime goneAt)
+    {
+        try
+        {
+            await Task.Delay(Lobbies.OwnerGrace);
+            bool online = SessionRegistry.FindByCharacter(lobby.Owner.CharacterId)?.IsInWorld == true;
+            if (!Lobbies.Lapse(lobby, goneAt, online)) return;
+            SimulatedPlayers.StopLobbyBots(lobby.Uid);
+            await NotifyAsync(lobby, new LobbyRemovedEvent(lobby.Uid));
+        }
+        catch (Exception ex) { Console.WriteLine($"[Lobbies] An announcement did not lapse: {ex.Message}"); }
+    }
+
     private static async Task ApplyAsync(GameSession session, string lobbyUid, int uid)
     {
         var player = Player(session);

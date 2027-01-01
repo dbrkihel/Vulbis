@@ -335,6 +335,19 @@ public sealed record ExchangeObjectsModifiedEvent(IReadOnlyList<ObjectItemInvent
 public sealed record ExchangeReadyEvent(bool Ready, long CharacterId) : GameEvent;
 public sealed record ExchangeReadyRequest(bool Ready) : GameRequest;
 public sealed record ExchangeRecycleStartedEvent(int PercentToPlayer, int PercentToAlliance) : GameEvent;
+/// <summary>What the inventory's own recycling window asks for, all at once (client 3.8 onwards).</summary>
+public sealed record RecycleObjectsRequest(IReadOnlyList<ObjectUidWithQuantity> Objects) : GameRequest;
+public sealed record RecycleObjectsResponse(RecycleObjectsCase Result) : GameResponse;
+public sealed record RecycleObjectsSuccess();
+/// <summary>Why nothing was recycled: the client shows one same message for them all.</summary>
+public enum RecycleObjectsError { Unknown0, Unknown1, Unknown2, Unknown3, Unknown4, Unknown5, Unknown6, Unknown7, Unknown8, Unknown9 }
+[JsonDerivedType(typeof(RecycleObjectsCaseNone), "None")]
+[JsonDerivedType(typeof(RecycleObjectsCaseSuccess), "Success")]
+[JsonDerivedType(typeof(RecycleObjectsCaseError), "Error")]
+public abstract record RecycleObjectsCase;
+public sealed record RecycleObjectsCaseNone() : RecycleObjectsCase;
+public sealed record RecycleObjectsCaseSuccess(RecycleObjectsSuccess Value) : RecycleObjectsCase;
+public sealed record RecycleObjectsCaseError(RecycleObjectsError Value) : RecycleObjectsCase;
 public sealed record ExchangeSetCraftRecipeRequest(int RecipeId) : GameRequest;
 public sealed record ExchangeSmithMagicRuneRequest(int ObjectUid) : GameRequest;
 /// <summary>The elements chosen for the draconic rune on the table (client 3.8 onwards).</summary>

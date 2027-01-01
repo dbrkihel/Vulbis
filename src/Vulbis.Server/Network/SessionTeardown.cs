@@ -108,6 +108,7 @@ namespace Vulbis.Server.Network
             await FriendsHandler.LeftAsync(session.AccountId);
             if (gone != 0)
             {
+                LobbyHandler.OwnerLeft(gone);
                 try { await GuildRaidHandler.OnLeaveWorldAsync(gone); }
                 catch (Exception ex) { Console.WriteLine($"[Raids] Could not tell the raid {gone} left: {ex.Message}"); }
                 try { await GuildHandler.TellConnectionAsync(gone, online: false); }

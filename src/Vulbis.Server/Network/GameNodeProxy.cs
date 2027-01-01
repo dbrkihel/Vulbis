@@ -805,6 +805,9 @@ namespace Vulbis.Server.Network
                     // The 3.8 client frees a workshop slot and waits for this before it fills it again.
                     await session.SendIfCarriedAsync(new Game.ExchangeObjectMoveResponse(move.ObjectUid > 0 && move.Quantity != 0), frame.Uid.Value);
                     break;
+                case Game.RecycleObjectsRequest recycle:
+                    if (GameEntryDispatch.IsAllowed(session, recycle)) await RecycleHandler.RecycleFromBagAsync(session, recycle.Objects, frame.Uid.Value);
+                    break;
                 case Game.ExchangeObjectsMoveRequest stacks:
                     if (GameEntryDispatch.IsAllowed(session, stacks)) await MoveStacksAsync(session, stacks);
                     break;

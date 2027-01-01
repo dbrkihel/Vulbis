@@ -400,9 +400,17 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>
-        /// The average price of one of an item, over every sale recorded: kcq's f4. INFERRED: the
-        /// capture's 377 is the real server's own statistic, and how it reckons it is not on the
-        /// wire. Zero, and left out of kcq, when the item has never sold here.
+        /// How far back the average price looks: the last seven days, where it was thirty before
+        /// update 3.8.
+        /// </summary>
+        public const int AverageDays = 7;
+
+        private static long AverageSince => DateTimeOffset.UtcNow.AddDays(-AverageDays).ToUnixTimeSeconds();
+
+        /// <summary>
+        /// The average price of one of an item, over the sales of the last <see cref="AverageDays"/>
+        /// days: kcq's f4. INFERRED: each sale weighs by how many it was. Zero, and left out of kcq,
+        /// when none sold in them.
         /// </summary>
         public static long AveragePrice(int gid)
         {
@@ -412,8 +420,9 @@ namespace Vulbis.Server.Managers
                 {
                     using var connection = Open();
                     using var command = connection.CreateCommand();
-                    command.CommandText = "SELECT SUM(Price), SUM(Quantity) FROM MarketplaceSales WHERE Gid = $g;";
+                    command.CommandText = "SELECT SUM(Price), SUM(Quantity) FROM MarketplaceSales WHERE Gid = $g AND SoldAt >= $s;";
                     command.Parameters.AddWithValue("$g", gid);
+                    command.Parameters.AddWithValue("$s", AverageSince);
                     using var reader = command.ExecuteReader();
                     if (!reader.Read() || reader.IsDBNull(0) || reader.IsDBNull(1)) return 0;
                     long price = reader.GetInt64(0), quantity = reader.GetInt64(1);
@@ -428,7 +437,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>
-        /// The average price of one of every item that has ever sold here, reckoned as
+        /// The average price of one of every item sold here in those days, reckoned as
         /// <see cref="AveragePrice"/> does it: what the client's item tooltips show.
         /// </summary>
         public static IReadOnlyList<(int Gid, long Price)> AveragePrices()
@@ -440,7 +449,8 @@ namespace Vulbis.Server.Managers
                 {
                     using var connection = Open();
                     using var command = connection.CreateCommand();
-                    command.CommandText = "SELECT Gid, SUM(Price), SUM(Quantity) FROM MarketplaceSales GROUP BY Gid ORDER BY Gid;";
+                    command.CommandText = "SELECT Gid, SUM(Price), SUM(Quantity) FROM MarketplaceSales WHERE SoldAt >= $s GROUP BY Gid ORDER BY Gid;";
+                    command.Parameters.AddWithValue("$s", AverageSince);
                     using var reader = command.ExecuteReader();
                     while (reader.Read())
                     {

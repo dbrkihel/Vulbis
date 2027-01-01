@@ -89,42 +89,24 @@ public static class MatchmakingHandler
         dungeon != null && lowestMemberLevel > 0 && dungeon.MinLevel <= lowestMemberLevel
         && dungeon.OptimalLevel <= Math.Min(200, lowestMemberLevel + 20);
 
-    // Preserve the server's 20-level bands. Do not widen December's seventh choice to level 200.
     internal static bool MatchesRandomTier(DungeonManager.Dungeon dungeon, IReadOnlyList<Slice> requested)
-    {
-        Slice tier = RandomTier(dungeon);
-        return tier != Slice.Unknown0 && requested.Contains(tier);
-    }
+        => RandomTier(dungeon) is { } tier && requested.Contains(tier);
 
     // A reserve player volunteering for a random seeker should use the same
     // public queue and key rules. A classic reservation still names one dungeon.
     internal static DungeonMatchmakingSearchRequest? ReservedSearch(DungeonManager.Dungeon dungeon, bool random)
     {
         if (!random) return new(new DungeonMatchmakingSearchRequestCaseClassic(new([dungeon.Id])));
-        var tier = RandomTier(dungeon);
-        if (tier == Slice.Unknown0) return null;
+        if (RandomTier(dungeon) is not { } tier) return null;
         return new(new DungeonMatchmakingSearchRequestCaseRandom(new([tier])));
     }
 
-    private static Slice RandomTier(DungeonManager.Dungeon dungeon)
-        => dungeon.OptimalLevel switch
-        {
-            <= 0 => Slice.Unknown0,
-            <= 20 => Slice.Slice1,
-            <= 40 => Slice.Slice2,
-            <= 60 => Slice.Slice3,
-            <= 80 => Slice.Slice4,
-            <= 100 => Slice.Slice5,
-            <= 120 => Slice.Slice6,
-            <= 140 => Slice.Slice7,
-#if VULBIS_PROTOCOL_DECEMBER
-            _ => Slice.Unknown0,
-#else
-            <= 160 => Slice.Slice8,
-            <= 180 => Slice.Slice9,
-            _ => Slice.Slice10,
-#endif
-        };
+    /// <summary>
+    /// The random search's choice a dungeon belongs to. The client sends the place of each choice in
+    /// its own list, from zero (<see cref="MercenaryRewards.Tier"/>).
+    /// </summary>
+    private static Slice? RandomTier(DungeonManager.Dungeon dungeon)
+        => MercenaryRewards.Tier(dungeon.OptimalLevel) is >= 0 and var tier ? (Slice)tier : null;
 
     private static DungeonMatchmakingSearchStartedEvent Started(Matchmaking.Seeker seeker) => new(
         new DungeonMatchmakingSearchStartedEventCaseActive(new(seeker.Dungeons.ToArray())),
@@ -375,7 +357,7 @@ public static class MatchmakingHandler
                 using var admission = turn;
                 await session.SendAsync(success);
                 bool randomEntry = match.RandomFor(id);
-                if (await DungeonHandler.EnterByMatchAsync(session, dungeon, room, randomEntry) && randomEntry)
+                if (await DungeonHandler.EnterByMatchAsync(session, dungeon, room, randomEntry, savedRun: true) && randomEntry)
                 {
                     Matchmaking.MarkMercenary(party.Id, id);
                     await AlterationHandler.RefreshMercenaryAsync(session);
@@ -486,7 +468,7 @@ public static class MatchmakingHandler
         if (!ServerSettings.Current.DisableDungeonSearchPenalties &&
             Matchmaking.Mercenary(party.Id, target, group.DungeonId, finish: true))
             MercenaryRewards.SpendSlot(target);
-        Matchmaking.Ban(target, DateTime.UtcNow.AddSeconds(Matchmaking.BanSeconds));
+        Matchmaking.Penalise(target, DateTime.UtcNow);
         var from = Matchmaking.Read(() => group.CameFrom.GetValueOrDefault(target));
         await PartyHandler.PutOutAsync(party, target);
         _ = Task.Run(() => SendBackAsync(target, from, group.DungeonId));
@@ -499,8 +481,8 @@ public static class MatchmakingHandler
         var now = DateTime.UtcNow;
         if (penalised && !ServerSettings.Current.DisableDungeonSearchPenalties)
         {
-            Matchmaking.Ban(who, now.AddSeconds(Matchmaking.BanSeconds));
-            await TellAsync(who, new DungeonMatchmakingLeavePenaltyEvent(Matchmaking.BanSeconds));
+            int seconds = Matchmaking.Penalise(who, now);
+            if (seconds > 0) await TellAsync(who, new DungeonMatchmakingLeavePenaltyEvent(seconds));
         }
         if (dissolved) { Matchmaking.Disband(party.Id); return; }
         foreach (var (vote, kick, result) in Matchmaking.Left(party.Id, who, now))

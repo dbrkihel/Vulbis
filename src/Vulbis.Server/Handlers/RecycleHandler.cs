@@ -39,13 +39,13 @@ namespace Vulbis.Server.Handlers
     /// <b>Where it opens</b> (Translations 1149998):
     /// </para>
     /// <list type="bullet">
-    ///   <item>At the neutral prism beside the Temple of Alliances: interactive type 451 «Prisma
-    ///     neutral», skill 457 «Reciclar recursos», element 539669. Level 50; 60 % to the player and
-    ///     none to his alliance, the rest destroyed (see <see cref="NeutralPrismShare"/>).</item>
-    ///   <item>When collecting a tax collector: its bag already in the window, half to the player and
-    ///     half to the pot. «…» (1094889): the prism modules that would change it do not exist here, so it is
-    ///     the help's even split. What is taken out of the window goes to the bag; what is left in
-    ///     it on closing is gone with the tax collector: «…» (Translations 1149321).</item>
+    ///   <item>From the inventory, by a button of the client's (update 3.8, which took away the neutral
+    ///     prism of the Temple of Alliances). The client keeps that window to itself and asks for
+    ///     everything in it at once (<see cref="RecycleFromBagAsync"/>). 80 % to the player and none
+    ///     to his alliance (see <see cref="InventoryShare"/>). Level 50.</item>
+    ///   <item>When collecting a tax collector: its bag already in the window, split between the
+    ///     player and the pot (see <see cref="TaxCollectorPlayerShare"/>). What is taken out of the
+    ///     window goes to the bag; what is left in it on closing is gone with the tax collector: «…» (Translations 1149321).</item>
     /// </list>
     /// <para>
     /// <b>The pot</b> (NuggetsUi):
@@ -60,25 +60,26 @@ namespace Vulbis.Server.Handlers
     /// </remarks>
     public static class RecycleHandler
     {
-        /// <summary>The neutral prism beside the Temple of Alliances.</summary>
-        public const long PrismMap = 115081729;
-        public const int PrismElement = 539669;
-        public const int PrismType = 451;
-        public const int RecycleSkill = 457;
-
         /// <summary>Information messages: the result, with and without the pot, and a share received.</summary>
         public const int RecycledWithPot = 1706, Recycled = 1707, SharedInBank = 1576;
 
-        /// <summary>«No cumples los requisitos.» Under level 50 at the prism.</summary>
+        /// <summary>«No cumples los requisitos.» Under level 50.</summary>
         public const int NotAllowed = 1;
 
-        /// <summary>The tax collector's even split.</summary>
-        public const int TaxCollectorShare = 50;
+        /// <summary>
+        /// A tax collector's nuggets: half each until update 3.8, which raised what recycling
+        /// gives by some 30 % and lowered the alliance's part by
+        /// as much (the devblog on its conveniences). INFERRED from those: 65 and 35, which make the
+        /// whole again; the exact figures are not published.
+        /// </summary>
+        public const int TaxCollectorPlayerShare = 65, TaxCollectorAllianceShare = 35;
 
         /// <summary>
-        /// The player's part at the neutral prism: «…» (update 3.3), the 40 % going to nobody -- «…» (the official forum) --, as the client's help has it too: «…» (Translations 1149998).
+        /// The player's part of what he recycles from his inventory, the rest going to nobody: the
+        /// 3.8.4.9 client's own table of server constants (ConstantsDataRoot, 176), which is what its
+        /// window reckons with. It was 60 at the neutral prism (update 3.3).
         /// </summary>
-        public const int NeutralPrismShare = 60;
+        public const int InventoryShare = 80;
 
         /// <summary>Where the tax collector's items are numbered in the window, clear of the bag's uids.</summary>
         private const long LootUidBase = 2_100_000_000;
@@ -101,21 +102,52 @@ namespace Vulbis.Server.Handlers
 
         // ─── Opening ─────────────────────────────────────────────────────────────────────────
 
-        /// <summary>The neutral prism's «Reciclar recursos».</summary>
-        public static async Task OpenAtPrismAsync(GameSession actor, int elementId, int skillId)
+        /// <summary>
+        /// The inventory's window recycles what it holds, all at once: the stacks go, the nuggets come.
+        /// Refused whole when a stack is not in the bag, is not that many or gives nothing, as the
+        /// client would not have let it in.
+        /// </summary>
+        public static async Task RecycleFromBagAsync(GameSession actor, IReadOnlyList<Vulbis.Protocol.Game.ObjectUidWithQuantity> objects, int uid)
         {
+            using var pushed = SessionContext.Push(actor);
             var me = actor.State;
-            await actor.SendAsync(InteractiveUseMessages.Started(actor, elementId, skillId));
+            Task Refuse() => actor.SendAsync(new Vulbis.Protocol.Game.RecycleObjectsResponse(
+                new Vulbis.Protocol.Game.RecycleObjectsCaseError(Vulbis.Protocol.Game.RecycleObjectsError.Unknown0)), uid);
+
             if (me.CharacterLevel < Recycling.MinimumLevel)
             {
                 await actor.SendAsync(new Vulbis.Protocol.Game.TextInformationEvent(Vulbis.Protocol.Game.TextInformationType.TextInformationError, NotAllowed, []));
+                await Refuse();
                 return;
             }
 
-            var session = new Session { ToPlayer = NeutralPrismShare, ToAlliance = 0, SubAreaId = SubAreaOf(me.MapId) };
-            me.Workshop = new WorkshopHandler.Bench { ElementId = elementId, SkillId = skillId, Recycle = session };
-            await actor.SendAsync(new Vulbis.Protocol.Game.ExchangeRecycleStartedEvent(session.ToPlayer, session.ToAlliance));
-            Console.WriteLine($"[Recycling] {me.CharacterName} opens the neutral prism.");
+            var bench = new WorkshopHandler.Bench
+            {
+                Recycle = new Session { ToPlayer = InventoryShare, ToAlliance = 0, SubAreaId = SubAreaOf(me.MapId) },
+            };
+            if (me.Workshop != null || me.Trade != null || me.Commission != null || me.IsInFight || !Fill(actor, bench, objects))
+            {
+                await Refuse();
+                return;
+            }
+            await RecycleAsync(actor.Stream!, bench, fromBag: true);
+            await actor.SendAsync(new Vulbis.Protocol.Game.RecycleObjectsResponse(
+                new Vulbis.Protocol.Game.RecycleObjectsCaseSuccess(new())), uid);
+        }
+
+        /// <summary>The stacks asked for onto the bench, or false when one of them cannot be.</summary>
+        internal static bool Fill(GameSession actor, WorkshopHandler.Bench bench, IReadOnlyList<Vulbis.Protocol.Game.ObjectUidWithQuantity> objects)
+        {
+            if (objects.Count == 0 || objects.Count > Recycling.MaxItems) return false;
+            var seen = new HashSet<int>();
+            foreach (var wanted in objects)
+            {
+                var item = Equipment.ByUid(actor, wanted.ObjectUid);
+                if (!seen.Add(wanted.ObjectUid) || wanted.Quantity <= 0 || item == null || item.Position != Equipment.Bag
+                    || item.Quantity < wanted.Quantity || !Recycling.Recyclable(item.Template)) return false;
+                bench.Slots.Add((wanted.ObjectUid, wanted.Quantity));
+            }
+            return true;
         }
 
         /// <summary>
@@ -129,7 +161,7 @@ namespace Vulbis.Server.Handlers
             var (possessed, unpossessed) = Recycling.NeighboursOf(subAreaId, allianceId);
             var session = new Session
             {
-                ToPlayer = TaxCollectorShare, ToAlliance = TaxCollectorShare, AllianceId = allianceId,
+                ToPlayer = TaxCollectorPlayerShare, ToAlliance = TaxCollectorAllianceShare, AllianceId = allianceId,
                 SubAreaId = subAreaId, Possessed = possessed, Unpossessed = unpossessed,
             };
             var bench = new WorkshopHandler.Bench { Recycle = session };
@@ -214,7 +246,7 @@ namespace Vulbis.Server.Handlers
         }
 
         /// <summary>kep in a recycling: everything in the window becomes nuggets.</summary>
-        internal static async Task RecycleAsync(NetworkStream stream, WorkshopHandler.Bench bench)
+        internal static async Task RecycleAsync(NetworkStream stream, WorkshopHandler.Bench bench, bool fromBag = false)
         {
             var session = bench.Recycle!;
             var me = SessionContext.Current;
@@ -248,7 +280,7 @@ namespace Vulbis.Server.Handlers
                     PrismStore.OfAlliance(session.AllianceId).Select(p => (p.Id, Interactives.LevelOfSubArea(p.SubAreaId))).ToList());
             await ItemUseHandler.WeighAsync(stream);
 
-            await Write(stream, "kgh", Pb.New().VarIfNotZero(1, toAlliance).VarIfNotZero(2, toPlayer).Build());
+            if (!fromBag) await Write(stream, "kgh", Pb.New().VarIfNotZero(1, toAlliance).VarIfNotZero(2, toPlayer).Build());
             await me.SendAsync(session.ToAlliance > 0
                 ? InfoMessages.Message(RecycledWithPot,
                     toPlayer.ToString(), Recycling.Nugget.ToString(), toAlliance.ToString())
