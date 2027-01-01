@@ -13,8 +13,7 @@ namespace Vulbis.Server.Managers
     /// measured are content/anomalies/places.json.
     /// </summary>
     /// <remarks>
-    /// Which place an anomaly opens on is drawn with each of its cycles (<see cref="Anomalies.MinutesLeft"/>
-    /// counts them down): the captures took the same anomaly to the same place twice within one
+    /// Which place an anomaly opens on is drawn with each of its cycles (<see cref="AnomalyZones.At"/>): the captures took the same anomaly to the same place twice within one
     /// cycle, and five anomalies to five places with nothing of their zones in common.
     /// </remarks>
     public static class AnomalyPlaces
@@ -65,14 +64,9 @@ namespace Vulbis.Server.Managers
             return places[(int)(mixed % (uint)places.Count)];
         }
 
-        /// <summary>Which of its cycles an anomaly is in: the count <see cref="Anomalies.MinutesLeft"/> goes down within.</summary>
+        /// <summary>Which of its rounds an anomaly's zone is in (<see cref="AnomalyZones.At"/>).</summary>
         public static long Cycle(int subAreaId, DateTimeOffset now)
-        {
-            int duration = Anomalies.Duration;
-            if (duration <= 0) return 0;
-            long minutes = now.ToUnixTimeSeconds() / 60;
-            return (minutes + Math.Abs(subAreaId) % duration) / duration;
-        }
+            => AnomalyZones.At(subAreaId, Interactives.LevelOfSubArea(subAreaId), now).Round;
 
         public static Place? ByEntry(long mapId) => All.FirstOrDefault(p => p.Entry == mapId);
         public static Place? ByRoom(long mapId) => All.FirstOrDefault(p => p.Room == mapId);
@@ -124,7 +118,7 @@ namespace Vulbis.Server.Managers
         /// </summary>
         public static int GroupSeed(Place place, DateTimeOffset now)
         {
-            var opening = Anomalies.All.Where(a => Of(a.SubAreaId, now) == place).OrderBy(a => a.SubAreaId).ToList();
+            var opening = Anomalies.OpenAt(now).Where(a => Of(a.SubAreaId, now) == place).OrderBy(a => a.SubAreaId).ToList();
             int subArea = opening.Count > 0 ? opening[0].SubAreaId : 0;
             long cycle = opening.Count > 0 ? Cycle(subArea, now)
                        : Anomalies.Duration > 0 ? now.ToUnixTimeSeconds() / 60 / Anomalies.Duration : 0;

@@ -197,7 +197,7 @@ namespace Vulbis.Server
             Managers.Companions.Initialize();
             Managers.Bins.Initialize();
             Managers.Anomalies.Initialize();
-            Managers.AnomalyZones.Start();
+            Managers.AnomalyZones.Start(Handlers.AnomalyHandler.ChangedAsync);
             Managers.Houses.Initialize();
             Managers.HouseStore.Initialize();
             Managers.GuildChests.Initialize();

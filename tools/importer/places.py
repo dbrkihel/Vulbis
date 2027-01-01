@@ -466,19 +466,6 @@ def boards(world):
                        for room, (board, how) in sorted(found.items())])
 
 
-VESTIGE = 74685  # what a map draws where an anomaly can open
-
-
-def anomalies(world):
-    """Where the temporal anomalies can open: one for each subarea that has a vestige out of doors."""
-    found = {}
-    for key in sorted(world.holding[VESTIGE]):
-        row = world.info[key]
-        if row['worldMap'] > 0:
-            found.setdefault(row['subAreaId'], dict(map=key, subarea=row['subAreaId'], level=world.subareas[row['subAreaId']]['level']))
-    return dict(anomalies=[found[subarea] for subarea in sorted(found)])
-
-
 # ── Treasure hunts ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 def hunt_landmarks(world, drawings):

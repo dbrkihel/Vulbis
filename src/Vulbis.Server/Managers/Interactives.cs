@@ -142,6 +142,7 @@ namespace Vulbis.Server.Managers
             public readonly List<Waypoint> Ordered = new();
             public readonly Dictionary<int, int> SubAreaLevels = new();
             public readonly Dictionary<int, int> SubAreaAreas = new();
+            public readonly Dictionary<int, long> SubAreaZaaps = new();
             public readonly HashSet<int> Capturable = new();
             public readonly Dictionary<int, int[]> SubAreaNeighbours = new();
             public readonly Dictionary<long, int> Overrides = new();
@@ -167,6 +168,7 @@ namespace Vulbis.Server.Managers
         /// table's own AreaId column is empty.
         /// </summary>
         private static Dictionary<int, int> _subAreaAreas => Current.SubAreaAreas;
+        private static Dictionary<int, long> _subAreaZaaps => Current.SubAreaZaaps;
 
         /// <summary>
         /// The subzones a prism can hold: «capturable» in their data, and not a conquest village,
@@ -332,6 +334,11 @@ namespace Vulbis.Server.Managers
                         {
                             _subAreaLevels[reader.GetInt32(0)] = value;
                         }
+                        if (doc.RootElement.TryGetProperty("associatedZaapMapId", out var zaap) &&
+                            zaap.TryGetInt64(out long zaapMap) && zaapMap > 0)
+                        {
+                            _subAreaZaaps[reader.GetInt32(0)] = zaapMap;
+                        }
                         if (doc.RootElement.TryGetProperty("areaId", out var area) &&
                             area.TryGetInt32(out int areaId))
                         {
@@ -399,6 +406,10 @@ namespace Vulbis.Server.Managers
 
         public static int LevelOfSubArea(int subAreaId)
             => _subAreaLevels.TryGetValue(subAreaId, out int level) ? level : 0;
+
+        /// <summary>The map of the zaap the client ties to a subzone, or 0: where its anomaly surfaces.</summary>
+        public static long ZaapOfSubArea(int subAreaId)
+            => _subAreaZaaps.TryGetValue(subAreaId, out long map) ? map : 0;
 
         /// <summary>The area a subzone belongs to, or -1 when it is not known: 45 is Incarnam.</summary>
         public static int AreaOfSubArea(int subAreaId)

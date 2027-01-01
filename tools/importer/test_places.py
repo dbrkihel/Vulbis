@@ -25,12 +25,6 @@ class PlaceTests(unittest.TestCase):
         self.assertEqual(places.look_of('{639||1=16772045,2=#ffa11f|120}'), (639, {1: 16772045, 2: 0xffa11f}, 120))
         self.assertEqual(places.look_of('{639}'), (639, {}, 0))
 
-    def test_an_anomaly_opens_where_a_vestige_stands_out_of_doors(self):
-        vestige = (1, 300, places.VESTIGE)
-        made = places.anomalies(world({10: ground(vestige), 11: ground(vestige), 12: ground()},
-                                      {10: place(2), 11: place(1, world=-1), 12: place(1)}))
-        self.assertEqual(made, dict(anomalies=[dict(map=10, subarea=2, level=80)]))
-
     def test_a_hunt_names_what_is_drawn_on_the_map(self):
         made = places.hunt_landmarks(world({10: ground(drawn=(5, 6)), 11: ground(drawn=(9,)), 12: ground(drawn=(5,))},
                                            {10: place(), 11: place(), 12: place(world=-1)}), {'77': [5, 6], '78': [6]})

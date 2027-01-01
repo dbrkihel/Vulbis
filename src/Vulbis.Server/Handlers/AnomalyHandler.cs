@@ -78,7 +78,7 @@ namespace Vulbis.Server.Handlers
         /// The zone bonus an open anomaly's zone carries: «…» (Dofus pour les noobs).
         /// Outside an anomaly the zone's own applies (<see cref="AnomalyZones.BonusAt"/>).
         /// </summary>
-        public const int AnomalyZoneBonus = 120;
+        public const int AnomalyZoneBonus = AnomalyZones.AnomalyBonus;
 
         /// <summary>
         /// The bonus to experience and loot a fight on this map gets: <see cref="AnomalyZoneBonus"/>
@@ -151,11 +151,22 @@ namespace Vulbis.Server.Handlers
         /// </remarks>
         internal static Game.AnomalySubareaInformationEvent BuildSubareaInformation(DateTimeOffset now)
         {
-            long nowMs = now.ToUnixTimeMilliseconds();
-            var zones = AnomalyZones.SubAreas.Concat(Anomalies.All.Select(a => a.SubAreaId)).Distinct();
-            return new(zones.Select(zone => Anomalies.TryGet(zone, out _)
-                ? new Game.AnomalySubareaInformation(AnomalyZoneBonus, zone, true, nowMs + Anomalies.MinutesLeft(zone) * 60_000L)
+            return new(AnomalyZones.SubAreas.Select(zone => Anomalies.TryGet(zone, out _)
+                ? new Game.AnomalySubareaInformation(AnomalyZoneBonus, zone, true, Anomalies.ClosesMs(zone))
                 : new Game.AnomalySubareaInformation(OwnBonus(zone, now), zone, false, 0)).ToArray());
+        }
+
+        /// <summary>
+        /// An anomaly has opened or closed: everybody is told, but those in a fight. In the captures of
+        /// client 3.8.4.9 one opening and two closings reached a player standing elsewhere in the world, and
+        /// the two closings that fell inside his fights did not.
+        /// </summary>
+        public static async Task ChangedAsync(Anomalies.Anomaly anomaly, bool open)
+        {
+            long closes = open ? Anomalies.ClosesMs(anomaly.SubAreaId) : DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            Console.WriteLine($"[Anomalies] Subarea {anomaly.SubAreaId}: {(open ? "open" : "closed")}.");
+            var told = SessionRegistry.InWorld().Where(s => !s.State.IsInFight).ToList();
+            if (told.Count > 0) await SessionRegistry.SendToAsync(told, new Game.AnomalyStateEvent(anomaly.SubAreaId, open, closes));
         }
 
         /// <summary>A map drawn: the anomaly of its zone, the vestige of its zaap, the notice on coming in.</summary>
@@ -174,8 +185,7 @@ namespace Vulbis.Server.Handlers
                 if (before != subArea)
                     await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                         AnomalyOpenHere, [subArea.ToString()]));
-                long ends = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + Anomalies.MinutesLeft(subArea) * 60_000L;
-                await session.SendAsync(new Game.AnomalyStateEvent(subArea, true, ends));
+                await session.SendAsync(new Game.AnomalyStateEvent(subArea, true, Anomalies.ClosesMs(subArea)));
             }
 
             if (AnomalyPlaces.VestigeStaging > 0 && Anomalies.All.Any(a => a.MapId == mapId))
@@ -183,21 +193,20 @@ namespace Vulbis.Server.Handlers
         }
 
         /// <summary>
-        /// A place's exit: back to the zaap of the anomaly he came through, or of one that opens on
-        /// this place now, or of the first.
+        /// A place's exit: back to the zaap of the anomaly he came through, closed since or not, or of one
+        /// that opens on this place now, or to the save point.
         /// </summary>
         public static async Task ExitAsync(GameSession session, Interactives.Element element, int skillId)
         {
             long me = session.CharacterId;
             var place = AnomalyPlaces.ByEntry(session.MapId);
             Anomalies.Anomaly target = default;
-            bool found = _travelledTo.TryGetValue(me, out int travelled) && Anomalies.TryGet(travelled, out target)
-                         && AnomalyPlaces.Of(travelled) == place;
-            if (!found)
+            if (_travelledTo.TryGetValue(me, out int travelled) && Anomalies.ZoneOf(travelled) is { } came) target = came;
+            else target = Anomalies.All.FirstOrDefault(a => AnomalyPlaces.Of(a.SubAreaId) == place);
+            if (target.MapId == 0)
             {
-                var now = Anomalies.All.Where(a => AnomalyPlaces.Of(a.SubAreaId) == place).ToList();
-                if (now.Count == 0 && Anomalies.All.Count == 0) return;
-                target = now.Count > 0 ? now[0] : Anomalies.All[0];
+                long home = FightHandler.SavePointOf(me).Map;
+                target = new(home, DatabaseManager.SubAreaOfMap(home), 0);
             }
 
             await session.SendAsync(InteractiveUseMessages.Started(session, element.Id, skillId));

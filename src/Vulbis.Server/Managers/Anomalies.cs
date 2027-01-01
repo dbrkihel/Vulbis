@@ -27,12 +27,12 @@ namespace Vulbis.Server.Managers
     /// And on choosing it the client answers <c>hjc { f2: 4, f3: subarea }</c> -- the SUBAREA, not the
     /// map, which is the reverse of the zaap and the zaapi. That is why they are indexed by subarea.
     ///
-    /// ─── Where it comes from ────────────────────────────────────────────────────────────────
+    /// ─── Which ones are open ────────────────────────────────────────────────────────────────
     ///
-    /// The vestiges are the client's (imported/anomalies.json): the maps that have one, with their subarea and its
-    /// level. How long an anomaly lasts and the map one lands on when its place is not written are ours
-    /// (content/anomalies/places.json), and so is which ones are active: all of them at once, each with its clock,
-    /// the client saying nothing of a rotation.
+    /// Any zone of the bonus list can have one (<see cref="AnomalyZones"/>), three or four at a time, and it
+    /// is reached through the zone's zaap: the client's own <c>associatedZaapMapId</c>, which is the map of
+    /// the seven anomalies the captures of client 3.8.4.9 list. How long one lasts and the map one lands on
+    /// when its place is not written are content/anomalies/places.json.
     /// </summary>
     public static class Anomalies
     {
@@ -55,9 +55,6 @@ namespace Vulbis.Server.Managers
 
             public int Level { get; }
         }
-
-        private static readonly List<Anomaly> _all = new();
-        private static readonly Dictionary<int, Anomaly> _bySubArea = new();
 
         /// <summary>
         /// Whether the list is read in and safe to use. Volatile because the fast path in
@@ -82,7 +79,22 @@ namespace Vulbis.Server.Managers
         /// </remarks>
         public static long ArrivalMap { get { Ensure(); return _arrivalMap; } }
 
-        public static IReadOnlyList<Anomaly> All { get { Ensure(); return _all; } }
+        /// <summary>The anomalies open now: none before the zones are set going (<see cref="AnomalyZones.Start"/>).</summary>
+        public static IReadOnlyList<Anomaly> All => OpenAt(DateTimeOffset.UtcNow);
+
+        internal static IReadOnlyList<Anomaly> OpenAt(DateTimeOffset now)
+        {
+            if (!AnomalyZones.Running) return Array.Empty<Anomaly>();
+            var open = new List<Anomaly>();
+            foreach (int zone in AnomalyZones.SubAreas)
+                if (ZoneOf(zone) is { } anomaly && AnomalyZones.At(zone, anomaly.Level, now).Open) open.Add(anomaly);
+            return open;
+        }
+
+        /// <summary>A zone's anomaly, open or not; null for a zone that has none or whose zaap is not known.</summary>
+        public static Anomaly? ZoneOf(int subAreaId)
+            => ArrivalMap != 0 && Interactives.ZaapOfSubArea(subAreaId) is > 0 and var zaap && AnomalyZones.SubAreas.Contains(subAreaId)
+                ? new Anomaly(zaap, subAreaId, Interactives.LevelOfSubArea(subAreaId)) : null;
 
         /// <summary>
         /// Reads the list, once per run. Kept as a separate call so the server pays for it at
@@ -116,81 +128,37 @@ namespace Vulbis.Server.Managers
 
         private static void Load()
         {
-            string path = Paths.Resolve("anomalies.json");
-            if (!File.Exists(path))
-            {
-                Console.WriteLine($"[Anomalies] {Path.GetFileName(path)} is missing; without it there is no " +
-                                  "anomalies tab. Generate it with tools/importer.");
-                return;
-            }
-
             try
             {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                var root = doc.RootElement;
-
-                using (var ours = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("anomalies/places.json"))))
-                {
-                    _duration = ours.RootElement.GetProperty("minutes").GetInt32();
-                    _arrivalMap = ours.RootElement.GetProperty("arrivalMap").GetInt64();
-                }
-
-                if (root.TryGetProperty("anomalies", out var list))
-                {
-                    foreach (var entry in list.EnumerateArray())
-                    {
-                        var anomaly = new Anomaly(
-                            entry.GetProperty("map").GetInt64(),
-                            entry.GetProperty("subarea").GetInt32(),
-                            entry.TryGetProperty("level", out var level) ? level.GetInt32() : 0);
-
-                        if (anomaly.SubAreaId == 0) continue;
-                        _all.Add(anomaly);
-                        _bySubArea[anomaly.SubAreaId] = anomaly;
-                    }
-                }
+                using var ours = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("anomalies/places.json")));
+                _duration = ours.RootElement.GetProperty("minutes").GetInt32();
+                _arrivalMap = ours.RootElement.GetProperty("arrivalMap").GetInt64();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Anomalies] Could not read the list: {ex.Message}");
+                Console.WriteLine($"[Anomalies] Could not read their places: {ex.Message}");
                 return;
             }
-
-            // If there is no destination map none is offered: an anomaly that leads nowhere is an
-            // entry in the list that does nothing when clicked, and that is worse than not showing it.
-            if (_arrivalMap == 0 && _all.Count > 0)
-            {
-                Console.WriteLine("[Anomalies] The list does not say which map one travels to; none offered.");
-                _all.Clear();
-                _bySubArea.Clear();
-                return;
-            }
-
-            Console.WriteLine($"[Anomalies] {_all.Count} active, {_duration} minutes each, " +
+            Console.WriteLine($"[Anomalies] {AnomalyZones.SubAreas.Count} zones, {_duration} minutes each, " +
                               $"entered through their places (AnomalyPlaces), map {_arrivalMap} when there is none.");
         }
 
+        /// <summary>A zone's anomaly when it is open now.</summary>
         public static bool TryGet(int subAreaId, out Anomaly anomaly)
         {
-            Ensure();
-            return _bySubArea.TryGetValue(subAreaId, out anomaly);
+            var found = AnomalyZones.Running ? ZoneOf(subAreaId) : null;
+            anomaly = found ?? default;
+            return found is { } zone && AnomalyZones.At(subAreaId, zone.Level, DateTimeOffset.UtcNow).Open;
         }
 
-        /// <summary>
-        /// The minutes an anomaly has left.
-        ///
-        /// The real clock is kept by Ankama's server and is in no client data, so this one is ours: it goes
-        /// down minute by minute to one and starts again, the same as seen in the captures. The per-subarea
-        /// offset is so that they do not all expire at once -- in the captures each kept its own count --
-        /// and it comes from the subarea itself so that it is stable between starts without having to be
-        /// stored anywhere.
-        /// </summary>
+        /// <summary>When an open anomaly closes, in milliseconds; 0 for one that is not open.</summary>
+        public static long ClosesMs(int subAreaId)
+            => AnomalyZones.At(subAreaId, Interactives.LevelOfSubArea(subAreaId), DateTimeOffset.UtcNow) is { Open: true } state
+                ? state.Closes.ToUnixTimeMilliseconds() : 0;
+
+        /// <summary>The minutes an open anomaly has left, its last one being 1.</summary>
         public static int MinutesLeft(int subAreaId)
-        {
-            if (Duration <= 0) return 0;
-            long minutes = DateTimeOffset.UtcNow.ToUnixTimeSeconds() / 60;
-            int offset = Math.Abs(subAreaId) % Duration;
-            return Duration - (int)((minutes + offset) % Duration);
-        }
+            => ClosesMs(subAreaId) is > 0 and var closes
+                ? (int)Math.Ceiling((closes - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) / 60_000.0) : 0;
     }
 }

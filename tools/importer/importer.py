@@ -147,7 +147,7 @@ def standing(world, text, content, edges):
     drawings = {int(key): value for key, value in written('hunts/landmarks.json')['landmarks'].items()}
     return {'zaap_overrides.json': catalogue.zaap_overrides(catalogue.waypoints(world.tables, text), world.elements),
             'zaapis.json': places.zaapis(world), 'transports.json': places.transports(world), 'marketplaces.json': places.marketplaces(world),
-            'resources.json': places.resources(world, french), 'anomalies.json': places.anomalies(world),
+            'resources.json': places.resources(world, french),
             'dungeon_boards.json': places.boards(world), 'kolossium_maps.json': places.kolossium(world), 'open_world_arenas.json': places.open_world_arenas(world),
             'osavora_seasons.json': places.osavora_seasons(world), 'guild_raids.json': places.guild_raids(world, french),
             'raid_stagings.json': places.raid_stagings(world, lambda key: read_map(content / 'Map/Data', key)),
