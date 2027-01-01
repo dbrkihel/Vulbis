@@ -11,8 +11,8 @@
     <ProjectReference Include="../Vulbis.Protocol.Game/Vulbis.Protocol.Game.csproj" />
     <ProjectReference Include="../Vulbis.ProtocolGenerator/Vulbis.ProtocolGenerator.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="GameGenerator" PrivateAssets="all" />
-    <PackageReference Include="Google.Protobuf" Version="3.35.1" />
-    <PackageReference Include="Grpc.Tools" Version="2.81.1" PrivateAssets="all" />
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="all" />
     <Protobuf Include="$(GameSchema)" GrpcServices="None"
               AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)game-$(GameProfile).pb;--include_imports" />
     <Compile Include="$(IntermediateOutputPath)GameBindings-$(GameProfile).g.cs" />
