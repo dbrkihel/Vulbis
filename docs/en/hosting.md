@@ -74,7 +74,8 @@ sudo vulbis account create yourname --admin
 From another computer, not from the server:
 
 ```bash
-curl -I https://play.example.org/config/dofus3.json       # 200, with no warning about the certificate
+curl --fail --silent --show-error -H 'Content-Type: application/json' \
+  --data '{}' https://play.example.org/api/estado
 curl -m 5 http://play.example.org:8888/                   # has to fail
 ```
 

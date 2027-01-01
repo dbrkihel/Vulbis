@@ -2,11 +2,11 @@
 
 **English** · [Português (Brasil)](../pt-BR/roadmap.md)
 
-Each stage ends with something that can be used and checked. A stage starts when the one before it is done.
+This roadmap tracks what is available in the public repository and what still needs validation. Use the [English wiki](https://github.com/dbrkihel/Vulbis/wiki/English) to get started.
 
 ## 1. Clean base
 - [x] Choose the licence.
-- [x] Bring over the Dofus 3 server only: no Wakfu, no Dofus 2, no private history.
+- [x] Prepare the public codebase with the server and the client profile maintained by the project.
 - [x] Remove every extracted file, and every passage of game or guide text quoted in `content/`.
 - [x] A check that refuses game files, captures and secrets before they are committed.
 
@@ -53,10 +53,12 @@ MariaDB.
 **Done when** the tests pass on MariaDB and a converted server loses no item, kama or character.
 
 ## 6. Accounts
-- [ ] Site for registration, password change and recovery, in English and Brazilian Portuguese.
-- [ ] Limits on attempts, invitations as an option, and a record of administrator actions.
+- [x] Create accounts and assign roles from the operator command line.
+- [x] Support optional registration through the launcher, closed by default.
+- [x] Limit sign-in attempts.
+- [ ] Evaluate invitations and account recovery improvements.
 
-**Done when** an outside security review finds nothing serious open.
+**Done when** an external security review has validated the account flows.
 
 ## 7. Bots
 - [x] Separate module, off by default.
@@ -64,8 +66,10 @@ MariaDB.
 
 **Done when** the server behaves the same with the module off or absent.
 
-## 8. Opening to the public
-- [ ] Wiki in English and Brazilian Portuguese.
-- [x] Visual identity.
-- [ ] Automatic build and tests on Linux and Windows.
-- [ ] Review of everything the repository contains, history included.
+## 8. Documentation and public project
+- [x] Publish the repository after reviewing its contents and history.
+- [x] Publish the [Brazilian Portuguese wiki](https://github.com/dbrkihel/Vulbis/wiki) and the [English quickstart](https://github.com/dbrkihel/Vulbis/wiki/English).
+- [x] Publish the visual identity.
+- [x] Run automated builds and tests on Linux.
+- [ ] Add a Windows CI job.
+- [ ] Expand the English step-by-step wiki guides.

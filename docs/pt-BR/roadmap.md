@@ -2,11 +2,11 @@
 
 [English](../en/roadmap.md) · **Português (Brasil)**
 
-Cada etapa termina com algo que dá para usar e conferir. Uma etapa começa quando a anterior estiver pronta.
+Este roteiro acompanha o que está disponível no repositório público e o que ainda precisa de validação. Os guias para começar estão na [Wiki do Vulbis](https://github.com/dbrkihel/Vulbis/wiki).
 
 ## 1. Base limpa
 - [x] Escolher a licença.
-- [x] Trazer só o servidor de Dofus 3: sem Wakfu, sem Dofus 2 e sem o histórico privado.
+- [x] Preparar a base pública com o servidor e o perfil de cliente mantido pelo projeto.
 - [x] Tirar todo arquivo extraído e todo trecho de texto do jogo ou de guias citado em `content/`.
 - [x] Uma verificação que recusa arquivos do jogo, gravações e segredos antes de entrarem no repositório.
 
@@ -54,10 +54,12 @@ MariaDB.
 **Pronto quando** os testes passam no MariaDB e um servidor convertido não perde item, kama nem personagem.
 
 ## 6. Contas
-- [ ] Site de cadastro, troca e recuperação de senha, em inglês e português do Brasil.
-- [ ] Limite de tentativas, convites opcionais e registro das ações de administradores.
+- [x] Criar contas e atribuir cargos pela linha de comando do operador.
+- [x] Cadastro opcional pelo launcher, fechado por padrão.
+- [x] Limitar tentativas de login.
+- [ ] Avaliar convites e melhorias na recuperação de contas.
 
-**Pronto quando** uma revisão de segurança externa não encontra nada grave em aberto.
+**Pronto quando** os fluxos de contas forem validados em uma revisão de segurança externa.
 
 ## 7. Bots
 - [x] Módulo separado, desligado por padrão.
@@ -65,8 +67,10 @@ MariaDB.
 
 **Pronto quando** o servidor se comporta igual com o módulo desligado ou ausente.
 
-## 8. Abertura ao público
-- [ ] Wiki em inglês e português do Brasil.
-- [x] Identidade visual.
-- [ ] Compilação e testes automáticos no Linux e no Windows.
-- [ ] Revisão de tudo o que o repositório contém, inclusive o histórico.
+## 8. Documentação e projeto público
+- [x] Publicar o repositório e revisar o conteúdo e o histórico antes da abertura.
+- [x] Publicar a [wiki em português](https://github.com/dbrkihel/Vulbis/wiki) e o [guia inicial em inglês](https://github.com/dbrkihel/Vulbis/wiki/English).
+- [x] Publicar a identidade visual.
+- [x] Rodar compilação e testes automáticos no Linux.
+- [ ] Adicionar uma execução de CI no Windows.
+- [ ] Ampliar os guias passo a passo da wiki em inglês.

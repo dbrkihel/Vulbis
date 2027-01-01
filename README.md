@@ -7,10 +7,17 @@
 
 **English** · [Português (Brasil)](README.pt-BR.md)
 
-Vulbis is a free, open-source server emulator for Dofus 3 (Unity), written in C# on .NET 10.
+Vulbis is an open-source game server emulator written in C# and .NET 10. Join a community server with the Windows launcher or host your own world on Linux. The supported client version is **3.8.4.9**.
 
-> **Status: in development.** The server runs on Linux, builds its data from a client alone, and the game connects to it.
-> The [roadmap](docs/en/roadmap.md) says what is done.
+The project is in development. The [roadmap](docs/en/roadmap.md) tracks what's available and what still needs testing.
+
+## Start here
+
+- **Play.** Ask the server operator for the launcher and server address, then follow the [Windows player guide](docs/en/playing.md).
+- **Host.** [Build the Linux package and set up a server](https://github.com/dbrkihel/Vulbis/wiki/English#host-a-server) with MariaDB and data imported from your own client.
+- **Contribute.** Report bugs, improve the guides or build the project locally. [Contributing guide](CONTRIBUTING.md)
+
+[Browse the English wiki](https://github.com/dbrkihel/Vulbis/wiki/English) · [Wiki em português](https://github.com/dbrkihel/Vulbis/wiki)
 
 ## Goals
 
@@ -20,14 +27,11 @@ Vulbis is a free, open-source server emulator for Dofus 3 (Unity), written in C#
 - **Optional bots.** A populated world that can be switched off, or tuned, in one file.
 - **One version of the game.** Vulbis stays on client 3.8.4.9, so the work goes into the world and not into chasing updates.
 
-## What is not here
+## Client and game data
 
-This project is the server. It provides no game client and no way to get one, and this repository holds no artwork, text,
-extracted data or network captures of the game. You need your own copy of the client, and the importer builds the data on
-your machine.
+Use your own copy of the compatible client. The launcher prepares a separate copy, and the importer builds the server's world data locally. Vulbis distributes its own code and project content.
 
-Vulbis is an independent community project. It is not affiliated with, endorsed by or supported by Ankama. Dofus is a
-trademark of its owner.
+Vulbis is an independent community project. The original client and game assets belong to their respective owners.
 
 ## Documentation
 

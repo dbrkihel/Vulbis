@@ -7,10 +7,17 @@
 
 [English](README.md) · **Português (Brasil)**
 
-O Vulbis é um emulador de servidor gratuito e de código aberto para Dofus 3 (Unity), escrito em C# com .NET 10.
+O Vulbis é um emulador de servidor de jogo de código aberto, escrito em C# com .NET 10. Entre em um servidor da comunidade pelo launcher no Windows ou hospede seu próprio mundo no Linux. A versão compatível do cliente é a **3.8.4.9**.
 
-> **Situação: em desenvolvimento.** O servidor roda no Linux, cria seus dados a partir de um cliente apenas, e o jogo se
-> conecta a ele. O [roteiro](docs/pt-BR/roadmap.md) mostra o que já está pronto.
+O projeto está em desenvolvimento. O [roteiro](docs/pt-BR/roadmap.md) mostra o que já funciona e o que ainda precisa de validação.
+
+## Por onde começar
+
+- **Jogar.** Peça o launcher e o endereço a quem mantém o servidor. [Primeiro acesso no Windows](https://github.com/dbrkihel/Vulbis/wiki/Como-jogar)
+- **Hospedar.** Monte um servidor Linux com MariaDB e importe o mundo a partir da sua cópia do cliente. [Instalação e hospedagem](https://github.com/dbrkihel/Vulbis/wiki/Instalacao-e-hospedagem)
+- **Contribuir.** Relate problemas, melhore os guias ou compile o projeto para trabalhar no código. [Como contribuir](CONTRIBUTING.pt-BR.md)
+
+[Veja todos os guias na Wiki](https://github.com/dbrkihel/Vulbis/wiki) · [English wiki](https://github.com/dbrkihel/Vulbis/wiki/English)
 
 ## Objetivos
 
@@ -21,14 +28,11 @@ O Vulbis é um emulador de servidor gratuito e de código aberto para Dofus 3 (U
 - **Uma única versão do jogo.** O Vulbis permanece no cliente 3.8.4.9: o trabalho vai para o mundo, não para correr atrás de
   atualizações.
 
-## O que não está aqui
+## Cliente e dados do jogo
 
-Este projeto é o servidor. Ele não fornece o cliente do jogo nem um meio de consegui-lo, e este repositório não contém
-imagens, textos, dados extraídos nem gravações de rede do jogo. Você precisa da sua própria cópia do cliente, e o
-importador gera os dados no seu computador.
+Use sua própria cópia do cliente compatível. O launcher prepara uma cópia separada, e o importador gera os dados do mundo no seu computador. O Vulbis distribui o código e o conteúdo escrito para o projeto.
 
-O Vulbis é um projeto independente da comunidade. Não é afiliado, apoiado nem mantido pela Ankama. Dofus é uma marca
-do seu respectivo dono.
+O Vulbis é um projeto independente da comunidade. O cliente original e os recursos do jogo pertencem aos respectivos titulares.
 
 ## Documentação
 

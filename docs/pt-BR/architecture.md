@@ -9,7 +9,6 @@
 | Programa | Roda em | O que faz |
 |---|---|---|
 | Servidor | Linux, Windows | O jogo: entrada, mundo, combate, missões, mercado |
-| Site de contas | Linux, Windows | Cadastro, troca e recuperação de senha, por HTTPS |
 | Importador | Linux, Windows | Lê um cliente e gera os dados daquela versão |
 | Launcher | Windows | Copia o jogo do jogador e o abre em um servidor |
 
@@ -49,6 +48,6 @@ que idiomas falam e se comerciam, entram em grupos e fazem masmorras. O [mercado
 ## Hospedagem
 
 - O servidor roda com um usuário próprio, como serviço do systemd, que reinicia se cair e desliga de forma limpa.
-- Só as portas do jogo e o site HTTPS são públicos. O painel de controle e o MariaDB atendem apenas a própria máquina.
+- Só as portas do jogo e a API HTTPS são públicas. O painel de controle e o MariaDB atendem apenas a própria máquina.
 - As senhas são guardadas com um hash lento e com sal. Entrada e cadastro limitam tentativas repetidas.
 - Nenhuma conta tem senha padrão, e nenhuma é administradora até o dono decidir.

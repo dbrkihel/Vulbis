@@ -14,14 +14,14 @@ SHA-256. Ele não contém nenhum arquivo do jogo, só o necessário para reconhe
 O atualizador oficial substitui o jogo quando sai uma versão nova. Por isso, guarde uma cópia enquanto você tem esta:
 
 ```bash
-python tools/client.py keep "C:/pasta/do/dofus" "D:/jogos/dofus-3.8.4.9"
+python tools/client.py keep "C:/pasta/do/cliente" "D:/jogos/cliente-3.8.4.9"
 ```
 
 Ele copia 12,7 GB, deixa de fora mods, registros e os arquivos do próprio atualizador, e só termina se a cópia estiver
 inteira e sem alterações. Guarde uma segunda em outro disco. Para conferir uma cópia quando quiser:
 
 ```bash
-python tools/client.py check "D:/jogos/dofus-3.8.4.9"
+python tools/client.py check "D:/jogos/cliente-3.8.4.9"
 ```
 
 O launcher faz o mesmo para cada jogador: ele joga em uma cópia própria, que o atualizador não alcança.

@@ -9,7 +9,6 @@
 | Program | Runs on | What it does |
 |---|---|---|
 | Server | Linux, Windows | The game: login, world, combat, quests, market |
-| Account site | Linux, Windows | Registration, password change and recovery, over HTTPS |
 | Importer | Linux, Windows | Reads a client and builds the data for that version |
 | Launcher | Windows | Copies the player's game and opens it on a server |
 
@@ -49,6 +48,6 @@ the languages they speak, and whether they trade, join groups and enter dungeons
 ## Hosting
 
 - The server runs under its own user, as a systemd service that restarts on failure and shuts down cleanly.
-- Only the game ports and the HTTPS site are public. The control panel and MariaDB listen on the machine itself.
+- Only the game ports and the HTTPS API are public. The control panel and MariaDB listen on the machine itself.
 - Passwords are stored with a slow, salted hash. Login and registration limit repeated attempts.
 - No account has a default password, and none is an administrator until the owner makes it one.

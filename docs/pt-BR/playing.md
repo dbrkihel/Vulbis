@@ -2,12 +2,11 @@
 
 [English](../en/playing.md) · **Português (Brasil)**
 
-Você precisa de três coisas: uma conta em um servidor, o endereço dele e o Dofus 3 **3.8.4.9** instalado no computador. O
-launcher roda no Windows.
+Você precisa de um computador Windows, uma cópia própria e íntegra do cliente **3.8.4.9**, do launcher Vulbis e do endereço do servidor. Peça o launcher, o endereço e, se o cadastro estiver fechado, uma conta ao operador do servidor.
 
 1. Abra o `VulbisLauncher.exe`. Na primeira vez ele pede as configurações: digite o endereço do servidor e aperte
    **Conectar**. Se quem cuida do servidor lhe deu um launcher que já o conhece, não há nada para digitar.
-2. O launcher encontra o jogo sozinho; se não encontrar, escolha nas configurações a pasta que tem o `Dofus.exe`. Aperte
+2. O launcher encontra o jogo sozinho; se não encontrar, escolha nas configurações a pasta que contém o executável principal do jogo. Aperte
    **Preparar o jogo**: ele faz uma cópia só para ele, de cerca de 12 GB, e confere cada arquivo. **O seu jogo instalado
    é apenas lido** e continua funcionando com o launcher dele.
 3. Digite usuário e senha e aperte **Jogar**. Se o servidor aceitar contas novas, aparece uma caixa para criar uma.

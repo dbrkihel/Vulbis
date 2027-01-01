@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/dbrkihel/Vulbis/security/advisories/new
     about: Private, never an issue. / Em particular, nunca em uma issue.
   - name: Guides / Guias
-    url: https://github.com/dbrkihel/Vulbis#documentation
+    url: https://github.com/dbrkihel/Vulbis/wiki
     about: Installing, playing and hosting. / Instalar, jogar e hospedar.

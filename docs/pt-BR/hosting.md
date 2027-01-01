@@ -75,7 +75,8 @@ sudo vulbis account create seunome --admin
 De outro computador, não do servidor:
 
 ```bash
-curl -I https://play.example.org/config/dofus3.json       # 200, sem aviso sobre o certificado
+curl --fail --silent --show-error -H 'Content-Type: application/json' \
+  --data '{}' https://play.example.org/api/estado
 curl -m 5 http://play.example.org:8888/                   # tem que falhar
 ```
 
