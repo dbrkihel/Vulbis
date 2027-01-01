@@ -18,14 +18,15 @@ namespace Vulbis.Server.Managers
     ///
     /// ─── The percentage is NOT in the client ────────────────────────────────────────────────
     ///
-    /// The table carries no bonus: the server sets it (<see cref="Handlers.ChallengeWatcher.Watched"/>), and offers
-    /// only the challenges it can judge. One nobody judges would always come out won.
+    /// The table carries no bonus: the server sets it, a base per challenge
+    /// (<see cref="Handlers.ChallengeWatcher.Watched"/>) plus what the two sides add (<see cref="Extra"/>),
+    /// and offers only the challenges it can judge. One nobody judges would always come out won.
     ///
     /// ─── When a challenge can be offered ────────────────────────────────────────────────────
     ///
-    /// The activation criterion explains why poutchs give no challenges: nearly all require
-    /// <c>GL&gt;4,0</c>, that is a group level above four, and against a level 1 poutch it is not
-    /// reached. There are some requiring a specific monster (<c>GM&gt;0,1185,1</c>); those are not
+    /// Nearly all require <c>GL&gt;4,0</c>: the characters' side (the 0, as in <c>GN</c>) above level
+    /// four. The 3.8.4.9 captures offer them against a lone monster of level 1, 2 or 3 and never to a
+    /// character of level 1 or 3. There are some requiring a specific monster (<c>GM&gt;0,1185,1</c>); those are not
     /// offered here, because the real server IMPOSES them, it does not propose them, and that is
     /// another story. The 3.8 dungeons' challenges name their room instead of a monster
     /// (<c>Gm=id,246415360&amp;Gm=d</c>, the Pozo de las Sombralmas' normal-mode boss room): those
@@ -50,10 +51,10 @@ namespace Vulbis.Server.Managers
             /// <summary>What has to be done to meet it. Nobody checks it yet.</summary>
             public string Completion { get; init; } = "";
 
-            /// <summary>The bonus it promises, as a percentage. Zero when it is not offered.</summary>
+            /// <summary>The base of the bonus it promises, as a percentage, before <see cref="Extra"/>. Zero when it is not offered.</summary>
             public int Percent { get; set; }
 
-            /// <summary>Group level above which it can be offered. Zero if not needed.</summary>
+            /// <summary>Level the characters' side must be above for it to be offered. Zero if not needed.</summary>
             public int MinGroupLevel { get; init; }
 
             /// <summary>Only valid inside a dungeon.</summary>
@@ -598,6 +599,57 @@ namespace Vulbis.Server.Managers
         /// </summary>
         public readonly record struct Place(long Map, bool Dungeon, bool BossRoom);
 
+        /// <summary>
+        /// The two sides of a fight, summons left out: how many, the sum of the characters' levels
+        /// (200 at most each) and each monster's. Without levels, whatever asks for them is let through.
+        /// </summary>
+        public readonly record struct Forces(int Players, int Monsters, int PlayerLevels = 0,
+                                             IReadOnlyList<int>? MonsterLevels = null, IReadOnlyList<int>? Breeds = null)
+        {
+            /// <summary>The monsters' levels over the characters'; null when either is unknown.</summary>
+            public double? Ratio => PlayerLevels > 0 && MonsterLevels is { Count: > 0 } levels
+                ? levels.Sum() / (double)PlayerLevels : null;
+        }
+
+        /// <summary>
+        /// What the two sides add to every challenge's base, in points.
+        ///
+        /// Measured on 3.8.4.9: the 53 offers of three captures, one character of level 6 to 36 each
+        /// time, are all «base + this», the same for both challenges of an offer:
+        ///
+        ///   one monster                         +0       (17 fights, its level up to 0.83 of his)
+        ///   two to four                         +30      (a wave counts only who stands there)
+        ///   levels summed, over the character's: up to 0.87 +0, 1.07 and 1.09 +5, 1.24 +10,
+        ///                                       1.36 +20, 1.50, 1.52, 1.86 and 2.73 +30
+        ///
+        /// Dofus pour les noobs («Les challenges») names the same three things: the challenge, how
+        /// many characters face how many monsters, and one group's level against the other's.
+        ///
+        /// INFERRED: where each step starts between two measurements (1, 1.1, 1.25 and 1.5), and that a
+        /// party of several earns the 30 when the monsters outnumber it. Captures of client 3.6 show two
+        /// fights of level 354 characters against more monsters than characters without the 30; no
+        /// 3.8.4.9 one has characters that high.
+        /// </summary>
+        public static int Extra(Forces sides)
+            => (sides.Monsters > sides.Players ? 30 : 0) + sides.Ratio switch
+            {
+                >= 1.5 => 30,
+                >= 1.25 => 20,
+                >= 1.1 => 10,
+                > 1 => 5,
+                _ => 0,
+            };
+
+        /// <summary>What that challenge promises in a fight between those two sides; zero for one that is never offered.</summary>
+        public static int Promised(int id, Forces sides)
+            => Get(id) is { Percent: > 0 } challenge ? challenge.Percent + Extra(sides) : 0;
+
+        /// <summary>"Gl&lt;1.25": the monsters' levels over the characters'.</summary>
+        private static readonly System.Text.RegularExpressions.Regex _levelRatio = new(@"^Gl([<>])(\d+(?:\.\d+)?)$");
+
+        /// <summary>"GB&gt;0,4,0": more than none of class 4 on the characters' side.</summary>
+        private static readonly System.Text.RegularExpressions.Regex _breedCount = new(@"^GB([<>])(\d+),(\d+),0$");
+
         /// <summary>"Gm=id,246415360": the fight is fought on that map.</summary>
         private static readonly System.Text.RegularExpressions.Regex _onMap = new(@"^Gm=id,(\d+)$");
 
@@ -605,15 +657,18 @@ namespace Vulbis.Server.Managers
         /// Whether the fighters there are fit: what the activation's "GN" says -- "Dúo" asks for
         /// fewer than three on the players' side, "Pegajoso" for more than one, "El dos por uno" for
         /// two, four, six or eight monsters. Summons do not count. With the place known, "Gm=d" asks
-        /// for a dungeon's room and "Gm=id,&lt;map&gt;" for that map; any other leaf lets it through.
+        /// for a dungeon's room and "Gm=id,&lt;map&gt;" for that map. "Gl" is the monsters' levels over
+        /// the characters', "Gd" how many different levels the monsters have and "GB" how many
+        /// characters of a class there are: INFERRED, and every offer of the 3.8.4.9 captures fits.
+        /// Any other leaf lets it through.
         /// </summary>
-        public static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place = null)
+        public static bool FitsParty(Challenge challenge, Forces sides, Place? place = null)
             => FitsParty(challenge, sides, place, null, null, null);
 
         private static readonly System.Text.RegularExpressions.Regex _templateCount =
             new(@"^GM([<>=!])(\d+),(\d+),[01]$");
 
-        private static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place,
+        private static bool FitsParty(Challenge challenge, Forces sides, Place? place,
                                       IReadOnlyCollection<int>? templates, IReadOnlyCollection<int>? skills, int? distance)
         {
             // Each leaf becomes 1 or 0, then each bracket, the innermost first.
@@ -654,6 +709,18 @@ namespace Vulbis.Server.Managers
                     if (!leaf.StartsWith("GN", StringComparison.Ordinal)) return false;
                 }
 
+                if (sides.Ratio is { } ratio && _levelRatio.Match(leaf) is { Success: true } gl)
+                {
+                    double limit = double.Parse(gl.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                    return gl.Groups[1].Value == "<" ? ratio < limit : ratio > limit;
+                }
+                if (leaf == "Gd>1,1" && sides.MonsterLevels is { Count: > 0 } levels) return levels.Distinct().Count() > 1;
+                if (sides.Breeds is { Count: > 0 } breeds && _breedCount.Match(leaf) is { Success: true } gb)
+                {
+                    int ofIt = breeds.Count(breed => breed == int.Parse(gb.Groups[3].Value)), than = int.Parse(gb.Groups[2].Value);
+                    return gb.Groups[1].Value == "<" ? ofIt < than : ofIt > than;
+                }
+
                 var gn = _fighterCount.Match(leaf);
                 if (!gn.Success) return true;
                 int count = gn.Groups[3].Value == "0" ? sides.Players : sides.Monsters, wanted = int.Parse(gn.Groups[2].Value);
@@ -671,14 +738,15 @@ namespace Vulbis.Server.Managers
         private static readonly Dictionary<long, List<Challenge>> _byMap = new();
 
         /// <summary>
-        /// Leaves in the offer ONLY what can be watched, and gives a percentage to whatever lacks one.
+        /// Leaves in the offer ONLY what can be watched, and gives each its base percentage.
         ///
         /// What rules is the watching, not the percentage. A challenge nobody checks never breaks, so on
         /// winning it would come out met and pay the bonus: offering it would be giving away experience and
         /// loot in every fight.
         ///
         /// The other way round it can be done: a challenge that is watched, if its percentage has never come
-        /// over the wire, is given one. It is not a measurement and is marked as such.
+        /// over the wire, is given one. It is not a measurement and is marked as such in
+        /// <see cref="Handlers.ChallengeWatcher.Watched"/>.
         /// </summary>
         public static void OnlyOffer(IReadOnlyDictionary<int, int> vigilados)
         {
@@ -689,8 +757,8 @@ namespace Vulbis.Server.Managers
             {
                 if (reto.Category == 4 && reto.Judged && reto.Percent <= 0)
                 {
-                    // Nothing in the client says it: players put these at some 80 %.
-                    reto.Percent = 80;
+                    // INFERRED: no capture holds one, and players put these at some 80 %.
+                    reto.Percent = Handlers.ChallengeWatcher.NeverSeen;
                 }
                 if (!vigilados.TryGetValue(reto.Id, out int puesto)) continue;
                 if (reto.DungeonOnly || reto.ImposedByContent || reto.MinGroupLevel <= 0) continue;
@@ -840,7 +908,7 @@ namespace Vulbis.Server.Managers
 
                 // One nobody judges would come out won just by winning, and one that asks for
                 // few is not for a whole party.
-                if (!reto.Judged || !FitsParty(reto, (players, monsterCount), place)) return;
+                if (!reto.Judged || !FitsParty(reto, new Forces(players, monsterCount), place)) return;
                 if (!puestos.Add(reto.Id)) return;
                 salida.Add(reto);
             }
@@ -894,12 +962,12 @@ namespace Vulbis.Server.Managers
             => d.TryGetProperty(campo, out var v) && v.ValueKind == JsonValueKind.String
                ? (v.GetString() ?? "") : "";
 
-        /// <summary>What <see cref="Pair"/> draws from: above its group level, fit for both sides, not against what is fixed.</summary>
-        internal static List<Challenge> Candidates(int groupLevel, (int Players, int Monsters) sides,
+        /// <summary>What <see cref="Pair"/> draws from: above its level, fit for both sides, not against what is fixed.</summary>
+        internal static List<Challenge> Candidates(Forces sides,
                                                    IReadOnlyCollection<int> alreadyFixed, IReadOnlyCollection<int>? templates = null,
                                                    IReadOnlyCollection<int>? skills = null, int? distance = null)
         {
-            var pool = _offerable.Where(reto => groupLevel > reto.MinGroupLevel && FitsParty(reto, sides)
+            var pool = _offerable.Where(reto => sides.PlayerLevels > reto.MinGroupLevel && FitsParty(reto, sides)
                                         && !alreadyFixed.Contains(reto.Id) && !ClashesWithFixed(reto, alreadyFixed))
                          .ToList();
             if (templates == null) return pool;
@@ -928,11 +996,11 @@ namespace Vulbis.Server.Managers
         /// the captures two that the table marks as incompatible were offered together --. What is respected
         /// is what is already LOCKED IN: against that the list does rule.
         /// </summary>
-        public static IReadOnlyList<Challenge> Pair(int groupLevel, (int Players, int Monsters) sides,
+        public static IReadOnlyList<Challenge> Pair(Forces sides,
                                                     IReadOnlyCollection<int> alreadyFixed, Random dado,
                                                     IReadOnlyCollection<int>? templates = null, IReadOnlyCollection<int>? skills = null, int? distance = null)
         {
-            var pool = Candidates(groupLevel, sides, alreadyFixed, templates, skills, distance);
+            var pool = Candidates(sides, alreadyFixed, templates, skills, distance);
             if (pool.Count < 2) return pool;
 
             int uno = dado.Next(pool.Count);

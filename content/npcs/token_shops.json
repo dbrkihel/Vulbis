@@ -1,5 +1,6 @@
 {
   "shops": [
+    {"npc": 5452, "who": "Wa Egon, at the Galette des Was: the titles of 657", "token": 22318, "prices": {"35075": 112, "35076": 336, "35077": 672}},
     {"npc": 7913, "who": "Champion of the Dragons", "token": 32501, "prices": {"33665": 30, "33614": 30, "33670": 30, "33671": 30}},
     {"npc": 2487, "who": "Renemil Belok: the pieces of the Totankama tablet", "token": 32378, "price": 5},
     {"npc": 5963, "who": "The bounty hunter of the Amakna militia", "token": 23746, "price": 3},

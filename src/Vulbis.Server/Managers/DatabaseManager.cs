@@ -4585,12 +4585,12 @@ namespace Vulbis.Server
         }
 
         /// <summary>
-        /// The other loot table a monster has: the global one, the same for every grade.
+        /// The other loot table a monster has: the global one, for one grade (0-based).
         /// </summary>
         /// <remarks>
         /// A monster carries two lists and they are not the same thing. <c>drops</c> is its own,
-        /// with a percentage per grade; <c>globalDrops</c> is what it hands out on top of that, one
-        /// percentage for everyone, and it is where the seasonal and the RAID loot lives -- every
+        /// <c>globalDrops</c> is what it hands out on top of that, both with a percentage per
+        /// grade, and it is where the seasonal and the RAID loot lives -- every
         /// one of the Abyss monsters carries its salt and its gems here and nothing at all in the
         /// other list, so a raid where nothing drops is a raid that never read this.
         ///
@@ -4604,12 +4604,13 @@ namespace Vulbis.Server
         /// 20 -- the row always carries a criterion we cannot satisfy, so nothing is decided here
         /// on a guess.
         /// </remarks>
-        public static List<MonsterDrop> GetMonsterGlobalDrops(int monsterId)
+        public static List<MonsterDrop> GetMonsterGlobalDrops(int monsterId, int gradeIndex)
         {
             var drops = new List<MonsterDrop>();
             if (MonsterCatalogue.Current.Find(monsterId) is not { } template) return drops;
             foreach (var row in template.GlobalDrops)
-                drops.Add(new MonsterDrop { ObjectId = row.ObjectId, PercentDrop = row.Percent, ReceiverCriterion = row.Criterion, NoProspecting = row.NoProspecting });
+                if (row.Percent(gradeIndex) is > 0 and var pct)
+                    drops.Add(new MonsterDrop { ObjectId = row.ObjectId, PercentDrop = pct, ReceiverCriterion = row.Criterion, NoProspecting = row.NoProspecting });
             return drops;
         }
 
@@ -6158,8 +6159,8 @@ namespace Vulbis.Server
         public double PercentDrop { get; set; }
 
         /// <summary>
-        /// The row's «disableDropModificator»: prospecting does not raise its chance (309 of the
-        /// monsters' 13,561 rows, the client's DropResult.disableDropModificator).
+        /// The row's «disableDropModificator»: its chance is fixed, and nothing of the player's or
+        /// the fight's raises it -- not prospecting, a challenge, a zone nor the Almanax.
         /// </summary>
         public bool NoProspecting { get; set; }
 

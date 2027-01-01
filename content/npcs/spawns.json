@@ -69,7 +69,7 @@
     {"npc": 1422, "map": 67373056, "cell": 296, "orientation": 1},
     {"npc": 6817, "map": 68419587, "cell": 212, "orientation": 1},
     {"npc": 120, "map": 68420101, "cell": 268, "orientation": 1},
-    {"npc": 5452, "map": 68420613, "cell": 268, "orientation": 1},
+    {"npc": 5452, "map": 68420613, "cell": 268, "orientation": 1, "criterion": "Sc=947"},
     {"npc": 300, "map": 68420615, "cell": 212, "orientation": 1},
     {"npc": 97, "map": 68421128, "cell": 339, "orientation": 1},
     {"npc": 7639, "map": 68422662, "cell": 283, "orientation": 1},

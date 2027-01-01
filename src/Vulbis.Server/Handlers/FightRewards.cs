@@ -132,6 +132,30 @@ namespace Vulbis.Server.Handlers
             return Math.Min(2.5, Math.Max(1, 1 + maxMultiplier * curve - toOne));
         }
 
+        /// <summary>
+        /// The Ankama Shield's 5 %, on every chance prospecting raises: the client's bestiary
+        /// multiplies by 1.05 for an account the server certified (BestiaryTabUI.GetFinalDropCoeff
+        /// reads the flag of the TrustStatusEvent), and this server certifies every account, as the
+        /// real one did in the captures. Experience has the same five in its own figure
+        /// (<see cref="CombatExperience.CharacterBonusPercent"/>).
+        /// </summary>
+        internal const double AnkamaShieldDrop = 1.05;
+
+        /// <summary>
+        /// A row's chance in percent: its base, times his prospecting's multiplier (the Shield's in
+        /// it) as in the tooltip, times each of the fight's bonuses, a percentage apiece, up to a
+        /// hundred. They raise the chance, never the quantity. A fixed row -- a map's fragment, a
+        /// set's piece -- keeps its base: nothing modifies it.
+        /// </summary>
+        internal static double DropChance(double percent, bool isFixed, double prospecting, params ReadOnlySpan<int> bonuses)
+        {
+            if (isFixed) return percent;
+            double chance = percent * prospecting;
+            foreach (int bonus in bonuses)
+                if (bonus > 0) chance *= (100.0 + bonus) / 100.0;
+            return Math.Min(100.0, chance);
+        }
+
         // A revived Calciné still belongs to the original group. Roll once for each
         // member, including repeated templates, and never for a summon or an illusion.
         internal static IEnumerable<Fighter> PayingMonsters(FightInstance fight)
@@ -208,6 +232,7 @@ namespace Vulbis.Server.Handlers
             var prospectings = winners.Select(w => ProspectingOf(w.Session)).ToList();
 
             var plan = new Dictionary<long, Reward>();
+            var setPieces = new HashSet<(long Monster, int Set)>();
             for (int i = 0; i < winners.Count; i++)
             {
                 var (fighter, session) = winners[i];
@@ -216,7 +241,7 @@ namespace Vulbis.Server.Handlers
                 var perfect = new List<RandomLoot.Drop>();
                 var own = new Dictionary<int, int>();
                 if (dream != null) using (SessionContext.Push(session)) loot = DreamLootOf(fight, dream);
-                else using (SessionContext.Push(session)) loot = RollLoot(fight, extra, perfect, own);
+                else using (SessionContext.Push(session)) loot = RollLoot(fight, extra, perfect, own, setPieces);
 
                 // A dream pays its own, the same to everyone. Elsewhere the group is the players of
                 // his side who are still in the fight -- standing or not --, not who walked out.

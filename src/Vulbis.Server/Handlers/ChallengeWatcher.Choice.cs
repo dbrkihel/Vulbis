@@ -15,7 +15,7 @@ namespace Vulbis.Server.Handlers
         /// 0 with nothing offered.
         /// </summary>
         internal static int WorthTaking(FightInstance fight, IEnumerable<int> offered)
-            => offered.OrderByDescending(id => (Challenges.Get(id)?.Percent ?? 0) * Odds(fight, id)).FirstOrDefault();
+            => offered.OrderByDescending(id => ChallengeHandler.PercentOf(fight, id) * Odds(fight, id)).FirstOrDefault();
 
         /// <summary>
         /// How likely this side is to meet a challenge, judged from where everybody stands. The shares

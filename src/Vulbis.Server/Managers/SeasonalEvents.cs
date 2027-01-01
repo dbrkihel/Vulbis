@@ -35,6 +35,19 @@ namespace Vulbis.Server.Managers
     {
         public const int Halouine = 967, SainBallotin = 982, Pwak = 945, Vulkania = 979, Ripate = 953;
 
+        /// <summary>
+        /// The Galette des Was: the kings and queens of the dungeons give beans and the cake's
+        /// cosmetics. 7 to 21 January in 2025, 6 to 21 in 2026 (Dofus pour les noobs).
+        /// </summary>
+        public const int GaletteDesWas = 947;
+
+        /// <summary>
+        /// The switch that shuts the sets' pieces off the monsters, «Sc!629» in 3,890 rows of their
+        /// global table. Update 3.4 (December 2025) brought that loot to the ordinary servers, with
+        /// the very rates, levels and zones of those rows: here the switch is always off.
+        /// </summary>
+        public const int NoSetPieces = 629;
+
         /// <summary>Kwismas Island's event: a value of this server's own, no client data carries it.</summary>
         public const int Kwismas = 90001;
 
@@ -42,7 +55,7 @@ namespace Vulbis.Server.Managers
         public const int VulkaniaPassage = 980;
 
         /// <summary>The events, in the calendar's order, for the Events page.</summary>
-        public static readonly int[] Events = { SainBallotin, Pwak, Vulkania, Ripate, Halouine, Kwismas };
+        public static readonly int[] Events = { GaletteDesWas, SainBallotin, Pwak, Vulkania, Ripate, Halouine, Kwismas };
 
         /// <summary>The value an alias stands for: 980 for 979; any other value itself.</summary>
         public static int Canonical(int criterion) => criterion == VulkaniaPassage ? Vulkania : criterion;
@@ -51,6 +64,7 @@ namespace Vulbis.Server.Managers
         public static string KeyOf(int criterion) => Canonical(criterion) switch
         {
             Kwismas => "kwismas",
+            GaletteDesWas => "galettedeswas",
             Halouine => "halouine",
             Vulkania => "vulkania",
             SainBallotin => "sainballotin",
@@ -62,6 +76,8 @@ namespace Vulbis.Server.Managers
         /// <summary>Each event's days in a year: [start, end).</summary>
         private static readonly Dictionary<int, Func<int, (DateTime Start, DateTime End)>> Windows = new()
         {
+            // From the Epiphany to the 21st: the days of 2026, and 2025's less its first.
+            [GaletteDesWas] = year => (new DateTime(year, 1, 6), new DateTime(year, 1, 22)),
             [Halouine] = year => Weeks(TuesdayOnOrBefore(new DateTime(year, 10, 21)), 2),
             [SainBallotin] = year => Weeks(TuesdayOnOrBefore(new DateTime(year, 2, 14)), 1),
             [Pwak] = year => Weeks(TuesdayOnOrBefore(new DateTime(year, 4, 1)), 4),
@@ -104,6 +120,7 @@ namespace Vulbis.Server.Managers
         public static bool IsOn(int criterion, DateTime now)
         {
             criterion = Canonical(criterion);
+            if (criterion == NoSetPieces) return false;
             if (criterion == IvoryColumns.Season) return IvoryColumns.Active(DateTimeOffset.UtcNow);
             if (criterion == AerafalAuspices.Season) return AerafalAuspices.Active(DateTimeOffset.UtcNow);
             if (ForcedOn.ContainsKey(criterion)) return true;
@@ -156,10 +173,10 @@ namespace Vulbis.Server.Managers
         /// <summary>
         /// Whether that value's meaning is known: a yearly event, or a switch some quest's criterion
         /// carries -- what the «on» above was read off. The monsters' loot asks only these; the
-        /// values only it carries (the bosses' shields' 3000 to 3069, the kings' cake's 947, 629)
-        /// are nobody's to guess.
+        /// values only it carries (the bosses' shields' 3000 to 3069, which Ankama's announced
+        /// Dungeon Rusher weekends open) are nobody's to guess.
         /// </summary>
-        public static bool IsKnown(int criterion) => criterion == IvoryColumns.Season || criterion == AerafalAuspices.Season
+        public static bool IsKnown(int criterion) => criterion == NoSetPieces || criterion == IvoryColumns.Season || criterion == AerafalAuspices.Season
             || IsEvent(criterion) || QuestSwitches().Contains(criterion);
 
         private static HashSet<int>? _questSwitches;

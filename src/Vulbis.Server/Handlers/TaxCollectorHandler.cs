@@ -289,7 +289,9 @@ namespace Vulbis.Server.Handlers
 
         private static List<int> GatherFor(TaxCollectorStore.TaxCollector tc, FightInstance fight)
         {
-            int prospecting = ProspectingOf(tc);
+            // The game has one drop coefficient since 2.71, the client's curve: a tax collector's
+            // prospecting goes through it too. INFERRED: no source gives its own formula.
+            double prospecting = FightHandler.DropMultiplier(ProspectingOf(tc));
             int maxPods = MaxPodsOf(tc);
             int pods = PodsOf(TaxCollectorStore.Items(tc));
             var gathered = new List<int>();
@@ -303,7 +305,8 @@ namespace Vulbis.Server.Handlers
                 {
                     // A quest's item is for whoever is on the quest, not for the collector.
                     if (drop.ReceiverCriterion.Length > 0) continue;
-                    double chance = Math.Min(100.0, drop.PercentDrop * prospecting / 100.0 * (100.0 + almanax) / 100.0);
+                    double chance = drop.NoProspecting ? drop.PercentDrop
+                        : Math.Min(100.0, drop.PercentDrop * prospecting * (100.0 + almanax) / 100.0);
                     if (Random.Shared.NextDouble() * 100.0 >= chance) continue;
                     int weight = Math.Max(1, DatabaseManager.GetItemRealWeight(drop.ObjectId));
                     if (pods + weight > maxPods) continue;

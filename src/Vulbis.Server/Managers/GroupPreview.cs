@@ -14,7 +14,7 @@ namespace Vulbis.Server.Managers
     /// <remarks>
     /// <para>
     /// The chances are the fight's own (<see cref="FightHandler"/>'s RollLoot): the monster's row
-    /// for its grade times the prospecting multiplier, unless the row disables it, and the server's
+    /// for its grade times the prospecting multiplier and the Ankama Shield's, unless the row disables it, and the server's
     /// drop bonus on top. Not the challenges, not the Almanax, not an anomaly's zone: what the
     /// group pays in a plain fight. An item several monsters drop is shown once, at the chance of
     /// getting at least one: 1 - Π(1 - p).
@@ -62,7 +62,7 @@ namespace Vulbis.Server.Managers
                                        Func<string, int, bool>? receives = null)
         {
             receives ??= (criterion, monster) => PlayerCriteria.Met(criterion, mapId, null, monster);
-            double multiplier = FightHandler.DropMultiplier(prospecting);
+            double multiplier = FightHandler.DropMultiplier(prospecting) * FightHandler.AnkamaShieldDrop;
             int bonus = ServerSettings.Current.DropBonusPercent;
 
             var rolls = new Dictionary<int, List<double>>();
@@ -89,10 +89,10 @@ namespace Vulbis.Server.Managers
                 foreach (var (item, percent) in LevelDrops.For(level))
                     Add(item, ChanceOf(percent, false, multiplier, bonus));
 
-                foreach (var row in DatabaseManager.GetMonsterGlobalDrops(member.Monster))
+                foreach (var row in DatabaseManager.GetMonsterGlobalDrops(member.Monster, Math.Max(0, member.Grade - 1)))
                 {
                     if (row.ObjectId == AnomalyLoot.Fragment || row.ReceiverCriterion.Length > 0) continue;
-                    Add(row.ObjectId, ChanceOf(row.PercentDrop, true, multiplier, bonus));
+                    Add(row.ObjectId, ChanceOf(row.PercentDrop, row.NoProspecting, multiplier, bonus));
                 }
             }
 

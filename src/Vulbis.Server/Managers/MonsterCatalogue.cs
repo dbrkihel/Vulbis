@@ -268,7 +268,10 @@ internal sealed class MonsterTemplate(int id, int nameId, string look)
     private static double Number(JsonElement row, ReadOnlySpan<byte> key, double fallback = 0)
         => row.TryGetProperty(key, out var n) && n.ValueKind == JsonValueKind.Number ? n.GetDouble() : fallback;
 
-    internal readonly record struct GlobalDrop(int ObjectId, double Percent, string Criterion, bool NoProspecting = true);
+    internal readonly record struct GlobalDrop(int ObjectId, ImmutableArray<double> Chances, string Criterion, bool NoProspecting = true)
+    {
+        internal double Percent(int grade) => Chances[Math.Clamp(grade, 0, Chances.Length - 1)];
+    }
 
     private static ImmutableArray<GlobalDrop> ReadGlobalDrops(JsonElement root)
     {
@@ -279,8 +282,11 @@ internal sealed class MonsterTemplate(int id, int nameId, string look)
         {
             int item = Int(row, "objectId"u8);
             if (item <= 0) continue; // Negative ids denote alterations, not items.
-            double pct = Number(row, "minPercentDrop"u8);
-            if (pct > 0) result.Add(new(item, pct, Text(row, "receiverCriterion"u8),
+            // A value per grade, as in the monster's own table. «minPercentDrop» is the lowest of
+            // them, and 0 wherever one grade gives nothing: read alone, it lost fifty rows.
+            var chances = Items(row, "percentDropsForGrades"u8) is { ValueKind: JsonValueKind.Array } grades && grades.GetArrayLength() > 0
+                ? Chances(row) : [Number(row, "minPercentDrop"u8)];
+            if (chances.Any(chance => chance > 0)) result.Add(new(item, chances, Text(row, "receiverCriterion"u8),
                                        Int(row, "disableDropModificator"u8, 1) != 0));
         }
         return result.DrainToImmutable();

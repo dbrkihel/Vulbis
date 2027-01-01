@@ -8,13 +8,14 @@ namespace Vulbis.Server.Managers;
 /// </summary>
 /// <remarks>
 /// The client only writes the number it is sent (InteractiveElement's age bonus). The rule and the limit
-/// of 200 are the devblog's of the version that brought it (2.9), which gave 4 percent an hour. The game's
-/// captures give another pace: the same plants seen twice within an hour add up to 6.4 hours of waiting and
-/// 6 steps of one, where 4 an hour would be 25, and one seen at 2 was at 3 half an hour later. One an hour.
+/// of 200 are the devblog's of the version that brought it (2.9), which gave 4 percent an hour. The 3.8.4.9
+/// captures give another pace: of some 4,000 times the same plant was seen again, none already waiting stood
+/// still for more than 28.8 minutes, and none climbed faster than one every 30.3 minutes (1 to 10 in 244
+/// minutes, two steps in 31). One every half hour, two an hour.
 /// </remarks>
 internal static class ResourceAges
 {
-    internal const int PercentPerHour = 1;
+    internal const int PercentPerHour = 2;
     internal const int MostPercent = 200;
 
     private static readonly object Gate = new();

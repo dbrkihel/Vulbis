@@ -91,47 +91,38 @@ namespace Vulbis.Server.Handlers
         private const int Brakdevil = 6794;
 
         /// <summary>
-        /// The ones that can be watched, and the percentage they are given IF theirs has never come
-        /// over the wire.
-        ///
-        /// That number is not measured and cannot be: the client's table carries no bonus, the server
-        /// sets it. But it has not been picked at random either. Half of these challenges are the TWIN
-        /// of one that is measured -- «decreasing order» against «increasing order», «never next to an
-        /// ally» against «always next to one» -- and those are given what their twin is worth, which is
-        /// the closest thing to a measurement there is. The rest get the floor of what was observed,
-        /// which is 50: never asking for too much, so a challenge that turns out easier than it looks
-        /// gives nothing away.
-        ///
-        /// Zero means «…».
+        /// The base of a challenge no capture has shown. INFERRED: the middle of the measured ones, and
+        /// what Dofus pour les noobs («Les challenges») gives as the usual bonus.
+        /// </summary>
+        internal const int NeverSeen = 80;
+
+        /// <summary>
+        /// The ones that can be watched, and the base of their percentage; the fight adds the rest
+        /// (<see cref="Challenges.Extra"/>). The client's table carries none, the server sets it.
         /// </summary>
         public static readonly Dictionary<int, int> Watched = new Dictionary<int, int>
         {
-            // Measured: the percentage comes from the wire.
-            [Zombi] = 0, [Estatua] = 0, [Versatil] = 0, [Barbaro] = 0, [Cruel] = 0,
-            [Intocable] = 0, [Focalizacion] = 0, [Elitista] = 0, [Audaz] = 0, [Pegajoso] = 0,
-            [Prudente] = 0, [MismoLinaje] = 0, [LineaDeMira] = 0, [MerecidoPin] = 0,
-            [EntreLasSombras] = 0,
+            // Measured on 3.8.4.9, taking off what the two sides add.
+            [Zombi] = 80, [Estatua] = 100, [Primero] = 45, [Ultimo] = 55, [Versatil] = 90, [Nomada] = 85,
+            [Cruel] = 60, [Intocable] = 95, [Ordenado] = 65, [Focalizacion] = 60, [Elitista] = 50,
+            [Prudente] = 65, [DosPorUno] = 85, [AsesinoAOjo] = 70, [LineaDeMira] = 85, [MerecidoPin] = 90,
+            [EntreLasSombras] = 80, [Conquistador] = 85, [Dum] = 120,
 
-            // Twins of a measured one: what their twin is worth.
-            [Ordenado] = 60,        // the reverse of Cruel (10), which is at 60
-            [Anacoreta] = 75,       // the reverse of Sticky (37), which is at 75
-            [SiNoSeVe] = 85,        // the reverse of In Line of Sight (969), which is at 85
-            [Diagonal] = 65,        // Same Lineage (964) but diagonal, which is at 65
-            [Ahorrador] = 90,       // Versatile (6) stretched to the whole fight, which is at 90
-            [Nomada] = 80,          // Zombie (1) reversed, spending them all; Zombie is at 80
+            // Measured on client 3.6, where the eleven above it also shows have this same base.
+            [AsesinoASueldo] = 70, [Audaz] = 85, [Pegajoso] = 75, [MismoLinaje] = 65,
+            // Seen once, at 125 in a fight that added an unknown part. INFERRED: 60 of it, the most there is.
+            [Barbaro] = 65,
 
-            // No twin: the floor of what was measured.
-            [Superviviente] = 50, [Reparto] = 50, [Elemental] = 50, [Blitzkrieg] = 50,
+            // INFERRED, twins of a measured one: what their twin is worth.
+            [Anacoreta] = 75,       // the reverse of Sticky (37)
+            [SiNoSeVe] = 85,        // the reverse of In Line of Sight (969)
+            [Diagonal] = 65,        // Same Lineage (964) but diagonal
+            [Ahorrador] = 90,       // Versatile (6) stretched to the whole fight
 
-            // The ones that need the server to POINT OUT an enemy. Hitman carries its measured
-            // percentage; the others go to the floor.
-            [AsesinoASueldo] = 0,
-            [Primero] = 50, [Ultimo] = 50, [Imprevisible] = 50, [AsesinoAOjo] = 50,
-            [LosPequenosAntes] = 50, [Duelo] = 50, [Conquistador] = 50, [Dum] = 50,
-            [SinCorazon] = 50,
-
-            // Who strikes, who finishes off and from where: the floor too.
-            [ManosLimpias] = 50, [DosPorUno] = 50, [CadaUnoConSuMonstruo] = 50, [Espejo] = 50,
+            // INFERRED: never seen.
+            [Superviviente] = NeverSeen, [Reparto] = NeverSeen, [Elemental] = NeverSeen, [Blitzkrieg] = NeverSeen,
+            [Imprevisible] = NeverSeen, [LosPequenosAntes] = NeverSeen, [Duelo] = NeverSeen, [SinCorazon] = NeverSeen,
+            [ManosLimpias] = NeverSeen, [CadaUnoConSuMonstruo] = NeverSeen, [Espejo] = NeverSeen,
         };
 
         /// <summary>

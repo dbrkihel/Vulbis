@@ -40,6 +40,7 @@ namespace Vulbis.Server
         public EventMode SainBallotin { get; set; }
         public EventMode Pwak { get; set; }
         public EventMode Ripate { get; set; }
+        public EventMode GaletteDesWas { get; set; }
 
         /// <summary>Close the optional Emerald replay at this instant. Absent or null keeps it closed.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -78,6 +79,7 @@ namespace Vulbis.Server
             SeasonalEvents.SainBallotin => SainBallotin,
             SeasonalEvents.Pwak => Pwak,
             SeasonalEvents.Ripate => Ripate,
+            SeasonalEvents.GaletteDesWas => GaletteDesWas,
             _ => EventMode.Auto,
         };
 
@@ -92,6 +94,7 @@ namespace Vulbis.Server
                 case SeasonalEvents.SainBallotin: SainBallotin = mode; break;
                 case SeasonalEvents.Pwak: Pwak = mode; break;
                 case SeasonalEvents.Ripate: Ripate = mode; break;
+                case SeasonalEvents.GaletteDesWas: GaletteDesWas = mode; break;
             }
         }
 

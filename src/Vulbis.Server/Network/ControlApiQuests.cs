@@ -406,7 +406,7 @@ namespace Vulbis.Server.Network
             EventSettings.Apply(settings, save: false);
             return Bien(new
             {
-                events = new[] { Managers.SeasonalEvents.Kwismas, Managers.SeasonalEvents.Halouine, Managers.SeasonalEvents.Vulkania, Managers.SeasonalEvents.SainBallotin, Managers.SeasonalEvents.Pwak, Managers.SeasonalEvents.Ripate }
+                events = new[] { Managers.SeasonalEvents.Kwismas, Managers.SeasonalEvents.Halouine, Managers.SeasonalEvents.Vulkania, Managers.SeasonalEvents.SainBallotin, Managers.SeasonalEvents.Pwak, Managers.SeasonalEvents.Ripate, Managers.SeasonalEvents.GaletteDesWas }
                     .Select(e => new { id = e, mode = settings.ModeOf(e).ToString(), on = Managers.SeasonalEvents.IsOn(e, Managers.Almanax.Clock()) }),
                 osavora = settings.Osavora?.ToString() ?? "Auto", season = Managers.OsavoraSeasons.At(DateTimeOffset.UtcNow).ToString(),
                 settings.EventMonsters, settings.EventMonsterChance,

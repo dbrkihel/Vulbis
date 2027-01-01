@@ -15907,10 +15907,13 @@ namespace Vulbis.Server.Handlers
         /// <paramref name="perfect"/>, so the delivery gives them their exo. What fell off a row whose
         /// criterion makes it his alone -- a quest's item (<see cref="CriterionBindsToWinner"/>) -- is
         /// also counted in <paramref name="own"/>: kept by the character who earned it.
+        /// <paramref name="setPieces"/> is the fight's, shared by its winners: a monster gives one
+        /// piece of a set at most.
         /// </summary>
         private static Dictionary<int, int> RollLoot(FightInstance fight, int extra,
                                                      List<Managers.RandomLoot.Drop> perfect = null,
-                                                     Dictionary<int, int> own = null)
+                                                     Dictionary<int, int> own = null,
+                                                     HashSet<(long Monster, int Set)> setPieces = null)
         {
             var loot = new Dictionary<int, int>();
             void Own(string criterion, int item)
@@ -15925,11 +15928,13 @@ namespace Vulbis.Server.Handlers
             bool? rollResources = null;
             extra = ChallengeHandler.BonusFor(session.State, Vulbis.Protocol.Game.ChallengeBonus.Drop, extra);
             var rolledForTheFight = new HashSet<(int, string)>();
+            setPieces ??= new HashSet<(long Monster, int Set)>();
             bool mercenary = inDungeon && MercenaryRewards.Active(session.CharacterId, fight.RoleplayMapId);
             // An open anomaly's zone: its 120 %, on the rows prospecting raises.
             int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
-            // His prospecting, which the client's tooltip applies to the monster's own table.
-            double prospecting = DropMultiplier(ProspectingOf(session));
+            // His prospecting and the Ankama Shield, which the client's tooltip applies to the
+            // monster's own table.
+            double prospecting = DropMultiplier(ProspectingOf(session)) * AnkamaShieldDrop;
             // The anomaly fragments: where the fight is and the side's elixir (Managers.AnomalyLoot).
             var (inAnomalyRoom, inAnomalyZone) = Managers.AnomalyLoot.WhereFought(fight.RoleplayMapId);
             int sideElixir = inAnomalyRoom || inAnomalyZone ? Managers.AnomalyLoot.SideElixir(fight, GameState.CharacterId) : 0;
@@ -16005,21 +16010,17 @@ namespace Vulbis.Server.Handlers
                     if (drop.ObjectId == captive) continue;
                     if (!SeLoLleva(fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
 
-                    // Prospecting first, as the tooltip: «obtention de base» times its multiplier; and
-                    // the zone's bonus, another multiplier, where nothing is to modify it either.
-                    double chance = drop.NoProspecting ? drop.PercentDrop
-                        : AnomalyHandler.WithZoneBonus(Math.Min(100.0, drop.PercentDrop * prospecting), zoneBonus);
-
-                    if (mercenary && !drop.NoProspecting)
-                        chance = ServerSettings.ChanceWithBonus(chance, MercenaryRewards.Bonus);
-                    // In the loot the bonus raises the PROBABILITY of a drop, not the quantity: it is
-                    // one roll per item and per monster, and what the challenge improves is the luck.
-                    double probabilidad = extra > 0
-                        ? Math.Min(100.0, chance * (100.0 + extra) / 100.0)
-                        : chance;
-                    probabilidad = ServerSettings.ChanceWithBonus(WithAlmanax(probabilidad), ServerSettings.Current.DropBonusPercent);
+                    double probabilidad = DropChance(drop.PercentDrop, drop.NoProspecting, prospecting,
+                        zoneBonus, mercenary ? MercenaryRewards.Bonus : 0, extra, almanax);
+                    probabilidad = ServerSettings.ChanceWithBonus(probabilidad, ServerSettings.Current.DropBonusPercent);
                     if (TirarPorcentaje() >= probabilidad) continue;
                     loot.TryGetValue(drop.ObjectId, out int q);
+                    if (drop.ObjectId == Managers.RoyalBeans.Bean)
+                    {
+                        // The king's beans come once a fight, by its greatest king: four blops pay as one.
+                        loot[drop.ObjectId] = Math.Max(q, Managers.RoyalBeans.QuantityOf(monster.MonsterId));
+                        continue;
+                    }
                     loot[drop.ObjectId] = q + 1;
                     Own(drop.ReceiverCriterion, drop.ObjectId);
                 }
@@ -16028,7 +16029,7 @@ namespace Vulbis.Server.Handlers
                 // is where the raids' loot lives: the nine monsters of the Sima carry not a single row
                 // in their own table and carry fifty-five in this one -- the salt of the depths and the
                 // seven gems --, so without this a raid is a place where nothing drops.
-                foreach (var drop in Enumerable.Repeat(DatabaseManager.GetMonsterGlobalDrops(monster.MonsterId), passes).SelectMany(t => t))
+                foreach (var drop in Enumerable.Repeat(DatabaseManager.GetMonsterGlobalDrops(monster.MonsterId, monster.GradeIndex), passes).SelectMany(t => t))
                 {
                     // The anomaly fragment's row is the client's display of it: rolled below instead.
                     if (drop.ObjectId == Managers.AnomalyLoot.Fragment || drop.ObjectId == captive) continue;
@@ -16039,12 +16040,14 @@ namespace Vulbis.Server.Handlers
                     // and three-digit challenges included, and it came in the group of no monster.
                     if (!drop.NoProspecting && !rolledForTheFight.Add((drop.ObjectId, drop.ReceiverCriterion))) continue;
 
-                    double chance = drop.NoProspecting ? drop.PercentDrop : Math.Min(100.0, drop.PercentDrop * prospecting);
-                    double probabilidad = extra > 0
-                        ? Math.Min(100.0, chance * (100.0 + extra) / 100.0)
-                        : chance;
-                    probabilidad = ServerSettings.ChanceWithBonus(WithAlmanax(probabilidad), ServerSettings.Current.DropBonusPercent);
+                    // Most of this table is fixed: the sets' pieces any monster of their zone gives
+                    // since 3.4, from 1 % under level 60 down to 0.01 % at 200.
+                    double probabilidad = DropChance(drop.PercentDrop, drop.NoProspecting, prospecting, 0, 0, extra, almanax);
+                    probabilidad = ServerSettings.ChanceWithBonus(probabilidad, ServerSettings.Current.DropBonusPercent);
                     if (TirarPorcentaje() >= probabilidad) continue;
+                    // One piece of a set a monster, among everybody (Dofus pour les noobs, rare drops).
+                    if (drop.NoProspecting && Managers.ItemSets.SetsOf(drop.ObjectId).FirstOrDefault() is > 0 and var set
+                        && !setPieces.Add((monster.Id, set))) continue;
                     loot.TryGetValue(drop.ObjectId, out int q);
                     loot[drop.ObjectId] = q + 1;
                     Own(drop.ReceiverCriterion, drop.ObjectId);

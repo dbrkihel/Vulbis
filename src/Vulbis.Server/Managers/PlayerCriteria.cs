@@ -380,9 +380,7 @@ namespace Vulbis.Server.Managers
                 // the events by their dates and the switches the quests carry as on. The loot's own
                 // stay unknown, and a met answer must still respect the operator: the bosses' shields'
                 // «Sc=3049&Mt=1&PO!30414», each watched by an invisible «[!] DR» marker the real
-                // server hands out with it, would otherwise drop at 100 % on every win; «Sc=947» is
-                // the kings' cake, a January event; «Sc!629» guards the 3,854 global rows of
-                // equipment (976 items) off every monster.
+                // server hands out with it, would otherwise drop at 100 % on every win.
                 // Ankama's server-clock hour, 0 to 23 on Paris's clock: «SH>19|SH<8» (night, 20h-8h)
                 // and «SH>7&SH<20» (day, 8h-20h) in quest 679, «SH=1|SH=13» in world-graph passages.
                 case "SH":

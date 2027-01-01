@@ -60,9 +60,7 @@ namespace Vulbis.Server.Handlers
         internal static volatile int TestNextChallenge;
 
         /// <summary>
-        /// The group's level, which is what decides whether a challenge can be offered: the sum of the
-        /// monsters' levels. That explains why none comes up against a poutch, which is what happens in
-        /// the four poutch captures: not one kxa, not one kwx.
+        /// The monster group's level: the sum of its monsters' levels.
         /// </summary>
         internal static int GroupLevel(FightInstance fight)
         {
@@ -71,16 +69,28 @@ namespace Vulbis.Server.Handlers
             return total;
         }
 
-        /// <summary>Each side's fighters, summons left out: what the activation's «GN» counts.</summary>
-        private static (int Players, int Monsters) Sides(FightInstance fight)
-            => (fight.Azul.Count(f => !f.EsInvocado), fight.Rojo.Count(f => !f.EsInvocado));
+        /// <summary>Both sides' fighters, summons left out: what the activations count and the bonus depends on.</summary>
+        internal static Challenges.Forces Sides(FightInstance fight)
+        {
+            var players = fight.Azul.Where(f => !f.EsInvocado).ToList();
+            var monsters = fight.Rojo.Where(f => !f.EsInvocado).ToList();
+            return new(players.Count, monsters.Count, players.Sum(f => CombatExperience.CombatLevel(f.Level)),
+                       monsters.Select(f => f.Level).ToArray(), players.Select(f => f.Breed).Where(breed => breed > 0).ToArray());
+        }
+
+        /// <summary>What that challenge promises in this fight as it stands.</summary>
+        internal static int PercentOf(FightInstance fight, int id) => Challenges.Promised(id, Sides(fight));
 
         internal static bool GuardianInRoom(long map, IEnumerable<int> monsters)
             => AnomalyPlaces.ByRoom(map) is { Guardian: > 0 } room && monsters.Contains(room.Guardian);
 
-        /// <summary>Are there challenges to offer in this fight?</summary>
+        /// <summary>
+        /// Are there challenges to offer in this fight? Never against practice puchs: the four captures
+        /// of those fights carry neither a count nor an offer.
+        /// </summary>
         public static bool Any(FightInstance fight)
-            => Challenges.Candidates(GroupLevel(fight), Sides(fight), NoneFixed, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight)).Count > 0;
+            => !fight.Rojo.Any(f => f.IsMonster && Kanojedo.IsPuch(f.MonsterId))
+               && Challenges.Candidates(Sides(fight), NoneFixed, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight)).Count > 0;
 
         private static IReadOnlyCollection<int>? AreaSkills(FightInstance fight)
         {
@@ -149,7 +159,7 @@ namespace Vulbis.Server.Handlers
                 return;
             }
 
-            var pair = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight));
+            var pair = Challenges.Pair(Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight));
             // A test may ask for one challenge so a check does not wait on the draw (test API «challenge»).
             if (TestNextChallenge != 0 && Challenges.Get(TestNextChallenge) is { } wanted
                 && Array.IndexOf(FixedIds(fight), wanted.Id) < 0)
@@ -160,7 +170,7 @@ namespace Vulbis.Server.Handlers
             fight.ChallengeOfferDeadlineMs = Environment.TickCount64 + FightProtocol.ChallengeTimer * 1000L;
             await SendSlotsAsync(update => FightHandler.SendChallengeUpdateAsync(fight, update), fight);
             await FightHandler.SendChallengeUpdateAsync(fight, Proposal(fight));
-            Console.WriteLine($"[Challenges] {Names(pair)} offered in fight #{fight.FightId}.");
+            Console.WriteLine($"[Challenges] {Names(fight, pair)} offered in fight #{fight.FightId}.");
         }
 
         /// <summary>
@@ -178,13 +188,13 @@ namespace Vulbis.Server.Handlers
 
         private static Game.ChallengeProposalEvent Proposal(FightInstance fight)
             => new(Math.Max(0, fight.ChallengeOfferDeadlineMs - Environment.TickCount64 + 999) / 1000,
-                fight.ChallengesOffered.Select(id => Information(id, Challenges.Get(id)!.Percent)).ToArray());
+                fight.ChallengesOffered.Select(id => Information(id, PercentOf(fight, id))).ToArray());
 
         private static async Task SendOfferAsync(GameSession session, FightInstance fight)
         {
             await session.SendAsync(Proposal(fight));
             if (Challenges.Get(fight.ChallengeMarked) is { } marked)
-                await session.SendAsync(new Game.ChallengeSelectedEvent(Information(marked.Id, marked.Percent)));
+                await session.SendAsync(new Game.ChallengeSelectedEvent(Information(marked.Id, PercentOf(fight, marked.Id))));
         }
 
         /// <summary>
@@ -195,7 +205,7 @@ namespace Vulbis.Server.Handlers
         {
             if (id == 0 || !fight.ChallengesOffered.Contains(id) || fight.ChallengeMarked == id) return Task.CompletedTask;
             fight.ChallengeMarked = id;
-            return FightHandler.SendChallengeUpdateAsync(fight, new Game.ChallengeSelectedEvent(Information(id, Challenges.Get(id)!.Percent)));
+            return FightHandler.SendChallengeUpdateAsync(fight, new Game.ChallengeSelectedEvent(Information(id, PercentOf(fight, id))));
         }
 
         /// <summary>
@@ -262,7 +272,7 @@ namespace Vulbis.Server.Handlers
 
             while (fight.ChallengesPending)
             {
-                var pareja = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight));
+                var pareja = Challenges.Pair(Sides(fight), FixedIds(fight), _dado, StartingMonsters(fight), AreaSkills(fight), AreaDistance(fight));
                 if (pareja.Count == 0) break;
                 await FixAsync(fight, pareja[0].Id);
             }
@@ -314,10 +324,10 @@ namespace Vulbis.Server.Handlers
             }
             if (bichos.Count == 0) return;
 
-            var (players, monsterCount) = Sides(fight);
+            var sides = Sides(fight);
 
             var cumplidos = DatabaseManager.LoadChallengesDone(session.CharacterId);
-            var puestos = Challenges.Imposed(bichos, place, cumplidos, players, monsterCount);
+            var puestos = Challenges.Imposed(bichos, place, cumplidos, sides.Players, sides.Monsters);
             if (puestos.Count == 0) return;
 
             var alreadyFixed = FixedIds(fight);
@@ -361,11 +371,12 @@ namespace Vulbis.Server.Handlers
             var reto = Challenges.Get(id);
             if (reto == null) return;
 
-            fight.ChallengesFixed.Add((id, reto.Percent));
+            int percent = PercentOf(fight, id);
+            fight.ChallengesFixed.Add((id, percent));
             fight.ChallengesOffered.Clear();
             fight.ChallengeMarked = 0;
 
-            await FightHandler.SendChallengeUpdateAsync(fight, new Game.ChallengeAddEvent(Information(id, reto.Percent)));
+            await FightHandler.SendChallengeUpdateAsync(fight, new Game.ChallengeAddEvent(Information(id, percent)));
         }
 
         private static int[] FixedIds(FightInstance fight)
@@ -382,8 +393,8 @@ namespace Vulbis.Server.Handlers
         internal static string Named(int id, int percent)
             => $"«{Challenges.Get(id)?.Name ?? "?"}» ({id}) at {percent} %";
 
-        private static string Names(IReadOnlyList<Challenges.Challenge> retos)
-            => string.Join(" or ", retos.Select(reto => Named(reto.Id, reto.Percent)));
+        private static string Names(FightInstance fight, IReadOnlyList<Challenges.Challenge> retos)
+            => string.Join(" or ", retos.Select(reto => Named(reto.Id, PercentOf(fight, reto.Id))));
 
         private static string Fixed(FightInstance fight)
             => string.Join(" and ", fight.ChallengesFixed.Select(c => Named(c.Id, c.Percent)));
