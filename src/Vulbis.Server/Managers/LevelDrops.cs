@@ -14,7 +14,10 @@ namespace Vulbis.Server.Managers
     /// </summary>
     /// <remarks>
     /// The rate runs linearly from <c>minPercent</c> at <c>minLevel</c> to <c>maxPercent</c> at
-    /// <c>maxLevel</c>. That reading is INFERRED from the text; the game does not state the curve.
+    /// <c>maxLevel</c>. The client only says «from 1 % to 4 %», without what it goes by. It does not go
+    /// up with the level inside the band: the 3.8.4.9 captures, all monsters of level 1 to 11, gave six
+    /// in 41 won fights where 1 % expects fewer than two. INFERRED: the middle, 2.5 %, on the whole band,
+    /// which that count allows; the top band's 4 % is the client's own figure.
     /// </remarks>
     public static class LevelDrops
     {

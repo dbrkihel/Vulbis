@@ -1,9 +1,9 @@
 {
   "drops": [
-    {"minLevel": 1, "maxLevel": 50, "item": 31518, "minPercent": 1, "maxPercent": 4},
-    {"minLevel": 51, "maxLevel": 100, "item": 31519, "minPercent": 1, "maxPercent": 4},
-    {"minLevel": 101, "maxLevel": 150, "item": 31520, "minPercent": 1, "maxPercent": 4},
-    {"minLevel": 151, "maxLevel": 190, "item": 31521, "minPercent": 1, "maxPercent": 4},
+    {"minLevel": 1, "maxLevel": 50, "item": 31518, "minPercent": 2.5, "maxPercent": 2.5},
+    {"minLevel": 51, "maxLevel": 100, "item": 31519, "minPercent": 2.5, "maxPercent": 2.5},
+    {"minLevel": 101, "maxLevel": 150, "item": 31520, "minPercent": 2.5, "maxPercent": 2.5},
+    {"minLevel": 151, "maxLevel": 190, "item": 31521, "minPercent": 2.5, "maxPercent": 2.5},
     {"minLevel": 191, "maxLevel": 200, "item": 31522, "minPercent": 4, "maxPercent": 4}
   ]
 }

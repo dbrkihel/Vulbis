@@ -34,6 +34,9 @@ namespace Vulbis.Server.Managers
 
         private static readonly object _gate = new object();
 
+        /// <summary>Whether a monster is one of the wanted ones.</summary>
+        internal static bool Is(int monster) { lock (_gate) return _wanted.Contains(monster); }
+
         /// <summary>
         /// Reads them: the isBounty templates but those <paramref name="placedElsewhere"/> says are
         /// another's -- by default the wanted posters' criminals.

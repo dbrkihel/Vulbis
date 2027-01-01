@@ -21,17 +21,8 @@ namespace Vulbis.Server.Managers
         /// <summary>The banned maps, kept so that the repopulator respects them too.</summary>
         private static HashSet<long> _vetados = new HashSet<long>();
 
-        /// <summary>Incarnam's maps (area 45), where group sizes follow the measured spread.</summary>
+        /// <summary>Incarnam's maps (area 45), whose groups are smaller (<see cref="GroupSlots"/>).</summary>
         private static HashSet<long> _incarnam = new HashSet<long>();
-
-        /// <summary>
-        /// A group's size in Incarnam, by the official server: 76 groups over 20 maps (packet captures
-        /// of the official server, 2026-11-17 to 11-20, every group a map's contents listed) were 43 of
-        /// one monster, 23 of two, 9 of three and 1 of four. The seeding drew 1 to 8 evenly, which is
-        /// what filled Incarnam with crowds. <paramref name="roll"/> is 0..75.
-        /// </summary>
-        internal static int IncarnamGroupSize(int roll) => roll < 43 ? 1 : roll < 66 ? 2 : roll < 75 ? 3 : 4;
-        internal const int IncarnamGroupRolls = 76;
 
         internal static HashSet<long> LoadIncarnam(SqlConnection connection)
         {
@@ -300,6 +291,9 @@ namespace Vulbis.Server.Managers
             /// </summary>
             public bool OnTheFly { get; set; }
 
+            /// <summary>Its place among its map's groups, which says its size (<see cref="GroupSlots"/>); -1 for one without.</summary>
+            internal int Slot { get; set; } = -1;
+
             /// <summary>Whether this group can walk around its map outside combat.</summary>
             internal bool CanRoam { get; init; }
 
@@ -453,6 +447,7 @@ namespace Vulbis.Server.Managers
             lock (_candado)
             {
                 _mapMobs.Clear();
+                _toppedUp.Clear();
                 _village = VillageInvasion();
                 _fromTable.Clear();
                 _placedByFile.Clear();
@@ -495,7 +490,6 @@ namespace Vulbis.Server.Managers
                 var vetados = _vetados;
                 _incarnam = LoadIncarnam(connection);
                 timing?.Mark("incarnam", _incarnam.Count);
-                int incarnamTrimmed = 0;
 
                 int count = 0;
                 int archmonsters = 0;
@@ -605,19 +599,6 @@ namespace Vulbis.Server.Managers
                         // stay, is no group.
                         if (group.Members.Count == 0) continue;
 
-                        // Incarnam's groups to the measured sizes. Drawn from the group's id, not from
-                        // Random, so a map looks the same after a restart; the leader (first) stays.
-                        if (_incarnam.Contains(mapId))
-                        {
-                            int size = IncarnamGroupSize(new Random(unchecked((int)mobId)).Next(IncarnamGroupRolls));
-                            if (group.Members.Count > size)
-                            {
-                                group.Members.RemoveRange(size, group.Members.Count - size);
-                                incarnamTrimmed++;
-                            }
-                        }
-                        TryOsatopiaWild(mapId, group);
-
                         if (!_mapMobs.ContainsKey(mapId))
                             _mapMobs[mapId] = new List<MobGroup>();
                         _mapMobs[mapId].Add(group);
@@ -626,6 +607,7 @@ namespace Vulbis.Server.Managers
                     }
                 }
 
+                int shaped = ShapeGroups(rareIds);
                 timing?.Mark("read_and_filter_groups", count);
                 // The dungeon bosses, before what is written by hand so that a person can
                 // move them or remove them.
@@ -662,7 +644,7 @@ namespace Vulbis.Server.Managers
                     Console.WriteLine($"[MobSpawnManager] {bajoTecho} groups discarded for being indoors, " +
                                       $"on top of a zaap or on an arena; {vetados.Count} maps vetoed.");
                 }
-                Console.WriteLine($"[MobSpawnManager] {incarnamTrimmed} Incarnam groups cut to the official sizes (1-4).");
+                Console.WriteLine($"[MobSpawnManager] {shaped} groups given the official sizes of their place on the map.");
                 Console.WriteLine($"[MobSpawnManager] Group ids handed out down to {menor}; " +
                                   "the ones spawned on the fly carry on below.");
                 Console.WriteLine($"[MobSpawnManager] {archmonsters} groups keep an archmonster " +
@@ -692,6 +674,88 @@ namespace Vulbis.Server.Managers
                 }
             }
             _initialized = true;
+        }
+
+        /// <summary>
+        /// Whether a map's groups hold the official places (<see cref="GroupSlots"/>): not a dungeon's
+        /// room nor a guild raid's floor, which are compositions of their own.
+        /// </summary>
+        private static bool HoldsSlots(long mapId) => !DungeonManager.IsRoom(mapId)
+            && Vulbis.World.Content.Raids.BySubArea(MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0) == null;
+
+        /// <summary>Whether a monster has no rule of its own on where, when or how many of it stand.</summary>
+        private static bool IsOrdinary(int monster, IReadOnlySet<int> rares)
+            => !rares.Contains(monster) && !Archimonsters.Is(monster) && !WantedMonsters.Is(monster)
+               && !UniqueMonsters.Is(monster) && !WantedPosters.Is(monster);
+
+        /// <summary>
+        /// Gives each group read from the database its place on its map and that place's size. The
+        /// database has two to four a map, each of 1 to 8 monsters drawn evenly. Drawn from the group's
+        /// id, so a map looks the same after a restart. What is taken out is its last ordinary members,
+        /// and what is added are ordinary residents of the same map. Under the lock.
+        /// </summary>
+        private static int ShapeGroups(IReadOnlySet<int> rares)
+        {
+            bool Ordinary(MobMember member) => IsOrdinary(member.Monster.Id, rares);
+            int shaped = 0;
+            foreach (var (mapId, groups) in _mapMobs)
+            {
+                if (HoldsSlots(mapId))
+                {
+                    var residents = groups.SelectMany(g => g.Members).Where(Ordinary)
+                        .Select(m => m.Monster).DistinctBy(m => m.Id).ToList();
+                    int grades = GroupSlots.Grades(_incarnam.Contains(mapId));
+                    for (int slot = 0; slot < groups.Count && slot < GroupSlots.PerMap; slot++)
+                    {
+                        var group = groups[slot];
+                        group.Slot = slot;
+                        var dice = new Random(unchecked((int)group.MobId));
+                        int size = GroupSlots.Size(slot, _incarnam.Contains(mapId), dice), had = group.Members.Count;
+                        for (int i = group.Members.Count - 1; i >= 0 && group.Members.Count > size; i--)
+                            if (Ordinary(group.Members[i])) group.Members.RemoveAt(i);
+                        while (group.Members.Count < size && residents.Count > 0)
+                        {
+                            var monster = residents[dice.Next(residents.Count)];
+                            group.Members.Add(MemberAt(monster, AdventureMode.GradeOn(mapId, monster)
+                                ?? dice.Next(Math.Clamp(monster.Grades.Count, 1, grades))));
+                        }
+                        for (int i = 0; i < group.Members.Count; i++)
+                            if (group.Members[i].GradeIndex >= grades)
+                                group.Members[i] = MemberAt(group.Members[i].Monster, dice.Next(grades));
+                        if (group.Members.Count != had) shaped++;
+                    }
+                }
+                foreach (var group in groups) TryOsatopiaWild(mapId, group);
+            }
+            return shaped;
+        }
+
+        /// <summary>Every group standing in a place of its map, for the tests.</summary>
+        internal static List<(long Map, int Slot, int Size, bool Incarnam, int TopGrade)> PlacedGroups()
+        {
+            lock (_candado)
+                return _mapMobs.SelectMany(map => map.Value.Where(g => g.Slot >= 0)
+                    .Select(g => (map.Key, g.Slot, g.Members.Count, _incarnam.Contains(map.Key),
+                        g.Members.Count == 0 ? 0 : g.Members.Max(m => m.GradeIndex)))).ToList();
+        }
+
+        /// <summary>The maps whose missing groups have been added to the ones read from the database.</summary>
+        private static readonly HashSet<long> _toppedUp = [];
+
+        /// <summary>
+        /// The groups a map lacks of its four, the first time somebody looks at it: only on one whose
+        /// groups came from the database. Under the lock.
+        /// </summary>
+        private static void TopUp(long mapId, List<MobGroup> groups)
+        {
+            if (!groups.Exists(g => g.Slot >= 0) || InRetreat(mapId) || !_toppedUp.Add(mapId)) return;
+            var used = groups.Select(g => g.CellId).ToHashSet();
+            var cells = GetGroupCells(mapId);
+            for (int slot; (slot = GroupSlots.Open(groups.Select(g => g.Slot))) >= 0;)
+            {
+                if (BuildRandomGroup(mapId, GetSpawnableMonsterIds(mapId), cells, used, slot) is not { } group) break;
+                groups.Add(group);
+            }
         }
 
         /// <summary>
@@ -1528,8 +1592,10 @@ namespace Vulbis.Server.Managers
                 // clearing, and the Gigalodón's first floor could never be cleared.
                 if (_mapMobs.TryGetValue(mapId, out var mobs)
                     && (mobs.Count > 0 || _emptiedByHand.Contains(mapId)
+                        || _returning.ContainsKey(mapId)
                         || (_asLoaded.TryGetValue(mapId, out var written) && written.Count > 0)))
                 {
+                    TopUp(mapId, mobs);
                     DressForEvents(mapId, mobs);
                     return new List<MobGroup>(mobs);
                 }
@@ -1627,7 +1693,7 @@ namespace Vulbis.Server.Managers
         /// <summary>Each subzone's monsters, which are worked out once and kept.</summary>
         private static readonly Dictionary<int, List<int>> _bySubArea = new Dictionary<int, List<int>>();
 
-        private static MobGroup? BuildRandomGroup(long mapId, List<int> availableMonsters, List<int> validCells, HashSet<int> usedCells)
+        private static MobGroup? BuildRandomGroup(long mapId, List<int> availableMonsters, List<int> validCells, HashSet<int> usedCells, int slot = -1)
         {
             // A subarea's cached pool (built from the groups loaded before this rule) may still hold the
             // training punchbags; a group that comes out now never has them.
@@ -1649,11 +1715,10 @@ namespace Vulbis.Server.Managers
                 CellId = cellId,
                 OnTheFly = true,
                 CanRoam = true,
+                Slot = slot,
             };
 
-            int groupSize = _incarnam.Contains(mapId)
-                ? IncarnamGroupSize(_rand.Next(IncarnamGroupRolls))   // measured on the official server
-                : _rand.Next(1, 9);                   // 1 to 8 elsewhere: not measured yet
+            int groupSize = GroupSlots.Size(slot >= 0 ? slot : _rand.Next(GroupSlots.PerMap), _incarnam.Contains(mapId), _rand);
             var ids = new List<int>(groupSize);
             for (int m = 0; m < groupSize; m++) ids.Add(availableMonsters[_rand.Next(availableMonsters.Count)]);
 
@@ -1684,6 +1749,12 @@ namespace Vulbis.Server.Managers
                     .ToList();
             }
 
+            // Who was taken out leaves no gap: the group keeps the size of its place, with the
+            // ordinary residents.
+            var rares = RareMonsters.All.Select(r => r.Monster).ToHashSet();
+            var ordinary = availableMonsters.Where(id => _monsters.ContainsKey(id) && IsOrdinary(id, rares)).ToList();
+            while (ids.Count < groupSize && ordinary.Count > 0) ids.Add(ordinary[_rand.Next(ordinary.Count)]);
+
             foreach (int monsterId in ids)
             {
                 if (!_monsters.TryGetValue(monsterId, out var mData)) continue;
@@ -1698,7 +1769,7 @@ namespace Vulbis.Server.Managers
                     // was left without information on hovering over it.
                     // On an adventure map, its adventure grade (AdventureMode).
                     gradeIdx = AdventureMode.GradeOn(mapId, mData)
-                               ?? _rand.Next(Math.Min(mData.Grades.Count, MobMember.MaxGradesPerMonster));
+                               ?? _rand.Next(Math.Min(mData.Grades.Count, GroupSlots.Grades(_incarnam.Contains(mapId))));
                     lvl = mData.Grades[gradeIdx].Level;
                 }
 
@@ -1797,10 +1868,9 @@ namespace Vulbis.Server.Managers
             var validCells = GetGroupCells(mapId);
             var usedCells = new HashSet<int>();
 
-            int numMobs = _rand.Next(2, 5); // 2 to 4 groups per map
-            for (int i = 0; i < numMobs; i++)
+            for (int slot = 0; slot < GroupSlots.PerMap; slot++)
             {
-                var g = BuildRandomGroup(mapId, availableMonsters, validCells, usedCells);
+                var g = BuildRandomGroup(mapId, availableMonsters, validCells, usedCells, slot);
                 if (g != null) result.Add(g);
             }
 
@@ -1811,7 +1881,8 @@ namespace Vulbis.Server.Managers
         /// Restocks one monster group on the map after the player has defeated another one. It
         /// leaves the existing groups untouched: it only adds a new one on a free cell, using the
         /// same generator that populates a map for the first time.
-        /// Returns null if there was no room left.
+        /// Returns null if there was no room left, or if the map's four places are held: what fell was
+        /// not one of them.
         /// </summary>
         public static MobGroup? RespawnOneGroup(long mapId)
         {
@@ -1830,15 +1901,45 @@ namespace Vulbis.Server.Managers
                     _mapMobs[mapId] = mobs;
                 }
 
+                int slot = GroupSlots.Open(mobs.Select(m => m.Slot));
+                if (slot < 0) return null;
                 var usedCells = new HashSet<int>(mobs.Select(m => m.CellId));
                 var pool = GetSpawnableMonsterIds(mapId);
                 if (InRetreat(mapId)) pool = pool.Except(_village.Invaders).ToList();
-                var group = BuildRandomGroup(mapId, pool, GetGroupCells(mapId), usedCells);
+                var group = BuildRandomGroup(mapId, pool, GetGroupCells(mapId), usedCells, slot);
                 if (group == null) return null;
 
                 mobs.Add(group);
                 return group;
             }
+        }
+
+        /// <summary>The maps waiting for beaten groups to come back, and how many: one emptied meanwhile stays empty.</summary>
+        private static readonly Dictionary<long, int> _returning = [];
+
+        /// <summary>
+        /// <see cref="RespawnOneGroup"/> after <paramref name="wait"/>; <paramref name="arrived"/> shows
+        /// the newcomer to whoever is on the map.
+        /// </summary>
+        public static void RespawnLater(long mapId, TimeSpan wait, Func<MobGroup, Task> arrived)
+        {
+            lock (_candado) _returning[mapId] = _returning.GetValueOrDefault(mapId) + 1;
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await Task.Delay(wait);
+                    MobGroup? group;
+                    lock (_candado)
+                    {
+                        if (--_returning[mapId] <= 0) _returning.Remove(mapId);
+                        // Emptied on purpose since: nothing comes back to it.
+                        group = _emptiedByHand.Contains(mapId) ? null : RespawnOneGroup(mapId);
+                    }
+                    if (group != null) await arrived(group);
+                }
+                catch (Exception ex) { Console.WriteLine($"[MobSpawnManager] No group came back to map {mapId}: {ex.Message}"); }
+            });
         }
 
         /// <summary>
@@ -1996,6 +2097,7 @@ namespace Vulbis.Server.Managers
             Later = group.Later,
             OnTheFly = group.OnTheFly,
             CanRoam = group.CanRoam,
+            Slot = group.Slot,
             Criterion = group.Criterion,
             WinItems = group.WinItems,
             Allies = group.Allies,

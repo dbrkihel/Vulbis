@@ -15269,7 +15269,16 @@ namespace Vulbis.Server.Handlers
                     var repuesto = MobSpawnManager.RestoreWritten(fight.RoleplayMapId, muerto)
                         ?? (DungeonManager.IsRoom(fight.RoleplayMapId)
                             ? MobSpawnManager.RecomposeDungeonRoom(fight.RoleplayMapId)
-                            : MobSpawnManager.RespawnOneGroup(fight.RoleplayMapId));
+                            : null);
+                    // Any other comes back after a while, counted from when its fight took it away.
+                    if (repuesto == null && !DungeonManager.IsRoom(fight.RoleplayMapId))
+                    {
+                        var wait = GroupSlots.Return(Random.Shared) - (DateTime.UtcNow - fight.StartedAt);
+                        if (wait > TimeSpan.Zero)
+                            MobSpawnManager.RespawnLater(fight.RoleplayMapId, wait, group => ShowGroupAsync(fight.RoleplayMapId, group));
+                        else
+                            repuesto = MobSpawnManager.RespawnOneGroup(fight.RoleplayMapId);
+                    }
                     if (repuesto != null)
                     {
                         Replaced(fight, repuesto);
@@ -15927,7 +15936,7 @@ namespace Vulbis.Server.Handlers
             bool inDungeon = DungeonManager.IsRoom(fight.RoleplayMapId);
             bool? rollResources = null;
             extra = ChallengeHandler.BonusFor(session.State, Vulbis.Protocol.Game.ChallengeBonus.Drop, extra);
-            var rolledForTheFight = new HashSet<(int, string)>();
+            var givenByTheFight = new HashSet<(int, string)>();
             setPieces ??= new HashSet<(long Monster, int Set)>();
             bool mercenary = inDungeon && MercenaryRewards.Active(session.CharacterId, fight.RoleplayMapId);
             // An open anomaly's zone: its 120 %, on the rows prospecting raises.
@@ -16035,10 +16044,12 @@ namespace Vulbis.Server.Handlers
                     if (drop.ObjectId == Managers.AnomalyLoot.Fragment || drop.ObjectId == captive) continue;
                     if (!SeLoLleva(fight, drop.ReceiverCriterion, Held, monster.MonsterId)) continue;
                     // The one row prospecting may raise here is the healing balm's, the same on all
-                    // 5,115 monsters: it is the fight's and not each monster's. Of twenty-three
-                    // official fights (30/12/2026), fifteen gave one and none two, four monsters
-                    // and three-digit challenges included, and it came in the group of no monster.
-                    if (!drop.NoProspecting && !rolledForTheFight.Add((drop.ObjectId, drop.ReceiverCriterion))) continue;
+                    // 5,115 monsters: each monster rolls it, and the fight gives one at most. Of the
+                    // thirty-eight fights won from level 6 on in the 3.8.4.9 captures twenty-five gave
+                    // one and none two, in the group of no monster: one roll a monster expects 26.6,
+                    // one a fight 20.8 and too few from the larger groups.
+                    var balm = (drop.ObjectId, drop.ReceiverCriterion);
+                    if (!drop.NoProspecting && givenByTheFight.Contains(balm)) continue;
 
                     // Most of this table is fixed: the sets' pieces any monster of their zone gives
                     // since 3.4, from 1 % under level 60 down to 0.01 % at 200.
@@ -16048,6 +16059,7 @@ namespace Vulbis.Server.Handlers
                     // One piece of a set a monster, among everybody (Dofus pour les noobs, rare drops).
                     if (drop.NoProspecting && Managers.ItemSets.SetsOf(drop.ObjectId).FirstOrDefault() is > 0 and var set
                         && !setPieces.Add((monster.Id, set))) continue;
+                    if (!drop.NoProspecting) givenByTheFight.Add(balm);
                     loot.TryGetValue(drop.ObjectId, out int q);
                     loot[drop.ObjectId] = q + 1;
                     Own(drop.ReceiverCriterion, drop.ObjectId);

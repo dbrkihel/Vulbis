@@ -1177,22 +1177,23 @@ namespace Vulbis.Server.Handlers
                                    .Any(g => g.MobId == where.Group.MobId)
                                ? where.Group
                                : null);
-            if (groupNow != null && groupNow.Members.Count > 0)
+            if (groupNow != null) await ShowGroupAsync(fight.RoleplayMapId, groupNow);
+        }
+
+        /// <summary>Draws a group for whoever stands on the map outside a fight; one only some see, for them alone.</summary>
+        private static async Task ShowGroupAsync(long mapId, MobSpawnManager.MobGroup group)
+        {
+            if (group.Members.Count == 0) return;
+            var shown = new Game.GameRolePlayShowActorsEvent([MapActorMessages.MonsterGroup(group)]);
+            if (string.IsNullOrWhiteSpace(group.Criterion))
             {
-                var shown = new Game.GameRolePlayShowActorsEvent([MapActorMessages.MonsterGroup(groupNow)]);
-                if (string.IsNullOrWhiteSpace(groupNow.Criterion))
-                {
-                    await SessionRegistry.BroadcastToMapAsync(fight.RoleplayMapId, shown, fightId: 0);
-                }
-                else
-                {
-                    // A group only some see comes back for them alone.
-                    var seers = SessionRegistry.OnMap(fight.RoleplayMapId)
-                        .Where(s => s.State.FightId == 0 && MobSpawnManager.SeenBy(s, groupNow, fight.RoleplayMapId))
-                        .ToList();
-                    if (seers.Count > 0) await SessionRegistry.SendToAsync(seers, shown);
-                }
+                await SessionRegistry.BroadcastToMapAsync(mapId, shown, fightId: 0);
+                return;
             }
+            var seers = SessionRegistry.OnMap(mapId)
+                .Where(s => s.State.FightId == 0 && MobSpawnManager.SeenBy(s, group, mapId))
+                .ToList();
+            if (seers.Count > 0) await SessionRegistry.SendToAsync(seers, shown);
         }
 
         /// <summary>
