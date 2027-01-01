@@ -35,6 +35,7 @@ namespace Vulbis.Server
             WaitForThePreviousRun(args);
 
             TemporisHost.Identify(args);
+            ConsoleView.Portuguese = ServerNames.ServerLanguage == "pt";
             if (!Contract.CogerElSitio(TemporisHost.InstanceName))
             {
                 Console.WriteLine("[!] There is already a Vulbis server running in this session. This one closes.");
@@ -148,7 +149,6 @@ namespace Vulbis.Server
             Console.WriteLine($"[Protocol] Game profile: {Vulbis.Protocol.Game.Wire.GameCodec.VulbisVersion}");
             // Freeze this run's settings before the desktop can save edits for the next run.
             ServerSettings.LoadAtStartup();
-            ConsoleView.Portuguese = ServerNames.ServerLanguage == "pt";
             ConsoleView.Notice(LogKind.Server, $"Vulbis is starting, for client {Vulbis.Protocol.Game.Wire.GameCodec.VulbisVersion}.",
                 $"O Vulbis está ligando, para o cliente {Vulbis.Protocol.Game.Wire.GameCodec.VulbisVersion}.");
 

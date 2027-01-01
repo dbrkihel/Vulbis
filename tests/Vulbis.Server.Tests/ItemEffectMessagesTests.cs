@@ -15,7 +15,7 @@ public sealed class ItemEffectMessagesTests
         var unregister = ServerModHooks.Register<IItemEffectPresentation>(new TestNote());
         var store = new Equipment.ItemEffect[]
         {
-            new(210, 3, 0, 0), new(125, 347, 0, 0), new(-20_001, 50, 0, 0),
+            new(210, 3, 0, 0), new(125, 347, 0, 0), new(-29_999, 50, 0, 0),
             new(990, 0, 0, 0, "Old price"), new(988, 0, 0, 0, "Maker")
         };
         try
@@ -33,7 +33,7 @@ public sealed class ItemEffectMessagesTests
     private sealed class TestNote : IItemEffectPresentation
     {
         public ItemEffectPresentation? Present(int action, long value, string? text, string language)
-            => action == -20_001 ? new(990, $"{language}:{value}", First: true) :
+            => action == -29_999 ? new(990, $"{language}:{value}", First: true) :
                 action == 990 && text == "Old price" ? new(0) : null;
     }
 
