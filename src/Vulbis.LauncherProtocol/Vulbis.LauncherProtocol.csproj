@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="ApacheThrift" Version="0.23.0" />
+    <PackageReference Include="ApacheThrift" Version="0.25.0" />
     <!-- ApacheThrift 0.23.0 brings 10.0.0, which has GHSA-8965-ccpx-x224. -->
     <PackageReference Include="System.Net.Http.WinHttpHandler" Version="10.0.16" />
   </ItemGroup>

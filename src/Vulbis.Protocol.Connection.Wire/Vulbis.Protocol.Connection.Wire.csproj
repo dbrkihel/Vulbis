@@ -10,8 +10,8 @@
     <ProjectReference Include="..\Vulbis.Protocol.Connection\Vulbis.Protocol.Connection.csproj" />
     <ProjectReference Include="..\Vulbis.ProtocolGenerator\Vulbis.ProtocolGenerator.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="ConnectionGenerator" PrivateAssets="all" />
-    <PackageReference Include="Google.Protobuf" Version="3.35.1" />
-    <PackageReference Include="Grpc.Tools" Version="2.81.1" PrivateAssets="all" />
+    <PackageReference Include="Google.Protobuf" Version="3.37.1" />
+    <PackageReference Include="Grpc.Tools" Version="2.86.0" PrivateAssets="all" />
     <Protobuf Include="$(ConnectionSchema)" GrpcServices="None"
               AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)connection.pb" />
     <Compile Include="$(IntermediateOutputPath)ConnectionBindings.g.cs" />
