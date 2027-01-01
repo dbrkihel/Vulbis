@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -43,7 +42,7 @@ namespace Vulbis.Server.Managers
         public static int EvolutiveCount => _evolutive.Count;
 
         /// <summary>Reads the evolutive subareas from the world, with its log line.</summary>
-        public static void Load(SqliteConnection connection)
+        public static void Load(SqlConnection connection)
         {
             var read = ReadEvolutive(connection);
             _evolutive = read;
@@ -54,7 +53,7 @@ namespace Vulbis.Server.Managers
         /// The subareas whose <c>SubAreaTemplates.Data</c> carries <c>isEvolutive</c> set (1 or
         /// true). Empty, never an error, for a world without the table or the key.
         /// </summary>
-        internal static HashSet<int> ReadEvolutive(SqliteConnection connection)
+        internal static HashSet<int> ReadEvolutive(SqlConnection connection)
         {
             var evolutive = new HashSet<int>();
             try

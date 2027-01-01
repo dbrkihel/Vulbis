@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -46,7 +45,7 @@ namespace Vulbis.Server.Managers
                 var found = new HashSet<int>();
                 try
                 {
-                    using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
 
                     var queue = new Queue<int>();

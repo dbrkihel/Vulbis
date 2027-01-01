@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -49,7 +48,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var create = connection.CreateCommand();
                 create.CommandText = @"
@@ -95,7 +94,7 @@ namespace Vulbis.Server.Managers
             _bans[accountId] = ban;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "INSERT INTO Bans (AccountId, Name, UntilMs, BannedBy) VALUES ($a, $n, $u, $b) " +
@@ -123,7 +122,7 @@ namespace Vulbis.Server.Managers
             _bans.TryRemove(ban.AccountId, out _);
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM Bans WHERE AccountId = $a;";

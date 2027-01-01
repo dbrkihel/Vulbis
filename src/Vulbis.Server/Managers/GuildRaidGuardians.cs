@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using System.Text.RegularExpressions;
 using Vulbis.World.Content;
 using Vulbis.World.Fights;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -476,7 +475,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM SpellTemplates WHERE Id = $id;";

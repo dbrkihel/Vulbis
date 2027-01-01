@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -199,7 +198,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static Standing Apply(SqliteConnection connection, Standing s, bool won, double expected)
+        private static Standing Apply(SqlConnection connection, Standing s, bool won, double expected)
         {
             int k = s.Placed ? K : PlacementK;
             s.Rating = Math.Max(0, (int)Math.Round(s.Rating + k * ((won ? 1.0 : 0.0) - expected), MidpointRounding.AwayFromZero));
@@ -226,9 +225,9 @@ namespace Vulbis.Server.Managers
 
         // ─── The database ───────────────────────────────────────────────────────────────────
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (_schema) return connection;
             using var create = connection.CreateCommand();
@@ -261,7 +260,7 @@ namespace Vulbis.Server.Managers
             return connection;
         }
 
-        private static Season CurrentSeason(SqliteConnection connection, DateTime nowUtc)
+        private static Season CurrentSeason(SqlConnection connection, DateTime nowUtc)
         {
             using (var read = connection.CreateCommand())
             {
@@ -285,7 +284,7 @@ namespace Vulbis.Server.Managers
         private static string DayOf(DateTime nowUtc)
             => DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-        private static Standing Read(SqliteConnection connection, long characterId, int mode, int level,
+        private static Standing Read(SqlConnection connection, long characterId, int mode, int level,
                                      Season season, DateTime nowUtc)
         {
             string today = DayOf(nowUtc);
@@ -325,7 +324,7 @@ namespace Vulbis.Server.Managers
             };
         }
 
-        private static void Write(SqliteConnection connection, Standing s)
+        private static void Write(SqlConnection connection, Standing s)
         {
             using var command = connection.CreateCommand();
             command.CommandText =

@@ -1,14 +1,13 @@
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
 
 public sealed class ShopCharacterSlotsTests
 {
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var connection = new SqliteConnection("Data Source=:memory:");
+        var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
         CharacterSlotEntitlements.EnsureSchema(connection);
         return connection;

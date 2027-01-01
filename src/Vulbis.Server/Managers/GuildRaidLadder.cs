@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -42,9 +41,9 @@ namespace Vulbis.Server.Managers
             return null;
         }
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var create = connection.CreateCommand();
             create.CommandText = @"

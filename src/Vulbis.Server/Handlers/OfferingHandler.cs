@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Vulbis.Protocol.Game;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Handlers;
 
@@ -60,7 +59,7 @@ internal static class OfferingHandler
             !DatabaseManager.TryGetItemTemplateEffects(marker, out string markerEffects)) return false;
         long timerUid = DatabaseManager.NextItemUid(), markerUid = DatabaseManager.NextItemUid();
         long character = session.CharacterId;
-        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        using var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         using var tx = db.BeginTransaction();
         using var cmd = db.CreateCommand();

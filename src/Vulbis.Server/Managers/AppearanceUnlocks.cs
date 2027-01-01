@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -124,9 +123,9 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             return connection;
         }

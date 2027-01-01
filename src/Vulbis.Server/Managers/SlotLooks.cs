@@ -138,7 +138,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Uid, Position, Effects, Gid FROM CharacterItems " +

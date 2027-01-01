@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Vulbis.Launcher;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -153,7 +152,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var conexion = new SqlConnection(DatabaseManager.WorldConnectionString);
                 conexion.Open();
                 using var orden = conexion.CreateCommand();
                 orden.CommandText = "SELECT Id, Data FROM SpellTemplates;";

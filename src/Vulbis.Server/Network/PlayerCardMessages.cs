@@ -47,7 +47,7 @@ internal static class PlayerCardMessages
     // Reading a card must never run the login path or replace the viewer as the active session.
     private static GameSession? StoredSheet(long id, IReadOnlyList<Equipment.Item> worn)
     {
-        using var db = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.PlayersConnectionString);
+        using var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         using var query = db.CreateCommand();
         query.CommandText = """

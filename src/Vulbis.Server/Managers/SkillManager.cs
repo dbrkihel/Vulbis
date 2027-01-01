@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -53,7 +52,7 @@ namespace Vulbis.Server.Managers
         private static void LoadFromDatabase()
         {
             var skills = new Dictionary<int, SkillDefinition>();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using (var command = connection.CreateCommand())
             {
@@ -90,7 +89,7 @@ namespace Vulbis.Server.Managers
             _byJob = byJob;
         }
 
-        private static void LoadChildren(SqliteConnection connection, Dictionary<int, SkillDefinition> skills,
+        private static void LoadChildren(SqlConnection connection, Dictionary<int, SkillDefinition> skills,
                                          string table, bool craftable)
         {
             using var command = connection.CreateCommand();

@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using Vulbis.Launcher;
 using Vulbis.Server.Managers;
 using Xunit;
@@ -47,6 +46,7 @@ public sealed class OwnerCommandsTests
     [Fact]
     public void A_backup_holds_the_accounts_and_the_oldest_ones_go()
     {
+        if (SqlConnection.Redirected != null) return; // The files it copies are SQLite's.
         var folder = Directory.CreateTempSubdirectory();
         try
         {
@@ -55,7 +55,7 @@ public sealed class OwnerCommandsTests
             var kept = folder.GetDirectories();
             Assert.Equal(2, kept.Length);
             Assert.All(kept, set => Assert.True(DatabaseBackups.Verify(Path.Combine(set.FullName, "auth.db"), out _)));
-            using var copy = new SqliteConnection($"Data Source={Path.Combine(kept[0].FullName, "auth.db")};Pooling=False");
+            using var copy = new SqlConnection($"Data Source={Path.Combine(kept[0].FullName, "auth.db")};Pooling=False");
             copy.Open();
             using var command = copy.CreateCommand();
             command.CommandText = "SELECT COUNT(*) FROM Accounts WHERE Login = $login;";

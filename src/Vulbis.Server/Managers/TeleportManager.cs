@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 using Vulbis.World.Content;
 
@@ -539,14 +538,14 @@ namespace Vulbis.Server.Managers
             if (!needed) return ids;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Id FROM NpcTemplates;";
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) ids.Add(reader.GetInt64(0));
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Teleports] The NPC templates could not be read: {ex.Message}");
                 ids.Clear();

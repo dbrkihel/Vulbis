@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -61,18 +60,18 @@ internal static class MercenaryRewards
     {
         try
         {
-            using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            using var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
             db.Open();
             return SpendSlot(db, character, DateTimeOffset.UtcNow);
         }
-        catch (SqliteException error)
+        catch (DbException error)
         {
-            Console.WriteLine($"[Matchmaking] Cannot record weekly chest for {character}: {error.SqliteErrorCode}");
+            Console.WriteLine($"[Matchmaking] Cannot record weekly chest for {character}: {SqlErrors.Code(error)}");
             return false;
         }
     }
 
-    internal static bool SpendSlot(SqliteConnection db, long character, DateTimeOffset now)
+    internal static bool SpendSlot(SqlConnection db, long character, DateTimeOffset now)
     {
         using var command = db.CreateCommand();
         command.CommandText = """

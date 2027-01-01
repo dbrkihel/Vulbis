@@ -11,7 +11,6 @@ using Vulbis.Server.Mods;
 using Vulbis.Server.Network;
 using Vulbis.World.Content;
 using Vulbis.World.Maps;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -74,7 +73,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM MapTemplates WHERE Id = $id;";

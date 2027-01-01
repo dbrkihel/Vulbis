@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -249,9 +248,9 @@ public sealed class ContactBook(Func<string> connectionString)
         }
     }
 
-    private SqliteConnection Open()
+    private SqlConnection Open()
     {
-        var connection = new SqliteConnection(connectionString());
+        var connection = new SqlConnection(connectionString());
         connection.Open();
         return connection;
     }

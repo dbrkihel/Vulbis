@@ -12,6 +12,7 @@ STATE=/var/lib/vulbis
 BACKUPS=/var/backups/vulbis
 UNITS=/etc/systemd/system
 KEPT_RELEASES=3
+SOCKET=/run/mysqld/mysqld.sock
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
 say() { printf '%s\n' "$*"; }
@@ -26,6 +27,19 @@ put_mods() {
         cp -r "$mod" "$STATE/mods/"
     done
     chown -R vulbis:vulbis "$STATE/mods"
+}
+
+uses_mariadb() { grep -Eq '"Server"[[:space:]]*:[[:space:]]*"[^"]+"' "$STATE/config/server_settings.json"; }
+
+# Two empty databases, and a user that MariaDB knows by the system's account: there is no password to keep.
+make_databases() {
+    mariadb <<SQL
+CREATE DATABASE IF NOT EXISTS vulbis_accounts CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+CREATE DATABASE IF NOT EXISTS vulbis_players CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin;
+CREATE USER IF NOT EXISTS 'vulbis'@'localhost' IDENTIFIED VIA unix_socket;
+GRANT ALL PRIVILEGES ON vulbis_accounts.* TO 'vulbis'@'localhost';
+GRANT ALL PRIVILEGES ON vulbis_players.* TO 'vulbis'@'localhost';
+SQL
 }
 
 switch_to() { ln -sfn "$1" "$PROGRAM/current.new" && mv -T "$PROGRAM/current.new" "$PROGRAM/current"; }
@@ -55,9 +69,16 @@ if command -v apt-get >/dev/null; then
     ldconfig -p | grep -q libicuuc || missing+=("$(apt-cache search --names-only '^libicu[0-9]+$' | cut -d' ' -f1 | sort -V | tail -1)")
     [ -e /etc/ssl/certs/ca-certificates.crt ] || missing+=(ca-certificates)
     command -v sudo >/dev/null || missing+=(sudo)
+    command -v mariadbd >/dev/null || { [ -e "$STATE/config/server_settings.json" ] && uses_mariadb; } || missing+=(mariadb-server)
     if [ ${#missing[@]} -gt 0 ]; then
         say "Installing: ${missing[*]}"
         DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${missing[@]}" >/dev/null
+        if [[ " ${missing[*]} " == *" mariadb-server "* ]]; then
+            # Written to the disk once a second and not at each of the thousands of small changes: a power cut can undo
+            # the last second, never damage what is there.
+            printf '[mariadbd]\ninnodb_flush_log_at_trx_commit = 2\n' > /etc/mysql/mariadb.conf.d/60-vulbis.cnf
+            systemctl restart mariadb
+        fi
     fi
 elif ! ldconfig -p | grep -q libicuuc; then
     stop_with "install the ICU library (libicu) and run this again."
@@ -70,10 +91,20 @@ install -d -m 0755 "$PROGRAM" "$PROGRAM/releases"
 
 settings="$STATE/config/server_settings.json"
 if [ ! -e "$settings" ]; then
-    printf '{\n  "PublicAddress": "%s",\n  "PublicApiUrl": "%s"\n}\n' "$address" "$api_url" > "$settings"
+    printf '{\n  "Database": { "Server": "%s" },\n  "PublicAddress": "%s",\n  "PublicApiUrl": "%s"\n}\n' "$SOCKET" "$address" "$api_url" > "$settings"
     chown vulbis:vulbis "$settings"; chmod 0640 "$settings"
 elif [ -n "$address$api_url" ]; then
     say "The settings already exist and were not changed: $settings"
+fi
+
+if ! uses_mariadb || grep -qF "\"$SOCKET\"" "$settings"; then
+    command -v mariadbd >/dev/null || stop_with "install MariaDB and run this again."
+    systemctl is-active --quiet mariadb || systemctl start mariadb
+    make_databases
+    # If the move has to be undone these two are dropped, so they cannot be holding anything of before.
+    if ! uses_mariadb && [ "$(mariadb -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema IN ('vulbis_accounts', 'vulbis_players')")" != 0 ]; then
+        stop_with "MariaDB already has tables in vulbis_accounts or vulbis_players, and this server does not use them. Nothing was changed: move them away and run this again."
+    fi
 fi
 
 previous="$(readlink -e "$PROGRAM/current" 2>/dev/null || true)"
@@ -82,12 +113,13 @@ systemctl is-active --quiet vulbis && was_running=yes
 safety=""
 if [ -n "$previous" ]; then
     systemctl stop vulbis
-    if [ -e "$STATE/data/auth.db" ]; then
+    if [ -e "$STATE/data/auth.db" ] || uses_mariadb; then
         say "Backing up the databases..."
         safety="$BACKUPS/before-update"
         rm -rf "$safety"
         install -d -o vulbis -g vulbis -m 0750 "$safety"
         /usr/local/bin/vulbis backup "$safety" 1 || stop_with "the backup failed; nothing was changed. Start the server with: systemctl start vulbis"
+        cp -p "$settings" "$safety/server_settings.json"
     fi
 fi
 
@@ -110,25 +142,30 @@ if [ ! -e "$STATE/data/world.db" ] && [ ! -e "$STATE/imported/world.zip" ]; then
     exit 0
 fi
 
+# A server from before MariaDB takes its accounts and players there.
+moved=no
+if ! uses_mariadb; then
+    say "Moving the accounts and the players to MariaDB..."
+    moved=yes
+fi
+
 say "Starting..."
-if ! systemctl start vulbis; then
+if { [ "$moved" = yes ] && ! /usr/local/bin/vulbis mariadb "$SOCKET"; } || ! systemctl start vulbis; then
     say "This version did not start. Its last lines:"
     journalctl -u vulbis -n 15 --no-pager -o cat || true
     systemctl stop vulbis || true
     if [ -n "$previous" ]; then
+        if [ -n "$safety" ]; then
+            cp -p "$safety/server_settings.json" "$settings"
+            # This version's own command, which knows both kinds of copy.
+            /usr/local/bin/vulbis restore "$(find "$safety" -mindepth 1 -maxdepth 1 -type d | head -1)" ||
+                stop_with "the databases could not be put back. Their copy is in $safety."
+            if [ "$moved" = yes ]; then
+                mariadb -e "DROP DATABASE vulbis_accounts; DROP DATABASE vulbis_players;"
+            fi
+        fi
         switch_to "$previous"
         put_mods "$previous"
-        if [ -n "$safety" ]; then
-            set_made="$(find "$safety" -mindepth 1 -maxdepth 1 -type d | head -1)"
-            # A copy without players.db is from a version that kept the players in world.db: the file this version
-            # made for them goes, or the next update would take it for the players in use.
-            [ -e "$set_made/players.db" ] || rm -f "$STATE"/data/players.db{,-wal,-shm,.next}
-            for copy in "$set_made"/*.db; do
-                database="$(basename "$copy")"
-                rm -f "$STATE/data/$database-wal" "$STATE/data/$database-shm"
-                install -o vulbis -g vulbis -m 0640 "$copy" "$STATE/data/$database"
-            done
-        fi
         rm -rf "$release"
         systemctl reset-failed vulbis || true
         [ "$was_running" = no ] || systemctl start vulbis

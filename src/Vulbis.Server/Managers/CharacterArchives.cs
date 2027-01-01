@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -21,7 +20,7 @@ internal static class CharacterArchives
     internal sealed record Archive(long CharacterId, long AccountId, int ServerId, string Generation,
         string Name, int Level, int Breed, int Sex, long DeletedUtc, string Hash, string Payload, long? RestoredUtc);
 
-    internal static void EnsureSchema(SqliteConnection connection, SqliteTransaction? transaction = null)
+    internal static void EnsureSchema(SqlConnection connection, SqlTransaction? transaction = null)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -37,7 +36,7 @@ internal static class CharacterArchives
         command.ExecuteNonQuery();
     }
 
-    internal static void Capture(SqliteConnection connection, SqliteTransaction transaction,
+    internal static void Capture(SqlConnection connection, SqlTransaction transaction,
         long characterId, long accountId, IEnumerable<string> ownedTables, DateTimeOffset now)
     {
         EnsureSchema(connection, transaction);
@@ -86,7 +85,7 @@ internal static class CharacterArchives
         command.ExecuteNonQuery();
     }
 
-    internal static IReadOnlyList<Metadata> ListMetadata(SqliteConnection connection, SqliteTransaction? transaction, long account)
+    internal static IReadOnlyList<Metadata> ListMetadata(SqlConnection connection, SqlTransaction? transaction, long account)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -102,7 +101,7 @@ internal static class CharacterArchives
         return values;
     }
 
-    internal static Archive Read(SqliteConnection connection, SqliteTransaction? transaction, long account, long character)
+    internal static Archive Read(SqlConnection connection, SqlTransaction? transaction, long account, long character)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -115,7 +114,7 @@ internal static class CharacterArchives
         return Row(reader);
     }
 
-    internal static Snapshot Validate(SqliteConnection connection, SqliteTransaction? transaction, Archive archive)
+    internal static Snapshot Validate(SqlConnection connection, SqlTransaction? transaction, Archive archive)
     {
         if (archive.RestoredUtc is not null) throw new ShopException(409, "restoration_unavailable");
         if (archive.Level <= 20) throw new ShopException(409, "restoration_level_too_low");
@@ -157,7 +156,7 @@ internal static class CharacterArchives
         return snapshot;
     }
 
-    internal static void Restore(SqliteConnection connection, SqliteTransaction transaction, Archive archive,
+    internal static void Restore(SqlConnection connection, SqlTransaction transaction, Archive archive,
         Snapshot snapshot, string name, string receiptId, DateTimeOffset now)
     {
         using (var defer = connection.CreateCommand())
@@ -190,7 +189,7 @@ internal static class CharacterArchives
         if (mark.ExecuteNonQuery() != 1) throw new ShopException(409, "restoration_unavailable");
     }
 
-    internal static long MaximumReservedUid(SqliteConnection connection, SqliteTransaction? transaction = null)
+    internal static long MaximumReservedUid(SqlConnection connection, SqlTransaction? transaction = null)
     {
         if (!Exists(connection, transaction, "DeletedCharacterArchives")) return 0;
         using var command = connection.CreateCommand();
@@ -199,7 +198,7 @@ internal static class CharacterArchives
         return Convert.ToInt64(command.ExecuteScalar());
     }
 
-    internal static void MigrateServer(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)
+    internal static void MigrateServer(SqlConnection connection, SqlTransaction transaction, int oldId, int newId)
     {
         if (!Exists(connection, transaction, "DeletedCharacterArchives")) return;
         var archives = new List<Archive>();
@@ -264,7 +263,7 @@ internal static class CharacterArchives
         }
     }
 
-    private static Archive Row(SqliteDataReader reader) => new(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt32(2),
+    private static Archive Row(SqlReader reader) => new(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt32(2),
         reader.GetString(3), reader.GetString(4), reader.GetInt32(5), reader.GetInt32(6), reader.GetInt32(7),
         reader.GetInt64(8), reader.GetString(9), reader.GetString(10), reader.IsDBNull(11) ? null : reader.GetInt64(11));
     private static bool Owned(string name) => Identifier.IsMatch(name)
@@ -291,20 +290,20 @@ internal static class CharacterArchives
         "R" => double.Parse(value.Text!, CultureInfo.InvariantCulture), "B" => Convert.FromBase64String(value.Text!),
         "T" => value.Text ?? "", _ => throw new ShopException(409, "restoration_unavailable")
     };
-    private static bool Exists(SqliteConnection connection, SqliteTransaction? transaction, string table)
+    private static bool Exists(SqlConnection connection, SqlTransaction? transaction, string table)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$name;";
         command.Parameters.AddWithValue("$name", table); return command.ExecuteScalar() is not null;
     }
-    private static HashSet<string> Columns(SqliteConnection connection, SqliteTransaction? transaction, string table)
+    private static HashSet<string> Columns(SqlConnection connection, SqlTransaction? transaction, string table)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = $"PRAGMA table_info({Quote(table)});";
         using var reader = command.ExecuteReader(); var columns = new HashSet<string>(StringComparer.Ordinal);
         while (reader.Read()) columns.Add(reader.GetString(1)); return columns;
     }
-    private static Table ReadTable(SqliteConnection connection, SqliteTransaction transaction, string table, string key, long character)
+    private static Table ReadTable(SqlConnection connection, SqlTransaction transaction, string table, string key, long character)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = $"SELECT * FROM {Quote(table)} WHERE {Quote(key)}=$id;";

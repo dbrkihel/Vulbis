@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -199,9 +198,9 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>A connection to world.db, with the table made the first time.</summary>
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (_tableReady) return connection;
             using var create = connection.CreateCommand();
@@ -254,7 +253,7 @@ namespace Vulbis.Server.Managers
                 var found = new Dictionary<int, Forgemagic.Rune>();
                 try
                 {
-                    using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
                     using var command = connection.CreateCommand();
                     command.CommandText = "SELECT Id FROM ItemTemplates WHERE Type = $type;";

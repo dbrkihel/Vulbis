@@ -10,8 +10,8 @@ using System.Threading;
 namespace Vulbis.Server
 {
     /// <summary>
-    /// Consistent SQLite snapshots taken before DatabaseManager is allowed to migrate anything.
-    /// BackupDatabase includes committed WAL pages; copying only the .db file would not.
+    /// Consistent copies of the databases, taken before DatabaseManager is allowed to migrate anything.
+    /// Of a SQLite file, BackupDatabase includes committed WAL pages; copying only the .db file would not.
     /// </summary>
     public static class DatabaseBackups
     {
@@ -25,29 +25,38 @@ namespace Vulbis.Server
 
         public static Result? CreateBeforeMigration()
         {
-            var databases = PlayersDatabase.Files()
-                .Where(File.Exists)
-                .ToArray();
-            if (databases.Length == 0)
+            if (!ServerSettings.Current.Database.IsMariaDb && !PlayersDatabase.Files().Any(File.Exists))
             {
-                Console.WriteLine("[SQLite] No existing databases to back up on first start.");
+                Console.WriteLine("[Database] No existing databases to back up on first start.");
                 return null;
             }
 
             try
             {
-                Result result = Create(databases, Paths.DatabaseBackupsDir, DefaultRetention);
-                Console.WriteLine($"[SQLite] Verified backup created in {result.Directory} " +
+                Result result = CreateAll(Paths.DatabaseBackupsDir, DefaultRetention);
+                Console.WriteLine($"[Database] Verified backup created in {result.Directory} " +
                                   $"({result.Files.Count} database(s), keeping {DefaultRetention}).");
                 return result;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite][ERROR] Pre-migration backup failed: {ex.Message}");
-                Console.WriteLine("[SQLite][ERROR] Database initialization cancelled to preserve existing data.");
+                Console.WriteLine($"[Database][ERROR] Pre-migration backup failed: {ex.Message}");
+                Console.WriteLine("[Database][ERROR] Database initialization cancelled to preserve existing data.");
                 throw;
             }
         }
+
+        /// <summary>A set with the accounts and the players, wherever this server keeps them.</summary>
+        internal static Result CreateAll(string backupsDirectory, int retention)
+        {
+            var kept = ServerSettings.Current.Database;
+            return kept.IsMariaDb
+                ? CreateSet(MariaDbCopies.Of(kept), backupsDirectory, retention, null)
+                : Create(PlayersDatabase.Files().Where(File.Exists), backupsDirectory, retention);
+        }
+
+        /// <summary>One copy of a set: its file, and what writes it there whole or throws.</summary>
+        internal sealed record Copy(string FileName, Action<string> Write);
 
         /// <summary>Creates and verifies one backup set, then removes sets beyond retention.</summary>
         public static Result Create(IEnumerable<string> databases, string backupsDirectory,
@@ -55,6 +64,16 @@ namespace Vulbis.Server
                                     Func<DateTimeOffset>? clock = null)
         {
             if (databases == null) throw new ArgumentNullException(nameof(databases));
+            return CreateSet(databases.Select(Path.GetFullPath).Where(File.Exists).Select(source => new Copy(Path.GetFileName(source), destination =>
+            {
+                BackupOne(source, destination);
+                if (!Verify(destination, out string check))
+                    throw new InvalidDataException($"{Path.GetFileName(source)} failed PRAGMA quick_check: {check}");
+            })), backupsDirectory, retention, clock);
+        }
+
+        private static Result CreateSet(IEnumerable<Copy> copies, string backupsDirectory, int retention, Func<DateTimeOffset>? clock)
+        {
             if (string.IsNullOrWhiteSpace(backupsDirectory))
                 throw new ArgumentException("A backup directory is required.", nameof(backupsDirectory));
             if (retention < 1) throw new ArgumentOutOfRangeException(nameof(retention));
@@ -71,32 +90,22 @@ namespace Vulbis.Server
             var manifestFiles = new List<object>();
             try
             {
-                foreach (string candidate in databases)
+                foreach (var (fileName, write) in copies)
                 {
-                    string source = Path.GetFullPath(candidate);
-                    if (!File.Exists(source)) continue;
-
-                    string fileName = Path.GetFileName(source);
                     if (copied.Exists(path => string.Equals(Path.GetFileName(path), fileName,
                                                             StringComparison.OrdinalIgnoreCase)))
                         throw new InvalidOperationException($"Two databases are named {fileName}.");
 
                     string destination = Path.Combine(temporaryDirectory, fileName);
                     var timing = StartupTimings.Begin("backup");
-                    BackupOne(source, destination);
-                    timing?.Mark("copy");
-                    if (!Verify(destination, out string check))
-                        throw new InvalidDataException($"{fileName} failed PRAGMA quick_check: {check}");
-                    timing?.Mark("quick_check");
+                    write(destination);
+                    timing?.Mark("copy_and_check");
 
                     copied.Add(destination);
-                    var info = new FileInfo(source);
                     manifestFiles.Add(new
                     {
                         name = fileName,
                         bytes = new FileInfo(destination).Length,
-                        sourceLastWriteUtc = info.LastWriteTimeUtc,
-                        quickCheck = check,
                     });
                 }
 

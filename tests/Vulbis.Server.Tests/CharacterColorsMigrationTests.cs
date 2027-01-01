@@ -1,6 +1,5 @@
 using Vulbis.Server.Database.Migrations;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -87,7 +86,7 @@ public sealed class CharacterColorsMigrationTests
             END;
             """);
 
-        Assert.Throws<SqliteException>(() => CharacterColorsMigration.Apply(connection));
+        Assert.ThrowsAny<DbException>(() => CharacterColorsMigration.Apply(connection));
 
         Assert.Equal(0L, Scalar(connection,
             "SELECT COUNT(*) FROM pragma_table_info('Characters') WHERE name GLOB 'Color[1-6]';"));
@@ -124,7 +123,7 @@ public sealed class CharacterColorsMigrationTests
         foreach (object value in new object[] { -1, 0x1000000, 1.5, "not RGB" })
         {
             parameter.Value = value;
-            Assert.Throws<SqliteException>(() => command.ExecuteNonQuery());
+            Assert.ThrowsAny<DbException>(() => command.ExecuteNonQuery());
         }
     }
 
@@ -150,7 +149,7 @@ public sealed class CharacterColorsMigrationTests
         };
         Insert(connection, 2, look);
 
-        Assert.Throws<SqliteException>(() => CharacterColorsMigration.Apply(connection));
+        Assert.ThrowsAny<DbException>(() => CharacterColorsMigration.Apply(connection));
 
         Assert.Equal(0L, Scalar(connection,
             "SELECT COUNT(*) FROM pragma_table_info('Characters') WHERE name GLOB 'Color[1-6]';"));
@@ -175,7 +174,7 @@ public sealed class CharacterColorsMigrationTests
     [Fact]
     public void Fresh_schema_records_the_same_single_migration_without_modifying_colours()
     {
-        using var connection = new SqliteConnection("Data Source=:memory:");
+        using var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
         Execute(connection, """
             CREATE TABLE Characters (Id INTEGER PRIMARY KEY,
@@ -195,7 +194,7 @@ public sealed class CharacterColorsMigrationTests
         using var connection = Open();
         Insert(connection, 1, Hex(0x112233));
         Execute(connection, "CREATE VIEW LegacyLooks AS SELECT Look FROM Characters;");
-        Assert.Throws<SqliteException>(() => CharacterColorsMigration.Apply(connection));
+        Assert.ThrowsAny<DbException>(() => CharacterColorsMigration.Apply(connection));
         Assert.Equal(1L, Scalar(connection, "SELECT COUNT(*) FROM pragma_table_info('Characters') WHERE name = 'Look';"));
         Assert.Equal(0L, Scalar(connection, "SELECT COUNT(*) FROM pragma_table_info('Characters') WHERE name GLOB 'Color[1-6]';"));
         Assert.Equal(0L, Scalar(connection, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'VulbisMigrations';"));
@@ -209,10 +208,10 @@ public sealed class CharacterColorsMigrationTests
     [Fact]
     public void Incomplete_current_schema_is_not_recorded_as_completed()
     {
-        using var incomplete = new SqliteConnection("Data Source=:memory:");
+        using var incomplete = new SqlConnection("Data Source=:memory:");
         incomplete.Open();
         Execute(incomplete, "CREATE TABLE Characters (Id INTEGER PRIMARY KEY, Color1 INTEGER);");
-        Assert.Throws<SqliteException>(() => CharacterColorsMigration.Apply(incomplete));
+        Assert.ThrowsAny<DbException>(() => CharacterColorsMigration.Apply(incomplete));
         Assert.Equal(0L, Scalar(incomplete, "SELECT COUNT(*) FROM sqlite_master WHERE name = 'VulbisMigrations';"));
     }
 
@@ -227,7 +226,7 @@ public sealed class CharacterColorsMigrationTests
             CREATE TRIGGER RejectMigration BEFORE INSERT ON VulbisMigrations
             BEGIN SELECT RAISE(ABORT, 'completion failed'); END;
             """);
-        Assert.Throws<SqliteException>(() => CharacterColorsMigration.Apply(connection));
+        Assert.ThrowsAny<DbException>(() => CharacterColorsMigration.Apply(connection));
         Assert.Equal(0L, Scalar(connection, "SELECT COUNT(*) FROM VulbisMigrations;"));
         Assert.Equal(0L, Scalar(connection, "SELECT COUNT(*) FROM pragma_table_info('Characters') WHERE name GLOB 'Color[1-6]';"));
         Assert.Equal(look, Scalar(connection, "SELECT Look FROM Characters WHERE Id = 1;"));
@@ -236,9 +235,9 @@ public sealed class CharacterColorsMigrationTests
         AssertPalette(connection, 1, 0x112233, null, null, null, null, null);
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var connection = new SqliteConnection("Data Source=:memory:");
+        var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
         Execute(connection, "CREATE TABLE Characters (Id INTEGER PRIMARY KEY, Look TEXT NOT NULL);");
         return connection;
@@ -253,7 +252,7 @@ public sealed class CharacterColorsMigrationTests
         return Convert.ToHexString(look.Packed(fieldNumber, colors).Build());
     }
 
-    private static void Insert(SqliteConnection connection, long id, string look)
+    private static void Insert(SqlConnection connection, long id, string look)
     {
         using var command = connection.CreateCommand();
         command.CommandText = "INSERT INTO Characters (Id, Look) VALUES ($id, $look);";
@@ -262,7 +261,7 @@ public sealed class CharacterColorsMigrationTests
         command.ExecuteNonQuery();
     }
 
-    private static void AssertPalette(SqliteConnection connection, int id,
+    private static void AssertPalette(SqlConnection connection, int id,
         int? color1, int? color2, int? color3, int? color4, int? color5, int? color6)
     {
         using var command = connection.CreateCommand();
@@ -275,14 +274,14 @@ public sealed class CharacterColorsMigrationTests
         Assert.False(reader.Read());
     }
 
-    private static object? Scalar(SqliteConnection connection, string sql)
+    private static object? Scalar(SqlConnection connection, string sql)
     {
         using var command = connection.CreateCommand();
         command.CommandText = sql;
         return command.ExecuteScalar();
     }
 
-    private static void Execute(SqliteConnection connection, string sql)
+    private static void Execute(SqlConnection connection, string sql)
     {
         using var command = connection.CreateCommand();
         command.CommandText = sql;

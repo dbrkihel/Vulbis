@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -153,7 +152,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>The bank's tables on that world database, for whoever pays from the bank inside a transaction of its own.</summary>
-        internal static void CreateTables(SqliteConnection connection)
+        internal static void CreateTables(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -172,9 +171,9 @@ namespace Vulbis.Server.Managers
             command.ExecuteNonQuery();
         }
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             return connection;
         }
@@ -186,7 +185,7 @@ namespace Vulbis.Server.Managers
                 using var connection = Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT COUNT(*) FROM (SELECT AccountId FROM BankItems " +
-                                      "UNION SELECT AccountId FROM BankAccounts WHERE Kamas > 0);";
+                                      "UNION SELECT AccountId FROM BankAccounts WHERE Kamas > 0) AS owners;";
                 return command.ExecuteScalar() is long n ? n : 0;
             }
             catch
@@ -213,7 +212,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static long KamasOf(SqliteConnection connection, SqliteTransaction? transaction, long accountId)
+        private static long KamasOf(SqlConnection connection, SqlTransaction? transaction, long accountId)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
@@ -238,7 +237,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static List<HavenBagStore.StoredItem> ItemsOf(SqliteConnection connection, long accountId, SqliteTransaction? transaction = null)
+        private static List<HavenBagStore.StoredItem> ItemsOf(SqlConnection connection, long accountId, SqlTransaction? transaction = null)
         {
             var items = new List<HavenBagStore.StoredItem>();
             using var command = connection.CreateCommand();
@@ -325,7 +324,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>Updates the persisted balance inside the caller's SQLite write transaction.</summary>
-        internal static bool TryAddKamas(SqliteConnection connection, SqliteTransaction transaction, long accountId, long amount)
+        internal static bool TryAddKamas(SqlConnection connection, SqlTransaction transaction, long accountId, long amount)
         {
             long now;
             try { now = checked(KamasOf(connection, transaction, accountId) + amount); }
@@ -335,7 +334,7 @@ namespace Vulbis.Server.Managers
             return true;
         }
 
-        private static void WriteKamas(SqliteConnection connection, SqliteTransaction transaction,
+        private static void WriteKamas(SqlConnection connection, SqlTransaction transaction,
                                        long accountId, long kamas)
         {
             using var command = connection.CreateCommand();
@@ -347,7 +346,7 @@ namespace Vulbis.Server.Managers
             if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("Bank balance not written.");
         }
 
-        internal static void WriteCharacterKamas(SqliteConnection connection, SqliteTransaction transaction,
+        internal static void WriteCharacterKamas(SqlConnection connection, SqlTransaction transaction,
                                                 long characterId, long kamas)
         {
             using var command = connection.CreateCommand();
@@ -616,7 +615,7 @@ namespace Vulbis.Server.Managers
             return true;
         }
 
-        internal static void AddItem(SqliteConnection connection, SqliteTransaction transaction, long accountId,
+        internal static void AddItem(SqlConnection connection, SqlTransaction transaction, long accountId,
                                      int gid, int quantity, string stored)
         {
             long into = SameStack(connection, transaction,
@@ -753,7 +752,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>The stack an arrival joins: its uid and how many it has, or zero.</summary>
-        private static long SameStack(SqliteConnection connection, SqliteTransaction transaction, string sql,
+        private static long SameStack(SqlConnection connection, SqlTransaction transaction, string sql,
                                       long owner, int gid, string effects, out int quantity)
         {
             quantity = 0;

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -32,7 +31,7 @@ internal sealed partial class BakExchangeStore
         new(() => new BakExchangeStore(DatabaseManager.PlayersConnectionString));
     internal static BakExchangeStore Live => Current.Value;
 
-    internal static void MigrateServerReceipts(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)
+    internal static void MigrateServerReceipts(SqlConnection connection, SqlTransaction transaction, int oldId, int newId)
     {
         using var exists = connection.CreateCommand();
         exists.Transaction = transaction;
@@ -80,13 +79,13 @@ internal sealed partial class BakExchangeStore
         _clock = clock ?? (() => DateTimeOffset.UtcNow.ToUnixTimeSeconds());
     }
 
-    private SqliteConnection Open()
+    private SqlConnection Open()
     {
-        var connection = new SqliteConnection(_connectionString);
+        var connection = new SqlConnection(_connectionString);
         connection.Open();
         return connection;
     }
-    private void EnsureSchema(SqliteConnection db)
+    private void EnsureSchema(SqlConnection db)
     {
         lock (_schemaLock)
         {
@@ -133,14 +132,14 @@ internal sealed partial class BakExchangeStore
         }
     }
 
-    private SqliteConnection Ready()
+    private SqlConnection Ready()
     {
         var db = Open();
         try { EnsureSchema(db); return db; }
         catch { db.Dispose(); throw; }
     }
 
-    private static SqliteCommand Cmd(SqliteConnection db, SqliteTransaction? tx,
+    private static SqlCommand Cmd(SqlConnection db, SqlTransaction? tx,
         string sql, params (string Key, object Value)[] p)
     {
         var cmd = db.CreateCommand();
@@ -149,7 +148,7 @@ internal sealed partial class BakExchangeStore
         foreach (var (key, value) in p) cmd.Parameters.AddWithValue(key, value);
         return cmd;
     }
-    private static long Number(SqliteConnection db, SqliteTransaction? tx,
+    private static long Number(SqlConnection db, SqlTransaction? tx,
         string sql, params (string Key, object Value)[] p)
     {
         using var cmd = Cmd(db, tx, sql, p);
@@ -169,7 +168,7 @@ internal sealed partial class BakExchangeStore
         if (checked(ogrines * rate) != kamas)
             throw new ShopException(400, "exchange_amount_mismatch");
     }
-    private static BakBidSnapshot ReadBid(SqliteDataReader row)
+    private static BakBidSnapshot ReadBid(SqlReader row)
         => new(row.GetInt64(0), row.GetInt64(1), row.GetInt64(2), row.GetInt64(3) != 0,
             row.GetInt64(4), row.GetInt64(5), row.GetInt64(6), row.GetString(7),
             row.GetInt64(8), row.GetInt64(9));
@@ -294,7 +293,7 @@ internal sealed partial class BakExchangeStore
         using var db = Ready();
         return FindBid(db, null, id);
     }
-    private static BakBidSnapshot FindBid(SqliteConnection db, SqliteTransaction? tx, long id)
+    private static BakBidSnapshot FindBid(SqlConnection db, SqlTransaction? tx, long id)
     {
         using var cmd = Cmd(db, tx, "SELECT " + BidColumns + " FROM BakBids WHERE Id=$id;",
             ("$id", id));
@@ -309,7 +308,7 @@ internal sealed partial class BakExchangeStore
         using var db = Ready();
         return LoadBuffer(db, null, account, server);
     }
-    private static BakBufferSnapshot LoadBuffer(SqliteConnection db, SqliteTransaction? tx,
+    private static BakBufferSnapshot LoadBuffer(SqlConnection db, SqlTransaction? tx,
         long account, long server)
     {
         using var cmd = Cmd(db, tx, """
@@ -320,7 +319,7 @@ internal sealed partial class BakExchangeStore
         return reader.Read() ? new(reader.GetInt64(0), reader.GetInt64(1),
             reader.GetInt64(2), reader.GetInt64(3)) : new(0, account, server, 0);
     }
-    private static void CreditKamas(SqliteConnection db, SqliteTransaction tx,
+    private static void CreditKamas(SqlConnection db, SqlTransaction tx,
         long account, long server, long amount)
     {
         if (amount <= 0 || amount > MaximumKamas) throw new ShopException(400, "invalid_kamas");
@@ -332,7 +331,7 @@ internal sealed partial class BakExchangeStore
             """, ("$a", account), ("$s", server), ("$q", amount), ("$max", MaximumKamas));
         if (cmd.ExecuteNonQuery() != 1) throw new ShopException(409, "kamas_limit");
     }
-    private static void DebitKamas(SqliteConnection db, SqliteTransaction tx,
+    private static void DebitKamas(SqlConnection db, SqlTransaction tx,
         long account, long server, long amount)
     {
         if (amount <= 0 || amount > MaximumKamas) throw new ShopException(400, "invalid_kamas");
@@ -349,7 +348,7 @@ internal sealed partial class BakExchangeStore
     /// persisted the in-memory Kama balance before invoking these methods.
     /// The debit and its market mutation share the SAME SQLite transaction.
     /// </summary>
-    private static void DebitCharacterKamas(SqliteConnection db, SqliteTransaction tx,
+    private static void DebitCharacterKamas(SqlConnection db, SqlTransaction tx,
         long account, long server, long character, long amount)
     {
         if (character <= 0 || amount <= 0 || amount > MaximumKamas)
@@ -367,7 +366,7 @@ internal sealed partial class BakExchangeStore
     /// What a player pays with in the game: the character's kamas first, then the account's bank for
     /// the rest. The client offers both as one sum.
     /// </summary>
-    private static void PayFromPurse(SqliteConnection db, SqliteTransaction tx,
+    private static void PayFromPurse(SqlConnection db, SqlTransaction tx,
         long account, long server, long character, long amount)
     {
         long carried = Number(db, tx, """
@@ -478,7 +477,7 @@ internal sealed partial class BakExchangeStore
     }
 
     /// <summary>Takes a bid off the book and gives its owner back what was not traded.</summary>
-    private void Close(SqliteConnection db, SqliteTransaction tx, BakBidSnapshot bid)
+    private void Close(SqlConnection db, SqlTransaction tx, BakBidSnapshot bid)
     {
         if (bid.RemainingOgrines > 0 && bid.Account > 0)
         {
@@ -493,7 +492,7 @@ internal sealed partial class BakExchangeStore
     }
 
     /// <summary>Closes every offer older than its 48 hours. Called before the book is read or changed.</summary>
-    private void ReturnExpired(SqliteConnection db)
+    private void ReturnExpired(SqlConnection db)
     {
         const string old = "FROM BakBids WHERE Status='ACTIVE' AND CreatedUtc<=$old";
         var limit = ("$old", (object)(_clock() - OfferLifetimeSeconds));
@@ -581,7 +580,7 @@ internal sealed partial class BakExchangeStore
     }
 
     /// <summary>What the offers of the other side give for that many ogrines within the rate: best rate first, then the oldest.</summary>
-    private static List<(BakBidSnapshot Bid, long Ogrines, long Kamas)> Match(SqliteConnection db, SqliteTransaction tx,
+    private static List<(BakBidSnapshot Bid, long Ogrines, long Kamas)> Match(SqlConnection db, SqlTransaction tx,
         long account, long server, bool buyOgrines, long ogrines, long rateLimit)
     {
         var fills = new List<(BakBidSnapshot, long, long)>();
@@ -605,7 +604,7 @@ internal sealed partial class BakExchangeStore
     }
 
     /// <summary>Takes the matched amounts from the offers, pays their owners and writes the sales down.</summary>
-    private static List<BakSaleSnapshot> Settle(SqliteConnection db, SqliteTransaction tx, long account, long server,
+    private static List<BakSaleSnapshot> Settle(SqlConnection db, SqlTransaction tx, long account, long server,
         bool buyOgrines, IEnumerable<(BakBidSnapshot Bid, long Ogrines, long Kamas)> fills, long now)
     {
         var sales = new List<BakSaleSnapshot>();

@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Vulbis.Server.Handlers;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -47,7 +46,7 @@ namespace Vulbis.Server.Managers
         public static long WithMultiplier(long experience, SessionState state) => experience * Multiplier(state);
 
         /// <summary>The levels of the other characters of his account on his server, by character.</summary>
-        internal static Dictionary<long, int> OthersOf(SqliteConnection connection, long characterId)
+        internal static Dictionary<long, int> OthersOf(SqlConnection connection, long characterId)
         {
             var levels = new Dictionary<long, int>();
             using var command = connection.CreateCommand();

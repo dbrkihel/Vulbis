@@ -2,7 +2,6 @@ using Vulbis.Protocol.Game;
 using Vulbis.Server.Database;
 using Vulbis.Server.Database.Migrations;
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -70,7 +69,7 @@ public sealed class ShortcutRowsMigrationTests
         Assert.False(ShortcutRowsMigration.Apply(db));
         Assert.Equal(outfit, Assert.Single(ShortcutRows.Read(db, 11)).Value);
         foreach (var values in new[] { "'spell',NULL,NULL", "'spell',0,1", "'new-kind',NULL,NULL" })
-            Assert.Throws<SqliteException>(() => Exec(db, $"INSERT INTO CharacterItemShortcuts (CharacterId,Slot,Kind,SpellId,ItemGid) VALUES (11,2,{values});"));
+            Assert.ThrowsAny<DbException>(() => Exec(db, $"INSERT INTO CharacterItemShortcuts (CharacterId,Slot,Kind,SpellId,ItemGid) VALUES (11,2,{values});"));
     }
 
     [Fact]
@@ -83,7 +82,7 @@ public sealed class ShortcutRowsMigrationTests
         ShortcutRows.Put(db, null, 11, a);
         ShortcutRows.Put(db, null, 11, b);
         Exec(db, "CREATE TRIGGER fail BEFORE INSERT ON CharacterItemShortcuts WHEN NEW.Slot=2 BEGIN SELECT RAISE(ABORT,'test'); END;");
-        Assert.Throws<SqliteException>(() => ItemShortcuts.Swap(db, 11, 1, 2));
+        Assert.ThrowsAny<DbException>(() => ItemShortcuts.Swap(db, 11, 1, 2));
         Assert.Equal(new[] { a, b }, ShortcutRows.Read(db, 11).Values);
         Exec(db, "DROP TRIGGER fail;");
         Assert.Equal((b with { SlotId = 1 }, a with { SlotId = 2 }), ItemShortcuts.Swap(db, 11, 1, 2));
@@ -93,21 +92,21 @@ public sealed class ShortcutRowsMigrationTests
         Assert.Equal(new[] { a with { SlotId = 2 }, b with { SlotId = 3 } }, ShortcutRows.Read(db, 11).Values);
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var db = new SqliteConnection("Data Source=:memory:");
+        var db = new SqlConnection("Data Source=:memory:");
         db.Open();
         return db;
     }
 
-    private static void Exec(SqliteConnection db, string sql)
+    private static void Exec(SqlConnection db, string sql)
     {
         using var cmd = db.CreateCommand();
         cmd.CommandText = sql;
         cmd.ExecuteNonQuery();
     }
 
-    private static object? Scalar(SqliteConnection db, string sql)
+    private static object? Scalar(SqlConnection db, string sql)
     {
         using var cmd = db.CreateCommand();
         cmd.CommandText = sql;

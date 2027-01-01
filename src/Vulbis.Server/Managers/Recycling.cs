@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -171,7 +170,7 @@ namespace Vulbis.Server.Managers
             var none = new ItemRecycling(0, new HashSet<int>(), Array.Empty<int>());
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id = $id;";

@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -38,7 +37,7 @@ internal static class InventoryBoxes
                 if (!rows.IsDBNull(3)) ((List<int>)boxes[^1].Items).Add(rows.GetInt32(3));
             }
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
             Console.WriteLine($"[Inventory] Could not read the sorting boxes of {characterId}: {ex.Message}");
         }
@@ -79,7 +78,7 @@ internal static class InventoryBoxes
     internal static bool Delete(long characterId, string uuid)
     {
         using var db = Open();
-        using var tx = db.BeginTransaction(deferred: false);
+        using var tx = db.BeginTransaction();
         using var cmd = Command(db, tx, "DELETE FROM CharacterInventoryBoxItems WHERE BoxUuid = $u AND CharacterId = $c;", characterId);
         cmd.Parameters.AddWithValue("$u", uuid);
         cmd.ExecuteNonQuery();
@@ -101,15 +100,15 @@ internal static class InventoryBoxes
     {
         var moved = new List<int>();
         using var db = Open();
-        using var tx = db.BeginTransaction(deferred: false);
+        using var tx = db.BeginTransaction();
         using var his = Command(db, tx, @"
             SELECT 1 WHERE EXISTS (SELECT 1 FROM CharacterInventoryBoxes WHERE Uuid = $u AND CharacterId = $c)
                        AND EXISTS (SELECT 1 FROM CharacterItems WHERE Uid = $i AND CharacterId = $c);", characterId);
         using var write = Command(db, tx, change, characterId);
         foreach (var cmd in new[] { his, write })
         {
-            cmd.Parameters.Add("$i", SqliteType.Integer);
-            cmd.Parameters.Add("$u", SqliteType.Text);
+            cmd.Parameters.Add("$i");
+            cmd.Parameters.Add("$u");
         }
         foreach (var (item, box) in links.Distinct())
         {
@@ -128,7 +127,7 @@ internal static class InventoryBoxes
 
     private static bool IsName(string name) => !string.IsNullOrEmpty(name) && name.Length <= LongestName;
 
-    private static SqliteCommand Command(SqliteConnection db, SqliteTransaction? tx, string sql, long characterId)
+    private static SqlCommand Command(SqlConnection db, SqlTransaction? tx, string sql, long characterId)
     {
         var cmd = db.CreateCommand();
         cmd.Transaction = tx;
@@ -137,9 +136,9 @@ internal static class InventoryBoxes
         return cmd;
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         return db;
     }

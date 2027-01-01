@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -65,7 +64,7 @@ namespace Vulbis.Server.Managers
         public const int Vulnerable = 2;
         public const int Pacified = 3;
 
-        public static void EnsureTables(SqliteConnection world)
+        public static void EnsureTables(SqlConnection world)
         {
             using var create = world.CreateCommand();
             create.CommandText = @"
@@ -108,9 +107,9 @@ namespace Vulbis.Server.Managers
         }
         private static string _override;
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var conexion = new SqliteConnection(_override ?? DatabaseManager.PlayersConnectionString);
+            var conexion = new SqlConnection(_override ?? DatabaseManager.PlayersConnectionString);
             conexion.Open();
             EnsureTables(conexion);
             return conexion;
@@ -180,7 +179,7 @@ namespace Vulbis.Server.Managers
             insert.Parameters.AddWithValue("$next", nextChangeUtcMs);
             long id;
             try { id = Convert.ToInt64(insert.ExecuteScalar()); }
-            catch (SqliteException) { return null; }
+            catch (DbException) { return null; }
 
             var prism = new Prism
             {

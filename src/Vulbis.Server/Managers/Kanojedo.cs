@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -236,12 +235,12 @@ namespace Vulbis.Server.Managers
             var found = new List<Puch>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
 
                 using var query = connection.CreateCommand();
                 query.CommandText = "SELECT Text FROM Translations WHERE Key = CAST($name AS TEXT);";
-                var key = query.Parameters.Add("$name", SqliteType.Integer);
+                var key = query.Parameters.Add("$name");
                 foreach (var monster in MonsterCatalogue.Current.All)
                 {
                     if (monster.Race != PuchRace || monster.Grades.IsEmpty) continue;

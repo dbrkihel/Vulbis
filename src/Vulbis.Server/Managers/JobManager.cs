@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -31,7 +30,7 @@ namespace Vulbis.Server.Managers
         private static void LoadFromDatabase()
         {
             var jobs = new Dictionary<int, JobDefinition>();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Id, NameId, IconId, HasLegendaryCraft FROM Jobs ORDER BY Id;";

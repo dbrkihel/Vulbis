@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
     internal static class DungeonProgress
     {
-        internal static void EnsureTable(SqliteConnection connection)
+        internal static void EnsureTable(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -33,7 +32,7 @@ namespace Vulbis.Server.Managers
             if (characterId <= 0 || dungeon.Hub == null) return won;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT RoomMapId FROM CharacterDungeonHubWins " +
@@ -43,7 +42,7 @@ namespace Vulbis.Server.Managers
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) won.Add(reader.GetInt64(0));
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not read lobby wins for {characterId}: {ex.Message}");
             }
@@ -57,7 +56,7 @@ namespace Vulbis.Server.Managers
             if (room != 0 && !dungeon.Hub.Rooms.ContainsKey(room)) return;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = room == 0
@@ -69,7 +68,7 @@ namespace Vulbis.Server.Managers
                 if (room != 0) command.Parameters.AddWithValue("$room", room);
                 command.ExecuteNonQuery();
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not update lobby wins for {characterId}: {ex.Message}");
             }
@@ -84,7 +83,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT RoomMapId FROM CharacterDungeonProgress " +
@@ -93,7 +92,7 @@ namespace Vulbis.Server.Managers
                 command.Parameters.AddWithValue("$dungeon", dungeon.Id);
                 return command.ExecuteScalar() is long room && Holds(dungeon, room) ? room : 0;
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not read progress for {characterId}: {ex.Message}");
                 return 0;
@@ -106,7 +105,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = room == 0
@@ -119,7 +118,7 @@ namespace Vulbis.Server.Managers
                 if (room != 0) command.Parameters.AddWithValue("$room", room);
                 command.ExecuteNonQuery();
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not update progress for {characterId}: {ex.Message}");
             }

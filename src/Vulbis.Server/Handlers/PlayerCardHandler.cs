@@ -37,7 +37,7 @@ public static class PlayerCardHandler
     {
         if (owner.CharacterId <= 0 || request.Tabs.Any(tab => !Enum.IsDefined(tab))) return Task.CompletedTask;
         int mask = PlayerCardPrivacy.Mask(request.Tabs);
-        using var db = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.PlayersConnectionString);
+        using var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         PlayerCardPrivacy.Save(db, owner.CharacterId, mask);
         var tabs = PlayerCardPrivacy.Tabs(mask);

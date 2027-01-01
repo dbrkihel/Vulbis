@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Bots;
 
@@ -21,7 +20,7 @@ internal sealed partial class SimulatedPlayer
         var items = new List<(int Gid, int Slot, int Level)>();
         try
         {
-            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var db = new SqlConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             using var command = db.CreateCommand();
             // Only wearable items with measured skins and no eligibility criterion.
@@ -124,7 +123,7 @@ internal sealed partial class SimulatedPlayer
         var items = new List<(int Gid, int Level)>();
         try
         {
-            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var db = new SqlConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             using var command = db.CreateCommand();
             command.CommandText = """

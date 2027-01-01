@@ -1,5 +1,4 @@
 using Vulbis.Server.Database.Migrations;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -40,9 +39,9 @@ public sealed class WeaponOnSpellBarMigrationTests
         Assert.Equal(1L, Scalar(connection, "SELECT COUNT(*) FROM CharacterSpellBar WHERE SpellId = 0;"));
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var connection = new SqliteConnection("Data Source=:memory:");
+        var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = @"CREATE TABLE CharacterSpellBar (CharacterId INTEGER NOT NULL, Slot INTEGER NOT NULL,
@@ -51,7 +50,7 @@ public sealed class WeaponOnSpellBarMigrationTests
         return connection;
     }
 
-    private static void Put(SqliteConnection connection, long character, int slot, int spell)
+    private static void Put(SqlConnection connection, long character, int slot, int spell)
     {
         using var command = connection.CreateCommand();
         command.CommandText = "INSERT INTO CharacterSpellBar VALUES ($c, $t, $s);";
@@ -61,10 +60,10 @@ public sealed class WeaponOnSpellBarMigrationTests
         command.ExecuteNonQuery();
     }
 
-    private static long? SlotOfWeapon(SqliteConnection connection, long character)
+    private static long? SlotOfWeapon(SqlConnection connection, long character)
         => Scalar(connection, $"SELECT Slot FROM CharacterSpellBar WHERE CharacterId = {character} AND SpellId = 0;");
 
-    private static long? Scalar(SqliteConnection connection, string sql)
+    private static long? Scalar(SqlConnection connection, string sql)
     {
         using var command = connection.CreateCommand();
         command.CommandText = sql;

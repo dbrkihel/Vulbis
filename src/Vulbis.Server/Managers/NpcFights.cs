@@ -456,7 +456,7 @@ namespace Vulbis.Server.Managers
                 if (!File.Exists(Paths.WorldDb)) return none;
                 try
                 {
-                    using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
                     return new WorldIds(IdsIn(connection, "SELECT Id FROM Monsters;"),
                                         IdsIn(connection, "SELECT Id FROM NpcTemplates;"),
@@ -491,7 +491,7 @@ namespace Vulbis.Server.Managers
                        .Concat(fight.Incarnates > 0 ? new[] { fight.Incarnates } : Array.Empty<int>())
                        .Where(m => m > 0);
 
-            private static HashSet<long> IdsIn(Microsoft.Data.Sqlite.SqliteConnection connection, string sql)
+            private static HashSet<long> IdsIn(SqlConnection connection, string sql)
             {
                 var ids = new HashSet<long>();
                 try
@@ -501,7 +501,7 @@ namespace Vulbis.Server.Managers
                     using var reader = command.ExecuteReader();
                     while (reader.Read()) ids.Add(reader.GetInt64(0));
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException ex)
+                catch (DbException ex)
                 {
                     Console.WriteLine($"[Content] {sql} could not be read: {ex.Message}");
                     ids.Clear();

@@ -178,7 +178,7 @@ namespace Vulbis.Server.Managers
             var cuentas = new Dictionary<int, Dictionary<(int, int), int>>();
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                using var connection = new SqlConnection(
                     DatabaseManager.WorldConnectionString);
                 connection.Open();
 
@@ -259,7 +259,7 @@ namespace Vulbis.Server.Managers
             int tipo = 0;
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                using var connection = new SqlConnection(
                     DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
@@ -317,7 +317,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                using var connection = new SqlConnection(
                     DatabaseManager.PlayersConnectionString);
                 connection.Open();
 

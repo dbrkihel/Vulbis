@@ -1,5 +1,4 @@
 using Vulbis.Launcher;
-using Microsoft.Data.Sqlite;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -223,15 +222,15 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             EnsureSchema(connection);
             return connection;
         }
 
-        internal static void EnsureSchema(SqliteConnection connection)
+        internal static void EnsureSchema(SqlConnection connection)
         {
             using var transaction = connection.BeginTransaction();
             using var command = connection.CreateCommand();

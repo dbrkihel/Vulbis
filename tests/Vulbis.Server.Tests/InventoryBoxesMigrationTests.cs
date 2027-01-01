@@ -1,5 +1,4 @@
 using Vulbis.Server.Database.Migrations;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -29,14 +28,14 @@ public sealed class InventoryBoxesMigrationTests
         Assert.Equal(11L, Scalar(db, "SELECT SUM(ItemUid) FROM CharacterInventoryBoxItems;"));
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var db = new SqliteConnection("Data Source=:memory:");
+        var db = new SqlConnection("Data Source=:memory:");
         db.Open();
         Execute(db, "CREATE TABLE CharacterItems (Uid INTEGER PRIMARY KEY, CharacterId INTEGER, Quantity INTEGER);");
         return db;
     }
 
-    private static void Execute(SqliteConnection db, string sql) { using var cmd = db.CreateCommand(); cmd.CommandText = sql; cmd.ExecuteNonQuery(); }
-    private static object? Scalar(SqliteConnection db, string sql) { using var cmd = db.CreateCommand(); cmd.CommandText = sql; return cmd.ExecuteScalar(); }
+    private static void Execute(SqlConnection db, string sql) { using var cmd = db.CreateCommand(); cmd.CommandText = sql; cmd.ExecuteNonQuery(); }
+    private static object? Scalar(SqlConnection db, string sql) { using var cmd = db.CreateCommand(); cmd.CommandText = sql; return cmd.ExecuteScalar(); }
 }

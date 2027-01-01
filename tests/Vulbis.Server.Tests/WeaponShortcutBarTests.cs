@@ -4,18 +4,17 @@ using System.Linq;
 using Vulbis.Protocol.Game;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
 
 public sealed class WeaponShortcutBarTests : IDisposable
 {
-    private readonly SqliteConnection _connection;
+    private readonly SqlConnection _connection;
 
     public WeaponShortcutBarTests()
     {
-        _connection = new SqliteConnection("Data Source=:memory:");
+        _connection = new SqlConnection("Data Source=:memory:");
         _connection.Open();
         using var cmd = _connection.CreateCommand();
         cmd.CommandText = """

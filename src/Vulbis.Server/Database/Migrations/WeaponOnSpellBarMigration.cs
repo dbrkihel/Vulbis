@@ -1,6 +1,5 @@
 using System.Data;
 using System.Globalization;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Database.Migrations;
 
@@ -16,12 +15,12 @@ internal static class WeaponOnSpellBarMigration
     private const int Weapon = Network.FightProtocol.Weapon;
 
     /// <summary>Applies to an open world connection; false when already recorded.</summary>
-    internal static bool Apply(SqliteConnection connection)
+    internal static bool Apply(SqlConnection connection)
     {
         if (connection.State != ConnectionState.Open)
             throw new InvalidOperationException("The world database connection must already be open.");
 
-        using var transaction = connection.BeginTransaction(deferred: false);
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = @"
@@ -48,8 +47,8 @@ internal static class WeaponOnSpellBarMigration
 
         command.CommandText = "INSERT INTO CharacterSpellBar (CharacterId, Slot, SpellId) VALUES ($c, $t, $s);";
         command.Parameters.Clear();
-        var c = command.Parameters.Add("$c", SqliteType.Integer);
-        var t = command.Parameters.Add("$t", SqliteType.Integer);
+        var c = command.Parameters.Add("$c");
+        var t = command.Parameters.Add("$t");
         command.Parameters.AddWithValue("$s", Weapon);
         foreach (var (character, slots) in used)
         {

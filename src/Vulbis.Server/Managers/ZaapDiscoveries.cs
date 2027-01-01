@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
     /// <summary>The ordinary zaaps each character has visited.</summary>
     internal static class ZaapDiscoveries
     {
-        internal static void EnsureTable(SqliteConnection connection)
+        internal static void EnsureTable(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = """
@@ -41,7 +40,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT MapId FROM CharacterZaapDiscoveries WHERE CharacterId = $character;";
@@ -49,7 +48,7 @@ namespace Vulbis.Server.Managers
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) known.Add(reader.GetInt64(0));
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Zaap] Could not read discoveries for character {characterId}: {ex.Message}");
             }
@@ -70,7 +69,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = """
@@ -81,7 +80,7 @@ namespace Vulbis.Server.Managers
                 command.Parameters.AddWithValue("$map", mapId);
                 return command.ExecuteNonQuery() > 0;
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Zaap] Could not record map {mapId} for character {characterId}: {ex.Message}");
                 return false;

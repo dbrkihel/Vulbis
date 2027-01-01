@@ -2,7 +2,6 @@ using System.Data;
 using System.Globalization;
 using Google.Protobuf;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Database.Migrations;
 
@@ -20,12 +19,12 @@ internal static class CharacterColorsMigration
     /// already recorded. This method opens no database and creates no backup.
     /// DatabaseManager.Initialize calls this after the existing verified backup.
     /// </summary>
-    internal static bool Apply(SqliteConnection connection)
+    internal static bool Apply(SqlConnection connection)
     {
         if (connection.State != ConnectionState.Open)
             throw new InvalidOperationException("The world database connection must already be open.");
 
-        using var transaction = connection.BeginTransaction(deferred: false);
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'VulbisMigrations';";

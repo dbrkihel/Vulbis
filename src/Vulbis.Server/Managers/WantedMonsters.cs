@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -39,7 +38,7 @@ namespace Vulbis.Server.Managers
         /// Reads them: the isBounty templates but those <paramref name="placedElsewhere"/> says are
         /// another's -- by default the wanted posters' criminals.
         /// </summary>
-        public static void Initialize(SqliteConnection connection, Func<int, bool>? placedElsewhere = null)
+        public static void Initialize(SqlConnection connection, Func<int, bool>? placedElsewhere = null)
             => Initialize(RareMonsterPool.ReadSpawnTemplates(connection), placedElsewhere);
 
         internal static void Initialize(IReadOnlyDictionary<int, RareMonsterPool.SpawnTemplate> templates,

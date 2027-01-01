@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Vulbis.Server.Handlers;
 using Vulbis.Server.Network;
 using Vulbis.World.Maps;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -74,7 +73,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var create = connection.CreateCommand();
                 create.CommandText = @"
@@ -386,7 +385,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -411,7 +410,7 @@ namespace Vulbis.Server.Managers
             _prisoners.TryRemove(characterId, out _);
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM Jail WHERE CharacterId = $id;";
@@ -429,7 +428,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "UPDATE Characters SET MapId = $map, CellId = $cell WHERE Id = $id;";

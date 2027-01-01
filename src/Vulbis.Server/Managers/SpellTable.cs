@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -103,7 +102,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
 
                 using var levels = connection.CreateCommand();
@@ -209,7 +208,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 return ReadSpellNames(connection, refIds);
             }
@@ -222,7 +221,7 @@ namespace Vulbis.Server.Managers
 
         // Only the two spells of each pair need the [!] check. Collect IDs without
         // interpreting pair metadata: LoadPairs still processes the file in order.
-        internal static Dictionary<int, string> ReadSpellNames(SqliteConnection connection, JsonElement refIds)
+        internal static Dictionary<int, string> ReadSpellNames(SqlConnection connection, JsonElement refIds)
         {
             var ids = new List<int>();
             foreach (var entry in refIds.EnumerateArray())

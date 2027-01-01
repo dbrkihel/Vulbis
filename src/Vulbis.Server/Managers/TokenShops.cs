@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -154,12 +153,12 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Type FROM ItemTemplates WHERE Id = $id;";
-                var id = command.Parameters.Add("$id", Microsoft.Data.Sqlite.SqliteType.Integer);
+                var id = command.Parameters.Add("$id");
                 foreach (int gid in necesarios)
                 {
                     id.Value = gid;

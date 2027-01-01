@@ -6,7 +6,6 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using Vulbis.Launcher;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -46,14 +45,14 @@ internal static class ClientTexts
         if (FileOf(language)?.Read((int)key) is { Length: > 0 } text) return text.StartsWith(Untranslated, StringComparison.Ordinal) ? text[Untranslated.Length..] : text;
         try
         {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Text FROM Translations WHERE Key = $key;";
             command.Parameters.AddWithValue("$key", key.ToString(CultureInfo.InvariantCulture));
             return command.ExecuteScalar() as string ?? "";
         }
-        catch (SqliteException) { return ""; /* A name is never worth an error. */ }
+        catch (DbException) { return ""; /* A name is never worth an error. */ }
     }
 
     /// <summary>What the client puts before a text it has not in that language.</summary>

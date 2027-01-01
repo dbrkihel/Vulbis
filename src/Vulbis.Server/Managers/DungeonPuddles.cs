@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -18,7 +17,7 @@ namespace Vulbis.Server.Managers
     /// </remarks>
     internal static class DungeonPuddles
     {
-        internal static void EnsureTable(SqliteConnection connection)
+        internal static void EnsureTable(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -105,7 +104,7 @@ namespace Vulbis.Server.Managers
             if (characterId <= 0) return held;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Colour, COUNT(*) FROM CharacterDungeonPuddles " +
@@ -115,7 +114,7 @@ namespace Vulbis.Server.Managers
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) held[(int)reader.GetInt64(0)] = (int)reader.GetInt64(1);
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not read the puddles of {characterId}: {ex.Message}");
             }
@@ -140,7 +139,7 @@ namespace Vulbis.Server.Managers
             if (characterId <= 0 || dungeon.Colours == null) return;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = sql;
@@ -149,7 +148,7 @@ namespace Vulbis.Server.Managers
                 foreach (var (name, value) in values) command.Parameters.AddWithValue(name, value);
                 command.ExecuteNonQuery();
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not update the puddles of {characterId}: {ex.Message}");
             }

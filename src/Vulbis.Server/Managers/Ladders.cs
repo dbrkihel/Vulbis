@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -206,7 +205,7 @@ namespace Vulbis.Server.Managers
             return all;
         }
 
-        private static DreamRecord? ReadDream(SqliteConnection connection, long characterId)
+        private static DreamRecord? ReadDream(SqlConnection connection, long characterId)
         {
             using var command = connection.CreateCommand();
             command.CommandText =
@@ -216,13 +215,13 @@ namespace Vulbis.Server.Managers
             return reader.Read() ? DreamOf(reader) : null;
         }
 
-        private static DreamRecord DreamOf(SqliteDataReader reader)
+        private static DreamRecord DreamOf(SqlReader reader)
             => new DreamRecord(reader.GetInt64(0), reader.GetInt32(1) != 0, reader.GetInt32(2), reader.GetInt32(3),
                                reader.GetInt32(4), DateTimeOffset.FromUnixTimeMilliseconds(reader.GetInt64(5)).UtcDateTime);
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (_schema) return connection;
             using var create = connection.CreateCommand();
@@ -257,7 +256,7 @@ namespace Vulbis.Server.Managers
             var people = new List<(Person, long)>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =

@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -14,11 +13,11 @@ internal sealed class NpcReplyTexts
     {
         try
         {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             return Read(connection, terms);
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
             Console.WriteLine($"[NPCs] Could not read the reply texts: {ex.Message}");
             return new NpcReplyTexts();
@@ -34,7 +33,7 @@ internal sealed class NpcReplyTexts
         return result;
     }
 
-    internal static NpcReplyTexts Read(SqliteConnection connection, params string[] terms)
+    internal static NpcReplyTexts Read(SqlConnection connection, params string[] terms)
     {
         var texts = new NpcReplyTexts();
         if (terms.Length == 0) return texts;

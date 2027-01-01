@@ -170,7 +170,7 @@ namespace Vulbis.Server.Managers
         /// <summary>The map of a list at a world position, or 0: where a guide names an enigma's map by its position.</summary>
         public static long MapAt(IEnumerable<long> maps, int x, int y)
         {
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             foreach (long map in maps)
             {

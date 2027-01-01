@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -196,7 +195,7 @@ namespace Vulbis.Server.Managers
             _building = fresh;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 Read(connection);
             }
@@ -211,7 +210,7 @@ namespace Vulbis.Server.Managers
             _published = fresh;
         }
 
-        private static void Read(SqliteConnection connection)
+        private static void Read(SqlConnection connection)
         {
             // The stalls first: nobody else is put on their map unless content/ says so.
             foreach (var stall in Stalls.All)
@@ -288,7 +287,7 @@ namespace Vulbis.Server.Managers
         /// row is left out, all of them named on one log line, instead of standing as a blank NPC
         /// on a map nobody can reach.
         /// </remarks>
-        private static void SembrarLosDelMundo(SqliteConnection connection)
+        private static void SembrarLosDelMundo(SqlConnection connection)
         {
             var spawns = Vulbis.World.Content.NpcSpawnContent.Load(
                 Paths.NpcSpawnsJson,
@@ -370,7 +369,7 @@ namespace Vulbis.Server.Managers
         /// <summary>
         /// The ids one query returns, or none if the table cannot be read (a test base without it).
         /// </summary>
-        private static HashSet<long> IdsIn(SqliteConnection connection, string sql)
+        private static HashSet<long> IdsIn(SqlConnection connection, string sql)
         {
             var ids = new HashSet<long>();
             try
@@ -380,7 +379,7 @@ namespace Vulbis.Server.Managers
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) ids.Add(reader.GetInt64(0));
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[NPCs] {sql} could not be read: {ex.Message}");
                 ids.Clear();
@@ -592,7 +591,7 @@ namespace Vulbis.Server.Managers
             if (known != null) return known;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Look, Data FROM NpcTemplates WHERE Id = $id;";

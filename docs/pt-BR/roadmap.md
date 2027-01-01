@@ -43,13 +43,13 @@ computador joga nele.
 **Pronto quando** um servidor nasce de uma pasta de dados vazia e um cliente, sem nada copiado à mão.
 
 ## 5. MariaDB
-O que o jogo é fica em um arquivo local, o `world.db`, que o servidor só lê. O que é dos jogadores fica no `players.db`, e é
-ele que vai para o MariaDB.
+O que o jogo é fica em um arquivo local, o `world.db`, que o servidor só lê. As contas e o que é dos jogadores ficam no
+MariaDB.
 
 - [x] Dados do jogo e jogadores em bancos separados.
-- [ ] Esquema e migrações com versão.
-- [ ] Contas, personagens e mercado migrados, com uma transação por operação.
-- [ ] Ferramenta que converte um servidor SQLite existente.
+- [x] Tabelas criadas e atualizadas pelo próprio servidor.
+- [x] Contas, personagens e mercado migrados, com uma transação por operação.
+- [x] Comando que leva um servidor SQLite existente e compara cada valor.
 
 **Pronto quando** os testes passam no MariaDB e um servidor convertido não perde item, kama nem personagem.
 

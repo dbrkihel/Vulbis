@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -60,7 +59,7 @@ namespace Vulbis.Server.Managers
                 try
                 {
                     var rows = new List<(int Id, int Characteristic, int Category, int BonusType, int Boost, string Text)>();
-                    using (var connection = new SqliteConnection(DatabaseManager.WorldConnectionString))
+                    using (var connection = new SqlConnection(DatabaseManager.WorldConnectionString))
                     {
                         connection.Open();
                         using var command = connection.CreateCommand();

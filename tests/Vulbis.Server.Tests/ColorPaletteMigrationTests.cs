@@ -1,6 +1,5 @@
 using System;
 using Vulbis.Server.Database.Migrations;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -10,7 +9,7 @@ public sealed class ColorPaletteMigrationTests
     [Fact]
     public void Migration_creates_both_palette_tables_and_records_completion_marker()
     {
-        using var connection = new SqliteConnection("Data Source=:memory:");
+        using var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
 
         // Base schema before migration
@@ -36,7 +35,7 @@ public sealed class ColorPaletteMigrationTests
     [Fact]
     public void Migration_failure_rolls_back_and_does_not_record_completion()
     {
-        using var connection = new SqliteConnection("Data Source=:memory:");
+        using var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
 
         using (var cmd = connection.CreateCommand())
@@ -49,12 +48,12 @@ public sealed class ColorPaletteMigrationTests
             cmd.ExecuteNonQuery();
         }
 
-        Assert.Throws<SqliteException>(() => ColorPalettePalettesMigration.Apply(connection));
+        Assert.ThrowsAny<DbException>(() => ColorPalettePalettesMigration.Apply(connection));
         Assert.Equal(0L, Scalar(connection, "SELECT COUNT(*) FROM VulbisMigrations;"));
         Assert.Equal(0L, Scalar(connection, "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name LIKE 'CharacterColor%';"));
     }
 
-    private static object? Scalar(SqliteConnection connection, string sql)
+    private static object? Scalar(SqlConnection connection, string sql)
     {
         using var cmd = connection.CreateCommand();
         cmd.CommandText = sql;

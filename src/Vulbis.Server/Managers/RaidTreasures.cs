@@ -1,7 +1,6 @@
 using Vulbis.Server.Network;
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -95,7 +94,7 @@ namespace Vulbis.Server.Managers
             var found = new Dictionary<int, int>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
 
                 var worth = new Dictionary<long, int>();

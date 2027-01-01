@@ -24,6 +24,9 @@ namespace Vulbis.Server
         /// <summary>The open server's own name; empty keeps the client catalogue's name for its ID.</summary>
         public string ServerName { get; set; } = "";
 
+        /// <summary>Where the accounts and the players are kept.</summary>
+        public Database.DatabaseSettings Database { get; set; } = new();
+
         /// <summary>
         /// The name or IP address players reach this server at, without scheme or port. Empty, only this machine plays.
         /// </summary>
@@ -399,6 +402,19 @@ namespace Vulbis.Server
             server.ModSettings = own;
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
             WriteAtomically(file, JsonSerializer.Serialize(server, Json));
+        }
+
+        /// <summary>Changes where the databases are and nothing else: what the file does not say keeps following the defaults.</summary>
+        internal static void SetDatabase(string file, Database.DatabaseSettings database)
+        {
+            var written = File.Exists(file)
+                ? System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file), documentOptions: new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject()
+                : new System.Text.Json.Nodes.JsonObject();
+            foreach (string name in written.Select(each => each.Key).Where(name => name.Equals(nameof(Database), StringComparison.OrdinalIgnoreCase)).ToArray())
+                written.Remove(name);
+            written.Insert(0, nameof(Database), JsonSerializer.SerializeToNode(database, Json));
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            WriteAtomically(file, written.ToJsonString(Json));
         }
 
         private static bool IsFileName(string id) => id.Length > 0 && id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && id is not "." and not "..";

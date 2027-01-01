@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -13,13 +12,13 @@ public static class CharacterSlotEntitlements
     public static int LimitFor(long accountId)
     {
         if (accountId <= 0) return BaseSlots;
-        using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
         connection.Open();
         EnsureSchema(connection);
         return LimitFor(connection, null, accountId, BaseSlots);
     }
 
-    internal static void EnsureSchema(SqliteConnection connection)
+    internal static void EnsureSchema(SqlConnection connection)
     {
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -31,7 +30,7 @@ public static class CharacterSlotEntitlements
         command.ExecuteNonQuery();
     }
 
-    internal static int LimitFor(SqliteConnection connection, SqliteTransaction? transaction,
+    internal static int LimitFor(SqlConnection connection, SqlTransaction? transaction,
         long accountId, int baseSlots)
     {
         using var command = connection.CreateCommand();
@@ -43,11 +42,11 @@ public static class CharacterSlotEntitlements
     }
 
     /// <summary>The shop calls this inside its debit, receipt and delivery transaction.</summary>
-    internal static void Grant(SqliteConnection connection, SqliteTransaction transaction,
+    internal static void Grant(SqlConnection connection, SqlTransaction transaction,
         long accountId, int quantity)
         => Grant(connection, transaction, accountId, quantity, BaseSlots);
 
-    internal static void Grant(SqliteConnection connection, SqliteTransaction transaction,
+    internal static void Grant(SqlConnection connection, SqlTransaction transaction,
         long accountId, int quantity, int baseSlots)
     {
         if (accountId <= 0 || quantity <= 0)

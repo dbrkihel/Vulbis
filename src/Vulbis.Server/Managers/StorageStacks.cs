@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -182,9 +181,9 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             return connection;
         }
@@ -196,7 +195,7 @@ namespace Vulbis.Server.Managers
             ProtectUids(connection);
         }
 
-        private static void ProtectUids(SqliteConnection connection)
+        private static void ProtectUids(SqlConnection connection)
         {
             foreach (string table in new[] { SharedTable, "HavenBagChest" })
             {
@@ -255,7 +254,7 @@ namespace Vulbis.Server.Managers
             return null;
         }
 
-        private static HavenBagStore.StoredItem Read(SqliteDataReader reader) => new HavenBagStore.StoredItem
+        private static HavenBagStore.StoredItem Read(SqlReader reader) => new HavenBagStore.StoredItem
         {
             Uid = reader.GetInt64(0),
             Gid = reader.GetInt32(1),
@@ -606,8 +605,8 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        internal static List<HavenBagStore.StoredItem> TakeAll(SqliteConnection connection,
-            SqliteTransaction transaction, string prefix)
+        internal static List<HavenBagStore.StoredItem> TakeAll(SqlConnection connection,
+            SqlTransaction transaction, string prefix)
         {
             var taken = new List<HavenBagStore.StoredItem>();
             using (var read = connection.CreateCommand())
@@ -630,7 +629,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>The stack an arrival joins: its uid and how many it has, or zero.</summary>
-        private static long SameStack(SqliteConnection connection, SqliteTransaction transaction, string sql,
+        private static long SameStack(SqlConnection connection, SqlTransaction transaction, string sql,
                                       object owner, int gid, string effects, out int quantity)
         {
             quantity = 0;

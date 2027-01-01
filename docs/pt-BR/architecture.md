@@ -2,8 +2,7 @@
 
 [English](../en/architecture.md) · **Português (Brasil)**
 
-> Este é o desenho a que queremos chegar. O [roteiro](roadmap.md) mostra quais partes existem. Hoje os dados dos
-> jogadores ficam em um arquivo SQLite só deles, o `players.db`, separado do mundo.
+> Este é o desenho a que queremos chegar. O [roteiro](roadmap.md) mostra quais partes existem.
 
 ## Programas
 
@@ -26,6 +25,10 @@ O launcher é um programa separado. Ele nunca contém o jogo.
 
 Com o mundo fora do MariaDB, uma atualização do cliente nunca toca nos dados dos jogadores, e o backup guarda só o que
 não dá para refazer.
+
+As consultas são escritas uma vez só, nas palavras do SQLite. O `Database/SqlConnection` as roda num arquivo SQLite como
+estão, e o `MariaDbTranslator` as passa para as palavras do MariaDB; o que ele não consegue dizer igual, recusa. Nos dois,
+quem escreve espera a sua vez, e o que uma transação leu continua valendo quando ela escreve. Os testes rodam nos dois.
 
 ## A versão do cliente
 

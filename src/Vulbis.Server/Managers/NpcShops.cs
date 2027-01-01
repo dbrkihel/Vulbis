@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -78,7 +77,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using (var world = new SqliteConnection(DatabaseManager.WorldConnectionString))
+                using (var world = new SqlConnection(DatabaseManager.WorldConnectionString))
                 {
                     world.Open();
                     foreach (var (npcId, gids) in Stalls.Catalogues(world)) _byNpc[npcId] = gids;
@@ -121,7 +120,7 @@ namespace Vulbis.Server.Managers
         {
             _effects.Clear();
 
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
 
             // Rid -> the row with its effect's category, in a single pass over ItemEffects.
@@ -278,7 +277,7 @@ namespace Vulbis.Server.Managers
         private static HashSet<int> KnownItems()
         {
             var known = new HashSet<int>();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Id FROM ItemTemplates;";
@@ -395,7 +394,7 @@ namespace Vulbis.Server.Managers
             if (_templatePrices.TryGetValue(gid, out long known)) return known;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id = $gid;";

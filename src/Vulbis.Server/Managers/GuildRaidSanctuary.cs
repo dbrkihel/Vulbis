@@ -130,7 +130,7 @@ namespace Vulbis.Server.Managers
         private static List<long> EdgesOf(long mapId)
         {
             var edges = new List<long>();
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var query = connection.CreateCommand();
             query.CommandText = "SELECT TopMapId, RightMapId, BottomMapId, LeftMapId FROM MapScrolls WHERE MapId = $m;";

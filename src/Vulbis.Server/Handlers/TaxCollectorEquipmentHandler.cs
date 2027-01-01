@@ -7,7 +7,6 @@ using Vulbis.Protocol;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
 using Vulbis.World.Fights;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Handlers
 {
@@ -222,7 +221,7 @@ namespace Vulbis.Server.Handlers
                     _spellLevels = new HashSet<int>();
                     try
                     {
-                        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                        using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                         connection.Open();
                         using var select = connection.CreateCommand();
                         select.CommandText = "SELECT Data FROM SpellTemplates;";
@@ -260,7 +259,7 @@ namespace Vulbis.Server.Handlers
             (int, int) found = (0, 0);
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var select = connection.CreateCommand();
                 select.CommandText = "SELECT SpellId, Grade FROM SpellLevels WHERE Id = $id;";

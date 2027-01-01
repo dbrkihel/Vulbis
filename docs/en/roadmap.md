@@ -42,13 +42,13 @@ Each stage ends with something that can be used and checked. A stage starts when
 **Done when** a server starts from an empty data folder and a client, with nothing copied by hand.
 
 ## 5. MariaDB
-What the game is stays in a local file, `world.db`, that the server only reads. What the players have is in `players.db`, and
-that is what goes to MariaDB.
+What the game is stays in a local file, `world.db`, that the server only reads. The accounts and what the players have are in
+MariaDB.
 
 - [x] Game data and players in separate databases.
-- [ ] Schema and versioned migrations.
-- [ ] Accounts, characters and market moved, with one transaction per operation.
-- [ ] Tool that converts an existing SQLite server.
+- [x] The tables made and brought up to date by the server itself.
+- [x] Accounts, characters and market moved, with one transaction per operation.
+- [x] Command that moves an existing SQLite server and compares every value.
 
 **Done when** the tests pass on MariaDB and a converted server loses no item, kama or character.
 

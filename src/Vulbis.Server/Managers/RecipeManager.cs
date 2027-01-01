@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -76,7 +75,7 @@ namespace Vulbis.Server.Managers
         private static void LoadFromDatabase()
         {
             var recipes = new Dictionary<int, RecipeDefinition>();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using (var command = connection.CreateCommand())
             {

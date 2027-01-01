@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
 using Vulbis.World.Quests;
-using Microsoft.Data.Sqlite;
 using QuestEngine = Vulbis.Server.Managers.Quests;
 
 namespace Vulbis.Server.Handlers
@@ -386,14 +385,14 @@ namespace Vulbis.Server.Handlers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT t.Text FROM NpcTemplates n JOIN Translations t ON t.Key = n.NameId WHERE n.Id = $id;";
                 command.Parameters.AddWithValue("$id", npc);
                 return command.ExecuteScalar() as string ?? "";
             }
-            catch (SqliteException) { return ""; }
+            catch (DbException) { return ""; }
         }
 
         private static Dictionary<long, string> Texts(IEnumerable<long> keys)
@@ -401,7 +400,7 @@ namespace Vulbis.Server.Handlers
             var texts = new Dictionary<long, string>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 foreach (var chunk in keys.Distinct().Chunk(500))
                 {
@@ -411,7 +410,7 @@ namespace Vulbis.Server.Handlers
                     while (reader.Read()) texts[reader.GetInt64(0)] = reader.GetString(1);
                 }
             }
-            catch (SqliteException) { }
+            catch (DbException) { }
             return texts;
         }
 

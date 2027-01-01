@@ -1,5 +1,4 @@
 using System;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -43,7 +42,7 @@ namespace Vulbis.Server.Managers
         // databases with only Id and Data. It must not replace the live world's templates.
         private static volatile Dictionary<int, long>? _preloaded;
 
-        public static void Preload(SqliteConnection connection)
+        public static void Preload(SqlConnection connection)
         {
             var flags = new Dictionary<int, long>();
             try
@@ -51,7 +50,7 @@ namespace Vulbis.Server.Managers
                 RareMonsterPool.ReadSpawnTemplates(connection, flags);
                 _preloaded = flags;
             }
-            catch (SqliteException) { } // Of can still answer from the world.
+            catch (DbException) { } // Of can still answer from the world.
         }
 
         internal static void UseWorld() => _preloaded = null;

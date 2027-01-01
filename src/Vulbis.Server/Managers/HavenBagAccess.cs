@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using Vulbis.Protocol.Game;
 using Vulbis.Server.Network;
 
@@ -12,7 +11,7 @@ internal static class HavenBagAccess
     // The official free themes are Kerubim and Amakna; their IDs come from native theme data.
     internal static readonly IReadOnlyList<int> BaseThemes = Array.AsReadOnly(new[] { 1, 2 });
 
-    internal static void EnsureSchema(SqliteConnection connection)
+    internal static void EnsureSchema(SqlConnection connection)
     {
         using var create = connection.CreateCommand();
         create.CommandText = """
@@ -26,7 +25,7 @@ internal static class HavenBagAccess
         create.ExecuteNonQuery();
     }
 
-    private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction? transaction,
+    private static SqlCommand Command(SqlConnection connection, SqlTransaction? transaction,
         string sql, params (string Key, object Value)[] parameters)
     {
         var command = connection.CreateCommand();
@@ -36,7 +35,7 @@ internal static class HavenBagAccess
         return command;
     }
 
-    private static bool TableExists(SqliteConnection connection, SqliteTransaction transaction, string table)
+    private static bool TableExists(SqlConnection connection, SqlTransaction transaction, string table)
     {
         using var read = Command(connection, transaction,
             "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$table;", ("$table", table));
@@ -47,7 +46,7 @@ internal static class HavenBagAccess
     /// First use imports only actual saved rooms, themes and furniture. The old global list of
     /// every theme is not an entitlement. Nothing in the character's existing decoration is deleted.
     /// </summary>
-    internal static void EnsureAccount(SqliteConnection connection, SqliteTransaction transaction, long account)
+    internal static void EnsureAccount(SqlConnection connection, SqlTransaction transaction, long account)
     {
         if (account <= 0) throw new ShopException(401, "authentication_required");
         using (var seed = Command(connection, transaction, """
@@ -78,7 +77,7 @@ internal static class HavenBagAccess
         }
     }
 
-    private static bool OwnsTheme(SqliteConnection connection, SqliteTransaction transaction, long account, int theme)
+    private static bool OwnsTheme(SqlConnection connection, SqlTransaction transaction, long account, int theme)
     {
         if (BaseThemes.Contains(theme)) return true;
         using var owned = Command(connection, transaction,
@@ -87,14 +86,14 @@ internal static class HavenBagAccess
         return owned.ExecuteScalar() is not null;
     }
 
-    internal static void RequireThemeAvailable(SqliteConnection connection, SqliteTransaction transaction, long account, int theme)
+    internal static void RequireThemeAvailable(SqlConnection connection, SqlTransaction transaction, long account, int theme)
     {
         EnsureAccount(connection, transaction, account);
         if (theme <= 0) throw new ShopException(409, "delivery_unavailable");
         if (OwnsTheme(connection, transaction, account, theme)) throw new ShopException(409, "already_owned");
     }
 
-    internal static void GrantTheme(SqliteConnection connection, SqliteTransaction transaction, long account, int theme)
+    internal static void GrantTheme(SqlConnection connection, SqlTransaction transaction, long account, int theme)
     {
         RequireThemeAvailable(connection, transaction, account, theme);
         using var grant = Command(connection, transaction,
@@ -103,7 +102,7 @@ internal static class HavenBagAccess
         grant.ExecuteNonQuery();
     }
 
-    internal static void GrantRooms(SqliteConnection connection, SqliteTransaction transaction, long account, int count)
+    internal static void GrantRooms(SqlConnection connection, SqlTransaction transaction, long account, int count)
     {
         if (count <= 0 || count > MaximumRooms - BaseRooms) throw new ShopException(409, "havenbag_room_limit");
         EnsureAccount(connection, transaction, account);
@@ -114,9 +113,9 @@ internal static class HavenBagAccess
         if (grant.ExecuteNonQuery() != 1) throw new ShopException(409, "havenbag_room_limit");
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
         connection.Open();
         EnsureSchema(connection);
         return connection;
@@ -137,7 +136,7 @@ internal static class HavenBagAccess
             transaction.Commit();
             return Math.Clamp(rooms, BaseRooms, MaximumRooms);
         }
-        catch (SqliteException) { return BaseRooms; }
+        catch (DbException) { return BaseRooms; }
     }
 
     internal static IReadOnlyList<int> ThemesFor(long account)
@@ -195,9 +194,9 @@ internal static class HavenBagAccess
             transaction.Commit();
             return true;
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
-            Console.WriteLine($"[HavenBag] Theme unlock did not commit (SQLite {ex.SqliteErrorCode}).");
+            Console.WriteLine($"[HavenBag] Theme unlock did not commit ({SqlErrors.Code(ex)}).");
             return false;
         }
     }

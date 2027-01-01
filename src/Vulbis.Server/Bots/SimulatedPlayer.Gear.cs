@@ -8,7 +8,6 @@ using Game = Vulbis.Protocol.Game;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
 using Vulbis.Server.Mods;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Bots
 {
@@ -650,7 +649,7 @@ namespace Vulbis.Server.Bots
             var sales = new List<PlayerbotEconomyPolicy.Sale>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT s.Price, s.Quantity, s.SellerAccountId, b.AccountId " +
@@ -667,7 +666,7 @@ namespace Vulbis.Server.Bots
                     sales.Add(new(reader.GetInt64(0) / reader.GetInt64(1), seller, buyer));
                 }
             }
-            catch (SqliteException) { /* A fresh world has no marketplace history yet. */ }
+            catch (DbException) { /* A fresh world has no marketplace history yet. */ }
             long price = PlayerbotEconomyPolicy.Reference(sales, independent);
             if (MarketReferences.Count >= 4096) MarketReferences.Clear();
             MarketReferences[gid] = (now.AddMinutes(10), price);

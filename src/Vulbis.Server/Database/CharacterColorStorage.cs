@@ -1,24 +1,23 @@
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Database;
 
 /// <summary>Fixed-slot persistence. No protocol decoding or default resolution belongs here.</summary>
 internal static class CharacterColorStorage
 {
-    internal static CharacterColors Read(SqliteDataReader reader, int firstColumn)
+    internal static CharacterColors Read(SqlReader reader, int firstColumn)
     {
         int? Color(int offset) => reader.IsDBNull(firstColumn + offset) ? null : reader.GetInt32(firstColumn + offset);
         return new(Color(0), Color(1), Color(2), Color(3), Color(4), Color(5));
     }
 
-    internal static void Bind(SqliteCommand command, CharacterColors colors)
+    internal static void Bind(SqlCommand command, CharacterColors colors)
     {
         for (int slot = 1; slot <= 6; slot++)
             command.Parameters.AddWithValue($"$color{slot}", (object?)colors[slot] ?? DBNull.Value);
     }
 
     /// <summary>Replace all six colour choices in one atomic write.</summary>
-    internal static void Save(SqliteConnection connection, long characterId, CharacterColors colors)
+    internal static void Save(SqlConnection connection, long characterId, CharacterColors colors)
     {
         using var command = connection.CreateCommand();
         command.CommandText = """

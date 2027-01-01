@@ -1,5 +1,4 @@
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -11,7 +10,7 @@ public sealed class LineageStorageMigrationTests
     [InlineData(true)]
     public void Legacy_selection_and_each_lineages_experience_survive_the_upstream_schema(bool hasExperience)
     {
-        using var connection = new SqliteConnection("Data Source=:memory:");
+        using var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "CREATE TABLE CharacterLineages(CharacterId INTEGER PRIMARY KEY,LineageId INTEGER NOT NULL);" +
@@ -46,7 +45,7 @@ public sealed class LineageStorageMigrationTests
     [Fact]
     public void A_fresh_database_accepts_multiple_lineages_per_character()
     {
-        using var connection = new SqliteConnection("Data Source=:memory:");
+        using var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
         Lineages.EnsureSchema(connection);
         using var command = connection.CreateCommand();

@@ -1,5 +1,4 @@
 using Vulbis.Server.Database;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -56,14 +55,14 @@ public sealed class CharacterColorStorageTests
             BEGIN SELECT RAISE(ABORT, 'palette failed'); END;
             """;
         command.ExecuteNonQuery();
-        Assert.Throws<SqliteException>(() => CharacterColorStorage.Save(connection, 1, default));
+        Assert.ThrowsAny<DbException>(() => CharacterColorStorage.Save(connection, 1, default));
         var reloaded = DatabaseManager.GetCharacterById(connection, 1)!;
         Assert.Equal(original, reloaded.Colors);
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var connection = new SqliteConnection("Data Source=:memory:");
+        var connection = new SqlConnection("Data Source=:memory:");
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
@@ -79,7 +78,7 @@ public sealed class CharacterColorStorageTests
         return connection;
     }
 
-    private static void Insert(SqliteConnection connection, long id, long account, int server, CharacterColors colors)
+    private static void Insert(SqlConnection connection, long id, long account, int server, CharacterColors colors)
     {
         using var command = connection.CreateCommand();
         command.CommandText = """

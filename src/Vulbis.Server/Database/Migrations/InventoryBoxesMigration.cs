@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Database.Migrations;
 
@@ -13,12 +12,13 @@ internal static class InventoryBoxesMigration
     internal const string Name = "20261229-inventory-boxes";
 
     /// <summary>Applies to an open world connection; false when already recorded.</summary>
-    internal static bool Apply(SqliteConnection db)
+    internal static bool Apply(SqlConnection db)
     {
-        using var tx = db.BeginTransaction(deferred: false);
+        using var tx = db.BeginTransaction();
         using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
         cmd.Parameters.AddWithValue("$name", Name);
+        cmd.Parameters.AddWithValue("$now", DateTime.UtcNow.ToString(@"yyyy\-MM\-dd\THH\:mm\:ss.fff\Z", System.Globalization.CultureInfo.InvariantCulture));
         cmd.CommandText = @"
             CREATE TABLE IF NOT EXISTS VulbisMigrations (Name TEXT PRIMARY KEY, AppliedAt TEXT NOT NULL);
             SELECT 1 FROM VulbisMigrations WHERE Name = $name;";
@@ -47,7 +47,7 @@ internal static class InventoryBoxesMigration
                 DELETE FROM CharacterInventoryBoxItems WHERE ItemUid = OLD.Uid;
             END;";
         cmd.ExecuteNonQuery();
-        cmd.CommandText = "INSERT INTO VulbisMigrations (Name, AppliedAt) VALUES ($name, strftime('%Y-%m-%dT%H:%M:%fZ','now'));";
+        cmd.CommandText = "INSERT INTO VulbisMigrations (Name, AppliedAt) VALUES ($name, $now);";
         cmd.ExecuteNonQuery();
         tx.Commit();
         return true;

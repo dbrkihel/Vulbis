@@ -26,6 +26,25 @@ internal static class PlayersDatabase
     internal static IReadOnlyList<string> Files()
         => Holds(Paths.WorldDb, world: false) ? [Paths.AuthDb, Paths.PlayersDb, Paths.WorldDb] : [Paths.AuthDb, Paths.PlayersDb];
 
+    /// <summary>Puts a set of copies back. Each is checked before anything is changed.</summary>
+    internal static void Restore(string set)
+    {
+        var copies = Directory.GetFiles(set, "*.db");
+        if (!copies.Any(copy => Path.GetFileName(copy) == "auth.db")) throw new InvalidDataException($"There is no auth.db in {set}.");
+        foreach (string copy in copies)
+            if (!DatabaseBackups.Verify(copy, out string check)) throw new InvalidDataException($"{copy}: {check}");
+        SqliteConnection.ClearAllPools();
+        // A set without players.db is from when they were inside world.db: the file made for them since then goes.
+        if (!copies.Any(copy => Path.GetFileName(copy) == "players.db")) Remove(Paths.PlayersDb);
+        foreach (string copy in copies)
+        {
+            string file = Path.Combine(Path.GetDirectoryName(Paths.WorldDb)!, Path.GetFileName(copy)), next = file + ".next";
+            File.Copy(copy, next, overwrite: true);
+            Remove(file);
+            File.Move(next, file);
+        }
+    }
+
     /// <summary>
     /// A server from before the two were apart has everything in world.db: its players get a file of their own.
     /// The new file is whole and checked before it takes its name, and only then do they leave the world, so that
@@ -43,7 +62,7 @@ internal static class PlayersDatabase
             // The players already have their file, and it rules. What the world still has is either what a power cut
             // left behind or an old backup put back: it is kept aside, and the owner decides.
             destination = Path.Combine(Path.GetDirectoryName(players)!, $"players-from-world-{DateTime.UtcNow:yyyyMMdd-HHmmss}.db");
-            Console.WriteLine($"[SQLite] WATCH OUT: world.db also has players. {players} is the one in use; the others are kept in {destination}.");
+            Console.WriteLine($"[Database] WATCH OUT: world.db also has players. {players} is the one in use; the others are kept in {destination}.");
         }
 
         string next = destination + ".next";
@@ -71,7 +90,7 @@ internal static class PlayersDatabase
             Drop(from, world: false);
             Execute(from, "PRAGMA journal_mode=DELETE; VACUUM;");
         }
-        Console.WriteLine($"[SQLite] The players now have a file of their own: {destination}.");
+        Console.WriteLine($"[Database] The players now have a file of their own: {destination}.");
         return true;
     }
 
@@ -86,7 +105,7 @@ internal static class PlayersDatabase
             throw new InvalidDataException($"{world} is damaged, and the players may be inside it. Put back a copy from data/backups, " +
                                            "or move that file away to start with nobody.");
         SqliteConnection.ClearAllPools();
-        Console.WriteLine("[SQLite] Making world.db from world.zip...");
+        Console.WriteLine("[Database] Making world.db from world.zip...");
         string next = world + ".next";
         Remove(next);
         Directory.CreateDirectory(Path.GetDirectoryName(world)!);
@@ -95,7 +114,7 @@ internal static class PlayersDatabase
         // Its log would be read as the new one's.
         Remove(world);
         File.Move(next, world);
-        Console.WriteLine("[SQLite] world.db is ready.");
+        Console.WriteLine("[Database] world.db is ready.");
     }
 
     /// <summary>Whether a database has tables of the world, or of the players. One that is missing or cannot be read has neither.</summary>

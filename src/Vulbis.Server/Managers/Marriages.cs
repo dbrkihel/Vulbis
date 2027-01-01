@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -7,7 +6,7 @@ internal static class Marriages
 {
     internal const long DivorceFee = 50_000;
 
-    internal static void Initialize(SqliteConnection world)
+    internal static void Initialize(SqlConnection world)
     {
         using var create = world.CreateCommand();
         create.CommandText = """
@@ -28,12 +27,12 @@ internal static class Marriages
     internal static long SpouseOf(long id)
     {
         if (id <= 0) return 0;
-        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        using var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         return SpouseOf(db, id);
     }
 
-    internal static long SpouseOf(SqliteConnection db, long id)
+    internal static long SpouseOf(SqlConnection db, long id)
     {
         using var find = db.CreateCommand();
         find.CommandText = """
@@ -44,7 +43,7 @@ internal static class Marriages
         return find.ExecuteScalar() is long spouse ? spouse : 0;
     }
 
-    internal static bool Marry(SqliteConnection db, long a, long b)
+    internal static bool Marry(SqlConnection db, long a, long b)
     {
         if (a <= 0 || b <= 0 || a == b) return false;
         // Test both columns in the same statement as the insert. Concurrent ceremonies
@@ -62,7 +61,7 @@ internal static class Marriages
         return insert.ExecuteNonQuery() == 1;
     }
 
-    internal static bool Divorce(SqliteConnection db, long id, long spouse, long balance)
+    internal static bool Divorce(SqlConnection db, long id, long spouse, long balance)
     {
         if (balance < DivorceFee || id <= 0 || spouse <= 0) return false;
         using var transaction = db.BeginTransaction();

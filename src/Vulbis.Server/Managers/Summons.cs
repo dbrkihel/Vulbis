@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Vulbis.World.Combat;
-using Microsoft.Data.Sqlite;
 using Vulbis.World.Fights;
 
 namespace Vulbis.Server.Managers
@@ -382,7 +381,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var conexion = new SqlConnection(DatabaseManager.WorldConnectionString);
                 conexion.Open();
 
                 var catalogue = MonsterCatalogue.Current;
@@ -566,7 +565,7 @@ namespace Vulbis.Server.Managers
             return reenvio && int.TryParse(partes[0], out hacia) && hacia > 0;
         }
 
-        private static (int Hechizo, int Grado) HechizoDe(SqliteConnection conexion, int nivelId)
+        private static (int Hechizo, int Grado) HechizoDe(SqlConnection conexion, int nivelId)
         {
             if (nivelId <= 0) return (0, 0);
             using var orden = conexion.CreateCommand();

@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using Vulbis.World.Content;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server
 {
@@ -240,7 +239,7 @@ namespace Vulbis.Server
                 AplicarLasCasillasNuestras(cells);
                 PublishCells(cells);
 
-                using (var connection = new SqliteConnection(DatabaseManager.WorldConnectionString))
+                using (var connection = new SqlConnection(DatabaseManager.WorldConnectionString))
                 {
                     connection.Open();
 

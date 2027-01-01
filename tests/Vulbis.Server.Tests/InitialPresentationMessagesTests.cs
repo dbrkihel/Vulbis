@@ -41,7 +41,7 @@ public sealed class InitialPresentationMessagesTests
         var character = new Vulbis.Server.DbCharacter { Id = 71_001,
             Breed = 18, Sex = 1, Colors = new(0x112233, null, 0xABCDEF, null, 0, 0xFFFFFF) };
         // Its own database, so that no palette of the world's can answer for this character.
-        using var world = new Microsoft.Data.Sqlite.SqliteConnection("Data Source=:memory:");
+        using var world = new SqlConnection("Data Source=:memory:");
         world.Open();
         Vulbis.Server.Database.Migrations.ColorPalettePalettesMigration.Apply(world);
         var messages = InitialPresentationMessages.Live(character, world);

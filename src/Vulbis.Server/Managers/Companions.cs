@@ -146,7 +146,7 @@ namespace Vulbis.Server.Managers
             var items = new List<(int, int, int)>();
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Id, Type, Data FROM ItemTemplates WHERE Type IN ($holder, $sign);";

@@ -962,7 +962,7 @@ namespace Vulbis.Server.Network
             string name = "";
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using (var command = connection.CreateCommand())
                 {
@@ -1421,7 +1421,7 @@ namespace Vulbis.Server.Network
         private static readonly Lazy<Dictionary<int, (int Characteristic, int Category, string Text)>> EffectCatalogue = new(() =>
         {
             var catalogue = new Dictionary<int, (int, int, string)>();
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Id, Characteristic, Category, Description FROM Effects;";

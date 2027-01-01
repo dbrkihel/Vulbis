@@ -1,7 +1,7 @@
 [Unit]
 Description=Vulbis game server
 Documentation=https://github.com/dbrkihel/Vulbis
-After=network-online.target
+After=network-online.target mariadb.service
 Wants=network-online.target
 StartLimitIntervalSec=10min
 StartLimitBurst=5

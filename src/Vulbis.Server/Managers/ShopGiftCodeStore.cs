@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -34,9 +33,9 @@ internal sealed class ShopGiftCodeStore
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
     }
 
-    private SqliteConnection Open()
+    private SqlConnection Open()
     {
-        var connection = new SqliteConnection(_connectionString);
+        var connection = new SqlConnection(_connectionString);
         connection.Open();
         return connection;
     }
@@ -76,7 +75,7 @@ internal sealed class ShopGiftCodeStore
         }
     }
 
-    private static SqliteCommand Sql(SqliteConnection db, SqliteTransaction? tx, string query,
+    private static SqlCommand Sql(SqlConnection db, SqlTransaction? tx, string query,
         params (string Name, object Value)[] parameters)
     {
         var cmd = db.CreateCommand();
@@ -128,7 +127,7 @@ internal sealed class ShopGiftCodeStore
                 cmd.ExecuteNonQuery();
                 return new(code, title.Trim(), gid, quantity, maxRedemptions, expiresAt);
             }
-            catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+            catch (DbException ex) when (SqlErrors.IsConstraint(ex))
             {
                 // Improbable digest collision; the code has never been exposed.
             }
@@ -194,9 +193,9 @@ internal sealed class ShopGiftCodeStore
             tx.Commit();
             return new(gift, title, gid, quantity, Replayed: false);
         }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
-            Console.WriteLine("[Shop gifts] Redemption could not commit (SQLite " + ex.SqliteErrorCode + ").");
+            Console.WriteLine("[Shop gifts] Redemption could not commit (" + SqlErrors.Code(ex) + ").");
             throw new ShopException(503, "gift_code_storage_unavailable");
         }
     }

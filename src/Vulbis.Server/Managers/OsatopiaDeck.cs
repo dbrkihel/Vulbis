@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Vulbis.Server.Network;
 using Vulbis.World.Fights;
-using Microsoft.Data.Sqlite;
 using Game = Vulbis.Protocol.Game;
 
 namespace Vulbis.Server.Managers;
@@ -67,9 +66,9 @@ internal static class OsatopiaDeck
         }
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var c = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        var c = new SqlConnection(DatabaseManager.PlayersConnectionString);
         c.Open();
         return c;
     }
@@ -105,8 +104,8 @@ internal static class OsatopiaDeck
         cmd.Parameters.AddWithValue("$c",session.CharacterId);
         cmd.ExecuteNonQuery();
         cmd.CommandText = "INSERT INTO OsatopiaTeam(CharacterId,Slot,Item) VALUES ($c,$s,$i)";
-        var slot = cmd.Parameters.Add("$s",SqliteType.Integer);
-        var item = cmd.Parameters.Add("$i",SqliteType.Integer);
+        var slot = cmd.Parameters.Add("$s");
+        var item = cmd.Parameters.Add("$i");
         int index=0;
         foreach (var f in team)
         {
@@ -168,7 +167,7 @@ internal static class OsatopiaDeck
 
     // Consume the exact certificate and deliver its form in a single transaction.
     // A stale request or changed stack leaves the certificate untouched.
-    internal static bool Redeem(SqliteConnection db, long character, Equipment.Item source,
+    internal static bool Redeem(SqlConnection db, long character, Equipment.Item source,
         int target, string effects, long uid, int previous)
     {
         if (source.Position != Equipment.Bag || source.Quantity <= 0 || previous < 0 ||

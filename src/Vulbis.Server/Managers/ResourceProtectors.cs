@@ -4,7 +4,6 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 using Vulbis.Server.Network;
 
 namespace Vulbis.Server.Managers
@@ -110,7 +109,7 @@ namespace Vulbis.Server.Managers
                 var byResource = new Dictionary<int, int>();
                 try
                 {
-                    using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
 
                     // The protectors and the items they drop.

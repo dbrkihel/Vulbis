@@ -21,7 +21,7 @@ internal sealed class InitialPresentationMessages(
     internal const long ActivityDelayMs = 24L * 60 * 60 * 1000;
 
     // The palettes come from the world database, or from the given connection when a test keeps its own.
-    internal static InitialPresentationMessages Live(DbCharacter character, Microsoft.Data.Sqlite.SqliteConnection? world = null,
+    internal static InitialPresentationMessages Live(DbCharacter character, SqlConnection? world = null,
         GameSession? owner = null) => new(
         () => new(AllowedEmblemCategories),
         () => world == null ? ColorPaletteManager.BuildAppearanceEvent(character) : ColorPaletteManager.BuildAppearanceEvent(world, character),

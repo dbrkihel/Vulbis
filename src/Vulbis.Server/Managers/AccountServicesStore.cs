@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using Vulbis.Launcher;
 
 namespace Vulbis.Server.Managers;
@@ -28,7 +27,7 @@ internal sealed record AccountServiceReceipt(string Id, string QuoteId, string K
 internal sealed class AccountServicesStore
 {
     private static readonly Lazy<AccountServicesStore> Current = new(() => new(DatabaseManager.PlayersConnectionString,
-        Paths.AuthConnectionString, () => ShopCatalog.Live, () => DateTimeOffset.UtcNow,
+        DatabaseManager.AuthConnectionString, () => ShopCatalog.Live, () => DateTimeOffset.UtcNow,
         () => CharacterSlotEntitlements.BaseSlots,
         () => DatabaseManager.GetServers().FirstOrDefault(s => s.IsDefault)?.Id ?? DatabaseManager.DefaultServerId));
     internal static AccountServicesStore Live => Current.Value;
@@ -52,9 +51,9 @@ internal sealed class AccountServicesStore
         _server = serverId ?? (() => DatabaseManager.DefaultServerId);
     }
 
-    private SqliteConnection Open()
+    private SqlConnection Open()
     {
-        var connection = new SqliteConnection(_world);
+        var connection = new SqlConnection(_world);
         try
         {
             connection.Open();
@@ -301,8 +300,7 @@ internal sealed class AccountServicesStore
     private string AccountName(long account)
     {
         if (account <= 0) throw new ShopException(401, "authentication_required");
-        var builder = new SqliteConnectionStringBuilder(_auth) { Mode = SqliteOpenMode.ReadOnly };
-        using var connection = new SqliteConnection(builder.ToString());
+        using var connection = SqlConnection.OnlyToRead(_auth);
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT Nickname FROM Accounts WHERE Id=$id;";
@@ -310,7 +308,7 @@ internal sealed class AccountServicesStore
         return command.ExecuteScalar() as string ?? throw new ShopException(401, "authentication_required");
     }
 
-    private void ValidateNickname(SqliteConnection connection, SqliteTransaction transaction, long account,
+    private void ValidateNickname(SqlConnection connection, SqlTransaction transaction, long account,
         string legacy, string nickname, DateTimeOffset now)
     {
         if (!AccountPublicIdentity.ValidName(nickname)) throw new ShopException(400, "nickname_invalid");
@@ -328,8 +326,7 @@ internal sealed class AccountServicesStore
             taken.Parameters.AddWithValue("$account", account);
             if (taken.ExecuteScalar() is not null) throw new ShopException(409, "nickname_taken");
         }
-        var builder = new SqliteConnectionStringBuilder(_auth) { Mode = SqliteOpenMode.ReadOnly };
-        using (var auth = new SqliteConnection(builder.ToString()))
+        using (var auth = SqlConnection.OnlyToRead(_auth))
         {
             auth.Open();
             using var names = auth.CreateCommand();
@@ -353,33 +350,33 @@ internal sealed class AccountServicesStore
         if (reserved.ExecuteScalar() is not null) throw new ShopException(409, "nickname_reserved");
     }
 
-    private void EnsureSlots(SqliteConnection connection, SqliteTransaction? transaction, long account, int server)
+    private void EnsureSlots(SqlConnection connection, SqlTransaction? transaction, long account, int server)
     {
         int limit = CharacterSlotEntitlements.LimitFor(connection, transaction, account, _baseSlots());
         if (CharacterCount(connection, transaction, account, server) >= limit)
             throw new ShopException(409, "character_slot_limit");
     }
-    private static int CharacterCount(SqliteConnection connection, SqliteTransaction? transaction, long account, int server)
+    private static int CharacterCount(SqlConnection connection, SqlTransaction? transaction, long account, int server)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "SELECT COUNT(*) FROM Characters WHERE AccountId=$account AND ServerId=$server;";
         command.Parameters.AddWithValue("$account", account); command.Parameters.AddWithValue("$server", server);
         return Convert.ToInt32(command.ExecuteScalar());
     }
-    private static string? OwnedCharacterName(SqliteConnection connection, SqliteTransaction? transaction, long account, long character)
+    private static string? OwnedCharacterName(SqlConnection connection, SqlTransaction? transaction, long account, long character)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "SELECT Name FROM Characters WHERE AccountId=$account AND Id=$id;";
         command.Parameters.AddWithValue("$account", account); command.Parameters.AddWithValue("$id", character);
         return command.ExecuteScalar() as string;
     }
-    private static bool NameTaken(SqliteConnection connection, SqliteTransaction? transaction, string name)
+    private static bool NameTaken(SqlConnection connection, SqlTransaction? transaction, string name)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
-        command.CommandText = "SELECT 1 FROM Characters WHERE Name=$name COLLATE NOCASE LIMIT 1;";
+        command.CommandText = "SELECT 1 FROM Characters WHERE LOWER(Name)=LOWER($name) LIMIT 1;";
         command.Parameters.AddWithValue("$name", name); return command.ExecuteScalar() is not null;
     }
-    private static string RestorationName(SqliteConnection connection, SqliteTransaction transaction, string original, string? requested)
+    private static string RestorationName(SqlConnection connection, SqlTransaction transaction, string original, string? requested)
     {
         if (!NameTaken(connection, transaction, original))
         {
@@ -393,10 +390,10 @@ internal sealed class AccountServicesStore
         if (NameTaken(connection, transaction, name)) throw new ShopException(409, "character_name_taken");
         return name;
     }
-    private static long Ogrines(SqliteConnection connection, SqliteTransaction? transaction, long account)
+    private static long Ogrines(SqlConnection connection, SqlTransaction? transaction, long account)
         => BakOgrineLedger.EffectiveBalance(connection, transaction, account,
             DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-    private static long Coins(SqliteConnection connection, SqliteTransaction? transaction, long character)
+    private static long Coins(SqlConnection connection, SqlTransaction? transaction, long character)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "SELECT COALESCE(SUM(Quantity),0) FROM CharacterItems "
@@ -406,7 +403,7 @@ internal sealed class AccountServicesStore
         command.Parameters.AddWithValue("$bag", Equipment.Bag);
         return Convert.ToInt64(command.ExecuteScalar());
     }
-    private static void Spend(SqliteConnection connection, SqliteTransaction transaction, long account, long character,
+    private static void Spend(SqlConnection connection, SqlTransaction transaction, long account, long character,
         ShopCurrency currency, long amount)
     {
         if (currency == ShopCurrency.Ogrines)
@@ -443,7 +440,7 @@ internal sealed class AccountServicesStore
         }
         if (left != 0) throw new ShopException(409, "inventory_busy");
     }
-    private static SavedQuote ReadQuote(SqliteConnection connection, SqliteTransaction? transaction, long account, string id)
+    private static SavedQuote ReadQuote(SqlConnection connection, SqlTransaction? transaction, long account, string id)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "SELECT AccountId,Kind,ArticleId,Currency,Amount,ExpiresUtc,PayerCharacterId,Parameters,Fingerprint,ReceiptId "
@@ -457,7 +454,7 @@ internal sealed class AccountServicesStore
             DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(5)), parameters, reader.GetInt64(6)), reader.GetInt64(0), reader.GetInt64(6),
             reader.GetString(8), parameters, reader.IsDBNull(9) ? null : reader.GetString(9));
     }
-    private static AccountServiceReceipt Receipt(SqliteConnection connection, SqliteTransaction? transaction, long account, string id)
+    private static AccountServiceReceipt Receipt(SqlConnection connection, SqlTransaction? transaction, long account, string id)
     {
         using var command = connection.CreateCommand(); command.Transaction = transaction;
         command.CommandText = "SELECT Body FROM AccountServiceReceipts WHERE Id=$id AND AccountId=$account;";

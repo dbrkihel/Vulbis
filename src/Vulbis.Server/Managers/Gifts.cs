@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -82,7 +81,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static int Insert(SqliteConnection connection, SqliteTransaction? transaction, long accountId,
+        private static int Insert(SqlConnection connection, SqlTransaction? transaction, long accountId,
                                   int gid, int quantity, string title, string description)
         {
             using var command = connection.CreateCommand();
@@ -282,7 +281,7 @@ namespace Vulbis.Server.Managers
 
         // Both existing gifts and shop-created gifts use this schema. A shared gate also makes
         // first use from HAAPI and the native game thread safe on an older database.
-        internal static void EnsureBindingColumns(SqliteConnection connection)
+        internal static void EnsureBindingColumns(SqlConnection connection)
         {
             lock (_gate)
             {
@@ -336,9 +335,9 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             return connection;
         }

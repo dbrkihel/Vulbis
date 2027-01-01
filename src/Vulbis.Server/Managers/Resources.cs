@@ -335,7 +335,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT ParentJobId, GatheredResourceItem, LevelMin FROM Skills WHERE Id = $id;";

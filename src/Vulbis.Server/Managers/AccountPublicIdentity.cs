@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -19,7 +18,7 @@ internal static class AccountPublicIdentity
     internal static bool ValidName(string? name) => name is not null && name.Length is >= 3 and <= 24
         && NameRule.IsMatch(name) && !StaffNames.Contains(name);
 
-    internal static void EnsureSchema(SqliteConnection connection, SqliteTransaction? transaction = null)
+    internal static void EnsureSchema(SqlConnection connection, SqlTransaction? transaction = null)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -32,7 +31,7 @@ internal static class AccountPublicIdentity
         command.ExecuteNonQuery();
     }
 
-    internal static Identity? Read(SqliteConnection connection, SqliteTransaction? transaction, long account)
+    internal static Identity? Read(SqlConnection connection, SqlTransaction? transaction, long account)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -42,7 +41,7 @@ internal static class AccountPublicIdentity
         return reader.Read() ? new(account, reader.GetString(0), reader.GetString(1), reader.GetInt64(2)) : null;
     }
 
-    internal static void Apply(SqliteConnection connection, SqliteTransaction transaction, long account,
+    internal static void Apply(SqlConnection connection, SqlTransaction transaction, long account,
         string nickname, string tag, long changedUtc)
     {
         using var command = connection.CreateCommand();
@@ -76,7 +75,7 @@ internal static class AccountPublicIdentity
             command.Parameters.AddWithValue("$name", Normalize(nickname));
             return command.ExecuteScalar() is long account ? account : 0;
         }
-        catch (SqliteException) { return 0; }
+        catch (DbException) { return 0; }
     }
 
     /// <summary>Called under Gate before registration so it cannot steal a paid or reserved public name.</summary>
@@ -105,7 +104,7 @@ internal static class AccountPublicIdentity
             }
             return false;
         }
-        catch (SqliteException) { return true; } // A failed uniqueness check cannot authorize registration.
+        catch (DbException) { return true; } // A failed uniqueness check cannot authorize registration.
     }
 
     private static Identity? ReadLive(long account)
@@ -117,20 +116,18 @@ internal static class AccountPublicIdentity
             return connection is not null && HasTable(connection, "AccountPublicIdentities")
                 ? Read(connection, null, account) : null;
         }
-        catch (SqliteException) { return null; }
+        catch (DbException) { return null; }
     }
 
-    private static SqliteConnection? OpenReadOnly()
+    private static SqlConnection? OpenReadOnly()
     {
-        var builder = new SqliteConnectionStringBuilder(DatabaseManager.PlayersConnectionString)
-            { Mode = SqliteOpenMode.ReadOnly };
-        if (!File.Exists(builder.DataSource)) return null;
-        var connection = new SqliteConnection(builder.ToString());
+        if (!DatabaseManager.PlayersExist) return null;
+        var connection = SqlConnection.OnlyToRead(DatabaseManager.PlayersConnectionString);
         try { connection.Open(); return connection; }
         catch { connection.Dispose(); throw; }
     }
 
-    private static bool HasTable(SqliteConnection connection, string table)
+    private static bool HasTable(SqlConnection connection, string table)
     {
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$table;";

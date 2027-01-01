@@ -3,7 +3,6 @@ using System;
 using System.IO;
 using System.IO.Compression;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 using Google.Protobuf;
 using Vulbis.Protocol.Messages;
 using Vulbis.Server.Database.Migrations;
@@ -14,14 +13,18 @@ namespace Vulbis.Server
 {
     public static class DatabaseManager
     {
-        private static readonly string AuthConnectionString = Paths.AuthConnectionString;
+        internal static string AuthConnectionString => ServerSettings.Current.Database.Accounts ?? Paths.AuthConnectionString;
 
         /// <summary>The game's own data, only to be read. A query cannot join it with the players': they are apart.</summary>
         public static readonly string WorldConnectionString = Paths.WorldConnectionString;
         internal static readonly string WorldWriteConnectionString = Paths.WorldWriteConnectionString;
 
         /// <summary>Everything the players have and do, except their accounts.</summary>
-        public static readonly string PlayersConnectionString = Paths.PlayersConnectionString;
+        public static string PlayersConnectionString => ServerSettings.Current.Database.Players ?? Paths.PlayersConnectionString;
+
+        /// <summary>Whether the players have a database already. In MariaDB they always do.</summary>
+        internal static bool PlayersExist => ServerSettings.Current.Database.IsMariaDb || File.Exists(Paths.PlayersDb);
+        internal static bool AccountsExist => ServerSettings.Current.Database.IsMariaDb || File.Exists(Paths.AuthDb);
 
         public static void Initialize()
             => Initialize(null);
@@ -30,8 +33,11 @@ namespace Vulbis.Server
         {
             var timing = StartupTimings.Begin("db");
             _ = DefaultServerId;
-            Console.WriteLine("[SQLite] Initializing databases...");
+            Console.WriteLine("[Database] Initializing databases...");
             SqliteConnections.Configure();
+
+            var kept = ServerSettings.Current.Database;
+            if (kept.IsMariaDb) MariaDb.WaitFor(kept);
 
             // 1. What the players have is copied before anything is changed. In a server from before the two were
             // apart, that is inside world.db.
@@ -40,7 +46,7 @@ namespace Vulbis.Server
             timing?.Mark("backup");
 
             // 2. The players get their own file, and the world is made from imported/world.zip if it is missing.
-            PlayersDatabase.TakeOutOfTheWorld(Paths.WorldDb, Paths.PlayersDb);
+            if (!kept.IsMariaDb) PlayersDatabase.TakeOutOfTheWorld(Paths.WorldDb, Paths.PlayersDb);
             PlayersDatabase.EnsureWorld(Paths.WorldDb, Paths.WorldZip);
             timing?.Mark("world_check_and_split");
 
@@ -48,7 +54,7 @@ namespace Vulbis.Server
             EnsureAuthDatabase();
             timing?.Mark("auth");
 
-            using (var playersConnection = new SqliteConnection(PlayersConnectionString))
+            using (var playersConnection = new SqlConnection(PlayersConnectionString))
             {
                 playersConnection.Open();
 
@@ -96,9 +102,9 @@ namespace Vulbis.Server
                     using var addColCmd = playersConnection.CreateCommand();
                     addColCmd.CommandText = "ALTER TABLE Characters ADD COLUMN Orientation INTEGER NOT NULL DEFAULT 1;";
                     addColCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Added Orientation column to Characters table.");
+                    Console.WriteLine("[Database] Added Orientation column to Characters table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Column already exists, ignore
                 }
@@ -109,9 +115,9 @@ namespace Vulbis.Server
                     using var addXpCmd = playersConnection.CreateCommand();
                     addXpCmd.CommandText = "ALTER TABLE Characters ADD COLUMN Experience INTEGER NOT NULL DEFAULT 0;";
                     addXpCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added Experience column to Characters table.");
+                    Console.WriteLine("[Database] Migration: Added Experience column to Characters table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Already exists.
                 }
@@ -122,9 +128,9 @@ namespace Vulbis.Server
                     using var addKamasCmd = playersConnection.CreateCommand();
                     addKamasCmd.CommandText = "ALTER TABLE Characters ADD COLUMN Kamas INTEGER NOT NULL DEFAULT 0;";
                     addKamasCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added Kamas column to Characters table.");
+                    Console.WriteLine("[Database] Migration: Added Kamas column to Characters table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Column already exists, ignore
                 }
@@ -164,7 +170,7 @@ namespace Vulbis.Server
                         addCmd.CommandText = $"ALTER TABLE Servers ADD COLUMN {column};";
                         addCmd.ExecuteNonQuery();
                     }
-                    catch (Microsoft.Data.Sqlite.SqliteException)
+                    catch (DbException)
                     {
                         // Already exists.
                     }
@@ -177,9 +183,9 @@ namespace Vulbis.Server
                     addServerCmd.CommandText =
                         "ALTER TABLE Characters ADD COLUMN ServerId INTEGER NOT NULL DEFAULT 290;";
                     addServerCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added ServerId column to Characters table.");
+                    Console.WriteLine("[Database] Migration: Added ServerId column to Characters table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Already exists.
                 }
@@ -192,9 +198,9 @@ namespace Vulbis.Server
                     using var addLastConnCmd = playersConnection.CreateCommand();
                     addLastConnCmd.CommandText = "ALTER TABLE Characters ADD COLUMN LastConnection TEXT;";
                     addLastConnCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added LastConnection column to Characters table.");
+                    Console.WriteLine("[Database] Migration: Added LastConnection column to Characters table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Already exists.
                 }
@@ -206,9 +212,9 @@ namespace Vulbis.Server
                     using var addHeadCmd = playersConnection.CreateCommand();
                     addHeadCmd.CommandText = "ALTER TABLE Characters ADD COLUMN HeadId INTEGER;";
                     addHeadCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added HeadId column to Characters table.");
+                    Console.WriteLine("[Database] Migration: Added HeadId column to Characters table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Already exists.
                 }
@@ -221,9 +227,9 @@ namespace Vulbis.Server
                     using var addSizeCmd = playersConnection.CreateCommand();
                     addSizeCmd.CommandText = "ALTER TABLE Characters ADD COLUMN Size INTEGER NOT NULL DEFAULT 100;";
                     addSizeCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added Size column to Characters table.");
+                    Console.WriteLine("[Database] Migration: Added Size column to Characters table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Already exists.
                 }
@@ -254,12 +260,12 @@ namespace Vulbis.Server
                     int filled = fillLastConn.ExecuteNonQuery();
                     if (filled > 0)
                     {
-                        Console.WriteLine($"[SQLite] Migration: filled in the last connection of {filled} character(s).");
+                        Console.WriteLine($"[Database] Migration: filled in the last connection of {filled} character(s).");
                     }
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException ex)
+                catch (DbException ex)
                 {
-                    Console.WriteLine($"[SQLite] Could not fill in the last connection: {ex.Message}");
+                    Console.WriteLine($"[Database] Could not fill in the last connection: {ex.Message}");
                 }
 
                 using var createItems = playersConnection.CreateCommand();
@@ -307,9 +313,9 @@ namespace Vulbis.Server
                     using var addColCmd = playersConnection.CreateCommand();
                     addColCmd.CommandText = "ALTER TABLE CharacterItems ADD COLUMN Effects TEXT;";
                     addColCmd.ExecuteNonQuery();
-                    Console.WriteLine("[SQLite] Migration: Added Effects column to CharacterItems table.");
+                    Console.WriteLine("[Database] Migration: Added Effects column to CharacterItems table.");
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // Column already exists, ignore
                 }
@@ -497,29 +503,29 @@ namespace Vulbis.Server
 
                 // The weapon is saved on the bar now; the bars saved without it get it once.
                 if (WeaponOnSpellBarMigration.Apply(playersConnection))
-                    Console.WriteLine("[SQLite] Migration: the weapon is on every saved spell bar.");
+                    Console.WriteLine("[Database] Migration: the weapon is on every saved spell bar.");
 
                 if (ShortcutRowsMigration.Apply(playersConnection))
-                    Console.WriteLine("[SQLite] Migration: general shortcuts are stored in typed rows.");
+                    Console.WriteLine("[Database] Migration: general shortcuts are stored in typed rows.");
 
                 if (InventoryBoxesMigration.Apply(playersConnection))
-                    Console.WriteLine("[SQLite] Migration: the inventory's sorting boxes are saved.");
+                    Console.WriteLine("[Database] Migration: the inventory's sorting boxes are saved.");
 
                 // Complete the colour migration before inserting any new characters:
                 // old databases still have a NOT NULL Look column to backfill and remove.
                 // Initialize's verified backup has already completed; failures propagate.
                 if (CharacterColorsMigration.Apply(playersConnection))
-                    Console.WriteLine("[SQLite] Migration: Character colour storage is up to date.");
+                    Console.WriteLine("[Database] Migration: Character colour storage is up to date.");
 
                 if (ColorPalettePalettesMigration.Apply(playersConnection))
-                    Console.WriteLine("[SQLite] Migration: Character color palette storage is up to date.");
+                    Console.WriteLine("[Database] Migration: Character color palette storage is up to date.");
                 timing?.Mark("migrations");
 
                 if (AccountJobsPerServerMigration.Apply(playersConnection, DefaultServerId))
-                    Console.WriteLine("[SQLite] Migration: profession experience is shared per account and server.");
+                    Console.WriteLine("[Database] Migration: profession experience is shared per account and server.");
             }
 
-            using (var worldConnection = new SqliteConnection(WorldWriteConnectionString))
+            using (var worldConnection = new SqlConnection(WorldWriteConnectionString))
             {
                 worldConnection.Open();
 
@@ -646,7 +652,7 @@ namespace Vulbis.Server
                 timing?.Mark("ensure_mobs");
             }
             timing?.Mark("world");
-            Console.WriteLine("[SQLite] Databases initialized successfully.");
+            Console.WriteLine("[Database] Databases initialized successfully.");
         }
 
         /// <summary>
@@ -655,7 +661,7 @@ namespace Vulbis.Server
         /// </summary>
         public static void EnsureAuthDatabase()
         {
-            using (var authConnection = new SqliteConnection(AuthConnectionString))
+            using (var authConnection = new SqlConnection(AuthConnectionString))
             {
                 authConnection.Open();
 
@@ -841,7 +847,7 @@ namespace Vulbis.Server
         /// are normalized so recipes and skill capabilities can be queried directly by handlers.
         /// This is catalogue data only; character job levels will belong to a separate table.
         /// </summary>
-        private static void EnsureProfessionCatalogSchema(SqliteConnection connection)
+        private static void EnsureProfessionCatalogSchema(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -916,10 +922,10 @@ namespace Vulbis.Server
             command.ExecuteNonQuery();
         }
 
-        public static void EnsureMobsSeeded(SqliteConnection connection)
+        public static void EnsureMobsSeeded(SqlConnection connection)
             => EnsureMobsSeeded(connection, null);
 
-        private static void EnsureMobsSeeded(SqliteConnection connection, MapManager.CellPreload? cells)
+        private static void EnsureMobsSeeded(SqlConnection connection, MapManager.CellPreload? cells)
         {
             var timing = StartupTimings.Begin("seed");
             // Every subarea on a new server; later, the ones a newer client brings.
@@ -933,7 +939,7 @@ namespace Vulbis.Server
         }
 
         /// <summary>The subareas with monsters of their own and maps, none of which has a single group.</summary>
-        private static HashSet<int> SubareasWithoutGroups(SqliteConnection connection)
+        private static HashSet<int> SubareasWithoutGroups(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             // Subtract occupied subareas once, rather than searching their maps again for every candidate map.
@@ -950,7 +956,7 @@ namespace Vulbis.Server
         }
 
         /// <param name="only">The subareas to fill.</param>
-        private static void PopulateMapMobs(SqliteConnection connection, IReadOnlySet<int> only)
+        private static void PopulateMapMobs(SqlConnection connection, IReadOnlySet<int> only)
         {
             var monsters = new Dictionary<int, Managers.MobSpawnManager.MonsterData>();
             var subareas = new Dictionary<int, List<int>>();
@@ -1033,10 +1039,10 @@ namespace Vulbis.Server
             using var insertCmd = connection.CreateCommand();
             insertCmd.Transaction = transaction;
             insertCmd.CommandText = "INSERT INTO MapMobs (MapId, MobId, CellId, MembersJson) VALUES ($mapId, $mobId, $cellId, $json);";
-            insertCmd.Parameters.Add("$mapId", Microsoft.Data.Sqlite.SqliteType.Integer);
-            insertCmd.Parameters.Add("$mobId", Microsoft.Data.Sqlite.SqliteType.Integer);
-            insertCmd.Parameters.Add("$cellId", Microsoft.Data.Sqlite.SqliteType.Integer);
-            insertCmd.Parameters.Add("$json", Microsoft.Data.Sqlite.SqliteType.Text);
+            insertCmd.Parameters.Add("$mapId");
+            insertCmd.Parameters.Add("$mobId");
+            insertCmd.Parameters.Add("$cellId");
+            insertCmd.Parameters.Add("$json");
 
             int totalSpawns = 0;
             foreach (var kvp in mapSubareas)
@@ -1139,7 +1145,7 @@ namespace Vulbis.Server
             // 3. Parametrized Query against auth.db
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
 
                 // The password is no longer compared in the SQL. Before this was «AND Password = $pass»,
@@ -1205,7 +1211,7 @@ namespace Vulbis.Server
             if (accountId <= 0) return false;
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Role FROM Accounts WHERE Id = $id;";
@@ -1228,7 +1234,7 @@ namespace Vulbis.Server
             cuantas = 0;
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "UPDATE Accounts SET Role = $role WHERE LOWER(Login) = $login;";
@@ -1247,7 +1253,7 @@ namespace Vulbis.Server
         /// <summary>Whether an account with that login exists, whatever its case.</summary>
         public static bool AccountExists(string login)
         {
-            using var connection = new SqliteConnection(AuthConnectionString);
+            using var connection = new SqlConnection(AuthConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT COUNT(*) FROM Accounts WHERE LOWER(Login) = $login;";
@@ -1258,7 +1264,7 @@ namespace Vulbis.Server
         /// <summary>The id of the account with that login, whatever its case; 0 when there is none.</summary>
         public static long AccountIdOf(string login)
         {
-            using var connection = new SqliteConnection(AuthConnectionString);
+            using var connection = new SqlConnection(AuthConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Id FROM Accounts WHERE LOWER(Login) = $login;";
@@ -1269,7 +1275,7 @@ namespace Vulbis.Server
         /// <summary>The accounts whose login starts so, for those the server itself keeps.</summary>
         internal static List<(long Id, string Login)> AccountsStartingWith(string prefix)
         {
-            using var connection = new SqliteConnection(AuthConnectionString);
+            using var connection = new SqlConnection(AuthConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Id, Login FROM Accounts WHERE substr(Login, 1, length($prefix)) = $prefix;";
@@ -1283,7 +1289,7 @@ namespace Vulbis.Server
         /// <summary>The kamas every character has on it, and those in every account's bank.</summary>
         internal static (List<(long AccountId, int Level, long Kamas)> Characters, Dictionary<long, long> Banks) KamasOwned()
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT AccountId, Level, Kamas FROM Characters; SELECT AccountId, Kamas FROM BankAccounts;";
@@ -1298,7 +1304,7 @@ namespace Vulbis.Server
         /// <summary>The highest level among the characters of each of these accounts that has any.</summary>
         internal static Dictionary<long, int> LevelsByAccount(IReadOnlyCollection<long> accounts)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT AccountId, MAX(Level) FROM Characters GROUP BY AccountId;";
@@ -1350,7 +1356,7 @@ namespace Vulbis.Server
             }
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
 
                 using var checkCmd = connection.CreateCommand();
@@ -1408,7 +1414,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -1443,7 +1449,7 @@ namespace Vulbis.Server
             if (accountId <= 0) return "";
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT SubscriptionEnd FROM Accounts WHERE Id = $id;";
@@ -1466,7 +1472,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "UPDATE Accounts SET LauncherToken = $token WHERE Id = $id;";
@@ -1476,7 +1482,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not save the launcher session: {ex.Message}");
+                Console.WriteLine($"[Database] Could not save the launcher session: {ex.Message}");
             }
         }
 
@@ -1486,7 +1492,7 @@ namespace Vulbis.Server
             if (string.IsNullOrWhiteSpace(token)) return 0;
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Id FROM Accounts WHERE LauncherToken = $token;";
@@ -1496,7 +1502,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the launcher session: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the launcher session: {ex.Message}");
                 return 0;
             }
         }
@@ -1512,7 +1518,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -1537,7 +1543,7 @@ namespace Vulbis.Server
             if (accountId <= 0) return null;
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -1581,7 +1587,7 @@ namespace Vulbis.Server
 
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -1640,12 +1646,12 @@ namespace Vulbis.Server
         /// exist. The ids and their category come from the real capture; the client resolves
         /// each server's name against its own data.
         /// </summary>
-        internal static void SeedServers(SqliteConnection connection, int serverId)
+        internal static void SeedServers(SqlConnection connection, int serverId)
         {
             if (serverId <= 0) throw new ArgumentOutOfRangeException(nameof(serverId));
             string language = ServerNames.ServerLanguage;
             if (!Enum.IsDefined(typeof(ServerId), serverId))
-                Console.WriteLine($"[SQLite] ServerId {serverId} is absent from the known client catalogue; using a generic server name.");
+                Console.WriteLine($"[Database] ServerId {serverId} is absent from the known client catalogue; using a generic server name.");
             using var transaction = connection.BeginTransaction();
             using var read = connection.CreateCommand();
             read.Transaction = transaction;
@@ -1701,7 +1707,7 @@ namespace Vulbis.Server
             activate.ExecuteNonQuery();
             transaction.Commit();
             if (oldId.HasValue && oldId.Value != serverId)
-                Console.WriteLine($"[SQLite] Migrated server {oldId.Value} to {serverId}.");
+                Console.WriteLine($"[Database] Migrated server {oldId.Value} to {serverId}.");
         }
 
         private static readonly HashSet<string> MigratedServerTables = new(StringComparer.OrdinalIgnoreCase)
@@ -1711,22 +1717,18 @@ namespace Vulbis.Server
 
         private static string QuoteIdentifier(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
 
-        private static List<(string Table, string Column)> ServerIdColumns(SqliteConnection connection, SqliteTransaction transaction)
+        private static List<(string Table, string Column)> ServerIdColumns(SqlConnection connection, SqlTransaction transaction)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = """
-                SELECT m.name, p.name FROM sqlite_master m, pragma_table_info(m.name) p
-                WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'
-                  AND (lower(p.name)='serverid' OR lower(p.name)='server_id');
-                """;
+            command.CommandText = SqlSchema.Columns(connection) + " AND LOWER(p.name) IN ('serverid', 'server_id');";
             using var reader = command.ExecuteReader();
             var columns = new List<(string, string)>();
             while (reader.Read()) columns.Add((reader.GetString(0), reader.GetString(1)));
             return columns;
         }
 
-        private static void EnsureNoOtherServerData(SqliteConnection connection, SqliteTransaction transaction, int serverId)
+        private static void EnsureNoOtherServerData(SqlConnection connection, SqlTransaction transaction, int serverId)
         {
             foreach (var (table, column) in ServerIdColumns(connection, transaction))
             {
@@ -1739,7 +1741,7 @@ namespace Vulbis.Server
             }
         }
 
-        internal static void MigrateServer(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)
+        internal static void MigrateServer(SqlConnection connection, SqlTransaction transaction, int oldId, int newId)
         {
             var columns = ServerIdColumns(connection, transaction);
             foreach (var (table, column) in columns)
@@ -1779,7 +1781,7 @@ namespace Vulbis.Server
             var list = new List<DbServer>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -1846,12 +1848,12 @@ namespace Vulbis.Server
         {
             if (accountId <= 0) return new List<DbCharacter>();
 
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             return GetCharactersByAccountId(connection, accountId, serverId);
         }
 
-        internal static List<DbCharacter> GetCharactersByAccountId(SqliteConnection connection, long accountId, int serverId = 0)
+        internal static List<DbCharacter> GetCharactersByAccountId(SqlConnection connection, long accountId, int serverId = 0)
         {
             var list = new List<DbCharacter>();
             if (accountId <= 0) return list;
@@ -1893,12 +1895,12 @@ namespace Vulbis.Server
         {
             if (characterId <= 0) return null;
 
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             return GetCharacterById(connection, characterId);
         }
 
-        internal static DbCharacter? GetCharacterById(SqliteConnection connection, long characterId)
+        internal static DbCharacter? GetCharacterById(SqlConnection connection, long characterId)
         {
             if (characterId <= 0) return null;
             using var command = connection.CreateCommand();
@@ -1942,7 +1944,7 @@ namespace Vulbis.Server
         /// The columns already being there means the second half has already run: it is keyed
         /// on the ALTER succeeding, so it runs once.
         /// </remarks>
-        internal static void MoveScrollsOutOfTheBase(SqliteConnection connection)
+        internal static void MoveScrollsOutOfTheBase(SqlConnection connection)
         {
             string[] columns =
             {
@@ -1961,14 +1963,14 @@ namespace Vulbis.Server
                     add.ExecuteNonQuery();
                     added = true;
                 }
-                catch (SqliteException)
+                catch (DbException)
                 {
                     // Already there.
                 }
             }
 
             if (!added) return;
-            Console.WriteLine("[SQLite] Migration: Added the six Scrolled columns to Characters.");
+            Console.WriteLine("[Database] Migration: Added the six Scrolled columns to Characters.");
 
             try
             {
@@ -1982,13 +1984,13 @@ namespace Vulbis.Server
                 int moved = fix.ExecuteNonQuery();
                 if (moved > 0)
                 {
-                    Console.WriteLine($"[SQLite] Migration: {moved} character(s) had the scrolls inside " +
+                    Console.WriteLine($"[Database] Migration: {moved} character(s) had the scrolls inside " +
                                       "the base; moved out, with their capital back to spend.");
                 }
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
-                Console.WriteLine($"[SQLite] Could not move the scrolls out of the base: {ex.Message}");
+                Console.WriteLine($"[Database] Could not move the scrolls out of the base: {ex.Message}");
             }
         }
 
@@ -1997,7 +1999,7 @@ namespace Vulbis.Server
         /// their player picked is not recorded anywhere: each gets the first head the creation
         /// screen offers for its breed and sex, which is what the real client defaults to.
         /// </summary>
-        private static void FillMissingHeads(SqliteConnection connection)
+        private static void FillMissingHeads(SqlConnection connection)
         {
             try
             {
@@ -2030,12 +2032,12 @@ namespace Vulbis.Server
 
                 if (assigned > 0)
                 {
-                    Console.WriteLine($"[SQLite] Migration: assigned a head to {assigned} character(s).");
+                    Console.WriteLine($"[Database] Migration: assigned a head to {assigned} character(s).");
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not assign the missing heads: {ex.Message}");
+                Console.WriteLine($"[Database] Could not assign the missing heads: {ex.Message}");
             }
         }
 
@@ -2057,7 +2059,7 @@ namespace Vulbis.Server
             try
             {
                 EnsureLastIpColumn();
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -2075,7 +2077,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the last connection: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the last connection: {ex.Message}");
                 return null;
             }
         }
@@ -2085,7 +2087,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var check = connection.CreateCommand();
                 check.CommandText = "PRAGMA table_info(Characters);";
@@ -2100,7 +2102,7 @@ namespace Vulbis.Server
                 using var add = connection.CreateCommand();
                 add.CommandText = "ALTER TABLE Characters ADD COLUMN LastIp TEXT;";
                 add.ExecuteNonQuery();
-                Console.WriteLine("[SQLite] LastIp column added to Characters.");
+                Console.WriteLine("[Database] LastIp column added to Characters.");
             }
             catch (Exception) { }
         }
@@ -2111,7 +2113,7 @@ namespace Vulbis.Server
             try
             {
                 EnsureLastIpColumn();
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -2134,7 +2136,7 @@ namespace Vulbis.Server
             if (characterId <= 0 || elementId == 0) return;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -2183,12 +2185,12 @@ namespace Vulbis.Server
             => OnTalks("DELETE FROM CharacterTalks WHERE CharacterId = $c AND NpcId = $n AND MapId = $m;",
                        characterId, npcId, mapId, 0, 0, 0, command => command.ExecuteNonQuery());
 
-        private static void OnTalks(string sql, long characterId, int npcId, long mapId, int speakerId, long line, long greeting, Action<SqliteCommand> run)
+        private static void OnTalks(string sql, long characterId, int npcId, long mapId, int speakerId, long line, long greeting, Action<SqlCommand> run)
         {
             if (characterId <= 0) return;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = sql;
@@ -2200,7 +2202,7 @@ namespace Vulbis.Server
                 command.Parameters.AddWithValue("$g", greeting);
                 run(command);
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[DatabaseManager] Talk of {characterId} with {npcId}: {ex.Message}");
             }
@@ -2212,7 +2214,7 @@ namespace Vulbis.Server
             if (characterId <= 0) return;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -2235,7 +2237,7 @@ namespace Vulbis.Server
             if (characterId <= 0) return usados;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT ElementId FROM CharacterElements WHERE CharacterId = $c;";
@@ -2275,13 +2277,12 @@ namespace Vulbis.Server
         private const string RetiredIdsTable = "RetiredCharacterIds";
 
         /// <summary>The tables of the schema with a CharacterId column, whoever they belong to.</summary>
-        private static List<string> TablesKeyedByCharacter(SqliteConnection connection, SqliteTransaction? transaction = null)
+        private static List<string> TablesKeyedByCharacter(SqlConnection connection, SqlTransaction? transaction = null)
         {
             var tables = new List<string>();
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
-            command.CommandText = "SELECT m.name FROM sqlite_master m JOIN pragma_table_info(m.name) p " +
-                                  "WHERE m.type = 'table' AND p.name = 'CharacterId' ORDER BY m.name;";
+            command.CommandText = SqlSchema.Columns(connection) + " AND p.name = 'CharacterId' ORDER BY m.name;";
             using var reader = command.ExecuteReader();
             while (reader.Read()) tables.Add(reader.GetString(0));
             return tables;
@@ -2294,7 +2295,7 @@ namespace Vulbis.Server
         /// learned spells and a dozen more stayed behind. Guilds, alliances and ladders are shared
         /// with others and keep their rows.
         /// </summary>
-        private static List<string> OwnedTables(SqliteConnection connection, SqliteTransaction transaction)
+        private static List<string> OwnedTables(SqlConnection connection, SqlTransaction transaction)
         {
             var owned = new List<string>(CharacterOwnedTables);
             foreach (string table in TablesKeyedByCharacter(connection, transaction))
@@ -2318,7 +2319,7 @@ namespace Vulbis.Server
         /// (<see cref="RetiredIdsTable"/>), and the rows an older deletion left in any table keep
         /// theirs taken too.
         /// </remarks>
-        private static long NextCharacterId(SqliteConnection connection)
+        private static long NextCharacterId(SqlConnection connection)
         {
             var queries = new List<string> { "SELECT MAX(Id) FROM Characters" };
             foreach (string table in TablesKeyedByCharacter(connection))
@@ -2334,7 +2335,7 @@ namespace Vulbis.Server
                 {
                     if (command.ExecuteScalar() is long value && value > highest) highest = value;
                 }
-                catch (SqliteException)
+                catch (DbException)
                 {
                     // The retired ids' table before the first deletion: nothing retired yet.
                 }
@@ -2362,7 +2363,7 @@ namespace Vulbis.Server
 
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
 
@@ -2394,7 +2395,7 @@ namespace Vulbis.Server
                     {
                         cleanup.ExecuteNonQuery();
                     }
-                    catch (SqliteException ex)
+                    catch (DbException ex)
                     {
                         // A table an older database does not have yet. Nothing to empty in it, and
                         // it must not take the deletion down with it.
@@ -2448,7 +2449,7 @@ namespace Vulbis.Server
             if (!MembershipTables.Contains(table)) return gone;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 // A fresh world may not yet have initialized its alliance tables.
@@ -2462,7 +2463,7 @@ namespace Vulbis.Server
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) gone.Add(reader.GetInt64(0));
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[DatabaseManager] Could not look for the gone members of {table}: {ex.Message}");
             }
@@ -2475,7 +2476,7 @@ namespace Vulbis.Server
             if (characterId <= 0 || accountId <= 0) return false;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT COUNT(*) FROM Characters WHERE Id = $id AND AccountId = $accId;";
@@ -2499,7 +2500,7 @@ namespace Vulbis.Server
             if (characterId <= 0) return 0;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT AccountId FROM Characters WHERE Id = $id;";
@@ -2518,7 +2519,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "UPDATE Characters SET HeadId = $h WHERE Id = $id;";
@@ -2538,7 +2539,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "UPDATE Characters SET Sex = $s WHERE Id = $id;";
@@ -2558,11 +2559,11 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "UPDATE Characters SET Name = $n WHERE Id = $id AND NOT EXISTS " +
-                                      "(SELECT 1 FROM Characters WHERE Name = $n COLLATE NOCASE AND Id <> $id);";
+                                      "(SELECT 1 FROM Characters WHERE LOWER(Name) = LOWER($n) AND Id <> $id);";
                 command.Parameters.AddWithValue("$n", name);
                 command.Parameters.AddWithValue("$id", characterId);
                 return command.ExecuteNonQuery() > 0;
@@ -2580,10 +2581,10 @@ namespace Vulbis.Server
             if (string.IsNullOrWhiteSpace(name)) return 0;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Id FROM Characters WHERE Name = $n COLLATE NOCASE LIMIT 1;";
+                command.CommandText = "SELECT Id FROM Characters WHERE LOWER(Name) = LOWER($n) LIMIT 1;";
                 command.Parameters.AddWithValue("$n", name.Trim());
                 return command.ExecuteScalar() is long id ? id : 0;
             }
@@ -2600,10 +2601,10 @@ namespace Vulbis.Server
             if (string.IsNullOrWhiteSpace(name)) return 0;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT AccountId FROM Characters WHERE Name = $n COLLATE NOCASE LIMIT 1;";
+                command.CommandText = "SELECT AccountId FROM Characters WHERE LOWER(Name) = LOWER($n) LIMIT 1;";
                 command.Parameters.AddWithValue("$n", name.Trim());
                 return command.ExecuteScalar() is long accountId ? accountId : 0;
             }
@@ -2623,13 +2624,13 @@ namespace Vulbis.Server
             if (string.IsNullOrWhiteSpace(nickname)) return 0;
             try
             {
-                using var connection = new SqliteConnection(AuthConnectionString);
+                using var connection = new SqlConnection(AuthConnectionString);
                 connection.Open();
                 string sought = nickname.Trim();
                 long renamed = AccountPublicIdentity.Resolve(sought);
                 if (renamed > 0) return renamed;
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT Id,Nickname FROM Accounts WHERE Nickname = $n COLLATE NOCASE;";
+                command.CommandText = "SELECT Id,Nickname FROM Accounts WHERE LOWER(Nickname) = LOWER($n);";
                 command.Parameters.AddWithValue("$n", sought);
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
@@ -2649,7 +2650,7 @@ namespace Vulbis.Server
 
         public static bool LoadCharacter(long characterId)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
 
             using var command = connection.CreateCommand();
@@ -2681,7 +2682,7 @@ namespace Vulbis.Server
                 if (MapManager.GetMapInfo(Vulbis.Server.Network.SessionContext.State.MapId) == null && MapManager.Maps.Count > 0)
                 {
                     Console.ForegroundColor = ConsoleColor.Yellow;
-                    Console.WriteLine($"[SQLite] {Vulbis.Server.Network.SessionContext.State.CharacterName} is on map {Vulbis.Server.Network.SessionContext.State.MapId}, " +
+                    Console.WriteLine($"[Database] {Vulbis.Server.Network.SessionContext.State.CharacterName} is on map {Vulbis.Server.Network.SessionContext.State.MapId}, " +
                                       "which is not in the world data. Sending it back to the start.");
                     Console.ResetColor();
                     Vulbis.Server.Network.SessionContext.State.MapId = StartingMap;
@@ -2703,7 +2704,7 @@ namespace Vulbis.Server
                         : Handlers.FightHandler.SavePointOf(characterId);
                     sheet.MapId = map;
                     sheet.CellId = cell;
-                    Console.WriteLine($"[SQLite] {sheet.CharacterName} was saved on arena {arena}; back to map {map}, cell {cell}.");
+                    Console.WriteLine($"[Database] {sheet.CharacterName} was saved on arena {arena}; back to map {map}, cell {cell}.");
                 }
 
                 // And the cell, for the same reason and for a specific one: until it was fixed, the end
@@ -2720,14 +2721,14 @@ namespace Vulbis.Server
                         Managers.Jail.IsJailed(characterId), out int recovered)
                     && MapManager.IsCellWalkable(suyo.MapId, recovered))
                 {
-                    Console.WriteLine($"[SQLite] {suyo.CharacterName} was stranded on {suyo.MapId}/{suyo.CellId}; recovered on {recovered}.");
+                    Console.WriteLine($"[Database] {suyo.CharacterName} was stranded on {suyo.MapId}/{suyo.CellId}; recovered on {recovered}.");
                     suyo.CellId = recovered;
                 }
                 if (suyo.CellId > 0 && MapManager.WalkableCells.Count > 0
                     && !MapManager.IsCellWalkable(suyo.MapId, suyo.CellId))
                 {
                     int buena = MapManager.GetNearestWalkableCell(suyo.MapId, suyo.CellId);
-                    Console.WriteLine($"[SQLite] {suyo.CharacterName} was saved on cell " +
+                    Console.WriteLine($"[Database] {suyo.CharacterName} was saved on cell " +
                                       $"{suyo.CellId} of map {suyo.MapId}, which cannot be walked on. " +
                                       $"They are put on {buena}.");
                     suyo.CellId = buena;
@@ -2774,7 +2775,7 @@ namespace Vulbis.Server
                 foreach (var setting in LoadCrafterSettings(estado.CharacterId))
                     estado.CrafterSettings[setting.Key] = setting.Value;
 
-                Console.WriteLine($"[SQLite] Successfully loaded character: {Vulbis.Server.Network.SessionContext.State.CharacterName} (Level {Vulbis.Server.Network.SessionContext.State.CharacterLevel}), {estado.Jobs.Count} jobs.");
+                Console.WriteLine($"[Database] Successfully loaded character: {Vulbis.Server.Network.SessionContext.State.CharacterName} (Level {Vulbis.Server.Network.SessionContext.State.CharacterLevel}), {estado.Jobs.Count} jobs.");
                 return true;
             }
             return false;
@@ -2806,7 +2807,7 @@ namespace Vulbis.Server
         /// </summary>
         public static void SetLevelOffline(long characterId, int level)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "UPDATE Characters SET Level = $level, Experience = $xp, RemainingPoints = $points " +
@@ -2821,7 +2822,7 @@ namespace Vulbis.Server
         /// <summary>The kamas of a character out of the world.</summary>
         public static void SetKamasOffline(long characterId, long kamas)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "UPDATE Characters SET Kamas = $kamas WHERE Id = $id;";
@@ -2833,7 +2834,7 @@ namespace Vulbis.Server
         /// <summary>The map and cell a character out of the world is kept on; (0, -1) if there is no such character.</summary>
         public static (long MapId, int CellId) PlaceOfOffline(long characterId)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT MapId, CellId FROM Characters WHERE Id = $id;";
@@ -2845,7 +2846,7 @@ namespace Vulbis.Server
         /// <summary>The map a character out of the world is kept on; 0 if there is no such character.</summary>
         public static long MapOfOffline(long characterId)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT MapId FROM Characters WHERE Id = $id;";
@@ -2859,7 +2860,7 @@ namespace Vulbis.Server
         /// </summary>
         public static void SetPlaceOffline(long characterId, long mapId, int cellId)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "UPDATE Characters SET MapId = $map, CellId = $cell WHERE Id = $id;";
@@ -2876,7 +2877,7 @@ namespace Vulbis.Server
 
         internal static void SaveCharacter(SessionState state, int? timeoutSeconds)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             var (savedMap, savedCell) = PlaceToSave(state);
 
@@ -2917,7 +2918,7 @@ namespace Vulbis.Server
 
         public static void SaveCharacterColors(long characterId, CharacterColors colors)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
             CharacterColorStorage.Save(connection, characterId, colors);
         }
@@ -2927,7 +2928,7 @@ namespace Vulbis.Server
         public static List<PlayerItem> LoadInventory(long characterId)
         {
             var list = new List<PlayerItem>();
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
 
             using var command = connection.CreateCommand();
@@ -3007,7 +3008,7 @@ namespace Vulbis.Server
 
         public static void SaveInventoryItem(long characterId, PlayerItem item)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
 
             string jsonEffects = EffectsForStorage(item);
@@ -3041,11 +3042,11 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT COUNT(*) FROM Characters WHERE Name = $n COLLATE NOCASE;";
+                command.CommandText = "SELECT COUNT(*) FROM Characters WHERE LOWER(Name) = LOWER($n);";
                 command.Parameters.AddWithValue("$n", name);
                 return command.ExecuteScalar() is long n && n > 0;
             }
@@ -3093,7 +3094,7 @@ namespace Vulbis.Server
             idTaken = false;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 CharacterSlotEntitlements.EnsureSchema(connection);
@@ -3181,20 +3182,20 @@ namespace Vulbis.Server
                 transaction.Commit();
                 return id;
             }
-            catch (SqliteException ex) when (ex.SqliteErrorCode == 19 && ex.Message.Contains("Characters.Id"))
+            catch (DbException ex) when (SqlErrors.IsTaken(ex, "Characters", "Id"))
             {
                 idTaken = true;
                 return 0;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not create the character: {ex.Message}");
+                Console.WriteLine($"[Database] Could not create the character: {ex.Message}");
                 return 0;
             }
         }
 
         /// <summary>The server and the face, which do have a column of their own.</summary>
-        private static void SetServerAndHead(SqliteConnection connection, long characterId,
+        private static void SetServerAndHead(SqlConnection connection, long characterId,
                                              int serverId, int headId)
         {
             using var command = connection.CreateCommand();
@@ -3257,12 +3258,12 @@ namespace Vulbis.Server
         /// <summary>The effects an item of this template is born with, as every road that makes one rolls them.</summary>
         internal static string FreshEffectsOf(int gid)
         {
-            using var connection = new SqliteConnection(WorldConnectionString);
+            using var connection = new SqlConnection(WorldConnectionString);
             connection.Open();
             return EffectsOfTemplate(connection, gid);
         }
 
-        private static string EffectsOfTemplate(SqliteConnection connection, int gid)
+        private static string EffectsOfTemplate(SqlConnection connection, int gid)
         {
             // A ride is born at level 1, its sex and serenity drawn, its characteristics those of its
             // level (Managers.Rides): its template carries them at level 200.
@@ -3320,7 +3321,7 @@ namespace Vulbis.Server
 
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -3337,7 +3338,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the level of item {gid}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the level of item {gid}: {ex.Message}");
                 return 0;
             }
         }
@@ -3353,7 +3354,7 @@ namespace Vulbis.Server
 
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
 
                 using var exists = connection.CreateCommand();
@@ -3366,7 +3367,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read template {gid}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read template {gid}: {ex.Message}");
                 return false;
             }
         }
@@ -3385,27 +3386,27 @@ namespace Vulbis.Server
             uidTaken = false;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 using var command = NewCharacterItem(connection, uid, characterId, gid, quantity, position, effects);
                 command.ExecuteNonQuery();
                 return true;
             }
-            catch (SqliteException ex) when (ex.SqliteErrorCode == UniqueConstraint && ex.Message.Contains("CharacterItems.Uid"))
+            catch (DbException ex) when (SqlErrors.IsTaken(ex, "CharacterItems", "Uid"))
             {
                 uidTaken = true;
-                Console.WriteLine($"[SQLite] Could not create item {uid}: the uid is already taken.");
+                Console.WriteLine($"[Database] Could not create item {uid}: the uid is already taken.");
                 return false;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not create item {uid}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not create item {uid}: {ex.Message}");
                 return false;
             }
         }
 
-        internal static SqliteCommand NewCharacterItem(SqliteConnection connection, long uid, long characterId,
+        internal static SqlCommand NewCharacterItem(SqlConnection connection, long uid, long characterId,
                                                       int gid, int quantity, int position, string? effects)
         {
             var command = connection.CreateCommand();
@@ -3425,49 +3426,51 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
-                using var transaction = connection.BeginTransaction();
-                using var debit = connection.CreateCommand();
-                debit.Transaction = transaction;
-                debit.CommandText = """
-                    UPDATE CharacterItems SET Quantity = Quantity - $price
-                    WHERE CharacterId = $id AND Uid = $token AND Gid = $currency
-                      AND Position = $bag AND Quantity = $balance AND Quantity >= $price
-                    RETURNING Quantity;
-                    """;
-                debit.Parameters.AddWithValue("$price", price);
-                debit.Parameters.AddWithValue("$id", characterId);
-                debit.Parameters.AddWithValue("$token", tokenUid);
-                debit.Parameters.AddWithValue("$currency", tokenGid);
-                debit.Parameters.AddWithValue("$bag", Equipment.Bag);
-                debit.Parameters.AddWithValue("$balance", expectedBalance);
-                if (debit.ExecuteScalar() is not long balance) return false;
-                if (balance == 0)
-                {
-                    using var empty = connection.CreateCommand();
-                    empty.Transaction = transaction;
-                    empty.CommandText = "DELETE FROM CharacterItems WHERE CharacterId = $id AND Uid = $token AND Quantity = 0;";
-                    empty.Parameters.AddWithValue("$id", characterId);
-                    empty.Parameters.AddWithValue("$token", tokenUid);
-                    empty.ExecuteNonQuery();
-                }
-
-                using var item = NewCharacterItem(connection, uid, characterId, gid, quantity, Equipment.Bag, effects);
-                item.Transaction = transaction;
-                item.ExecuteNonQuery();
-                transaction.Commit();
-                return true;
+                return BuyWithTokens(connection, characterId, uid, gid, quantity, effects, tokenUid, tokenGid, price, expectedBalance);
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
-                Console.WriteLine($"[SQLite] Token purchase of item {gid} could not be saved: {ex.Message}");
+                Console.WriteLine($"[Database] Token purchase of item {gid} could not be saved: {ex.Message}");
                 return false;
             }
         }
 
-        /// <summary>SQLite's error 19, a constraint: here, a uid already in CharacterItems.</summary>
-        private const int UniqueConstraint = 19;
+        internal static bool BuyWithTokens(SqlConnection connection, long characterId, long uid, int gid, int quantity, string effects,
+                                           long tokenUid, int tokenGid, int price, int expectedBalance)
+        {
+            using var transaction = connection.BeginTransaction();
+            using var debit = connection.CreateCommand();
+            debit.Transaction = transaction;
+            debit.CommandText = """
+                UPDATE CharacterItems SET Quantity = Quantity - $price
+                WHERE CharacterId = $id AND Uid = $token AND Gid = $currency
+                  AND Position = $bag AND Quantity = $balance AND Quantity >= $price;
+                """;
+            debit.Parameters.AddWithValue("$price", price);
+            debit.Parameters.AddWithValue("$id", characterId);
+            debit.Parameters.AddWithValue("$token", tokenUid);
+            debit.Parameters.AddWithValue("$currency", tokenGid);
+            debit.Parameters.AddWithValue("$bag", Equipment.Bag);
+            debit.Parameters.AddWithValue("$balance", expectedBalance);
+            if (debit.ExecuteNonQuery() != 1) return false;
+            if (expectedBalance == price)
+            {
+                using var empty = connection.CreateCommand();
+                empty.Transaction = transaction;
+                empty.CommandText = "DELETE FROM CharacterItems WHERE CharacterId = $id AND Uid = $token AND Quantity = 0;";
+                empty.Parameters.AddWithValue("$id", characterId);
+                empty.Parameters.AddWithValue("$token", tokenUid);
+                empty.ExecuteNonQuery();
+            }
+
+            using var item = NewCharacterItem(connection, uid, characterId, gid, quantity, Equipment.Bag, effects);
+            item.Transaction = transaction;
+            item.ExecuteNonQuery();
+            transaction.Commit();
+            return true;
+        }
 
         /// <summary>
         /// A new item into somebody's inventory, with a uid of its own: the uid it got, or zero
@@ -3490,7 +3493,7 @@ namespace Vulbis.Server
 
             KeepUidsAbove(MayorUidEnUso());
             uid = NextItemUid();
-            Console.WriteLine($"[SQLite] Item uids set above the base's highest again; item {gid} tried as {uid}.");
+            Console.WriteLine($"[Database] Item uids set above the base's highest again; item {gid} tried as {uid}.");
             return TryInsertCharacterItem(uid, characterId, gid, quantity, position, effects, out _) ? uid : 0;
         }
 
@@ -3502,7 +3505,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -3516,7 +3519,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not rewrite item {uid}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not rewrite item {uid}: {ex.Message}");
                 return false;
             }
         }
@@ -3525,7 +3528,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
                 foreach (var change in changes)
@@ -3574,7 +3577,7 @@ namespace Vulbis.Server
                 transaction.Commit();
                 return true;
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Quests] Could not commit soul handover: {ex.Message}");
                 return false;
@@ -3588,14 +3591,14 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 return DestroyCharacterItem(connection, null, characterId, uid, quantity);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not destroy item {uid}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not destroy item {uid}: {ex.Message}");
                 return false;
             }
         }
@@ -3619,7 +3622,7 @@ namespace Vulbis.Server
             if (total != count) return false;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
                 using var note = connection.CreateCommand();
@@ -3644,7 +3647,7 @@ namespace Vulbis.Server
                 transaction.Commit();
                 return true;
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[DatabaseManager] Could not commit quest use {mark}: {ex.Message}");
                 return false;
@@ -3658,7 +3661,7 @@ namespace Vulbis.Server
             if (keys.Count == 0 && keyrings.Count == 0) return true;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
                 foreach (var key in keys)
@@ -3674,14 +3677,14 @@ namespace Vulbis.Server
                 transaction.Commit();
                 return true;
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not spend admission for dungeon {dungeonId}: {ex.Message}");
                 return false;
             }
         }
 
-        internal static bool DestroyCharacterItem(SqliteConnection connection, SqliteTransaction? transaction,
+        internal static bool DestroyCharacterItem(SqlConnection connection, SqlTransaction? transaction,
             long characterId, long uid, int quantity)
         {
             // The count is judged by the statement that takes it, not read first: a stack read
@@ -3731,7 +3734,7 @@ namespace Vulbis.Server
         {
             if (characterId <= 0) return false;
 
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
 
             using var command = connection.CreateCommand();
@@ -3773,7 +3776,7 @@ namespace Vulbis.Server
 
         private static int LeerPesoDeLaBase(int gid)
         {
-            using var connection = new SqliteConnection(WorldConnectionString);
+            using var connection = new SqlConnection(WorldConnectionString);
             connection.Open();
 
             using var command = connection.CreateCommand();
@@ -3794,7 +3797,7 @@ namespace Vulbis.Server
 
         public static void SeedInventory(long characterId, List<PlayerItem> items)
         {
-            using var connection = new SqliteConnection(PlayersConnectionString);
+            using var connection = new SqlConnection(PlayersConnectionString);
             connection.Open();
 
             using var transaction = connection.BeginTransaction();
@@ -3824,7 +3827,7 @@ namespace Vulbis.Server
                     command.ExecuteNonQuery();
                 }
                 transaction.Commit();
-                Console.WriteLine($"[SQLite] Successfully seeded {items.Count} items into database for Character {characterId}.");
+                Console.WriteLine($"[Database] Successfully seeded {items.Count} items into database for Character {characterId}.");
             }
             catch (Exception ex)
             {
@@ -3840,7 +3843,7 @@ namespace Vulbis.Server
             var rids = new List<long>();
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id = $itemId;";
@@ -3887,7 +3890,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id = $itemId;";
@@ -3912,7 +3915,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Type FROM ItemTemplates WHERE Id = $itemId;";
@@ -3931,7 +3934,7 @@ namespace Vulbis.Server
             var ids = new List<int>();
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Id FROM ItemTemplates WHERE Type = $type ORDER BY Id;";
@@ -3941,7 +3944,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not list the items of type {type}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not list the items of type {type}: {ex.Message}");
             }
             return ids;
         }
@@ -3961,7 +3964,7 @@ namespace Vulbis.Server
 
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
 
                 var parameters = string.Join(",", rids.Select((_, i) => $"$p{i}"));
@@ -4018,7 +4021,7 @@ namespace Vulbis.Server
         /// at its own grade, 1 to 5 --, and a grade with no rows is a spell with no effects: the
         /// tactics weighed it as nothing and it was never cast, nor would it have done anything.
         /// </summary>
-        internal static int ExistingSpellGrade(SqliteConnection connection, int spell, int grade)
+        internal static int ExistingSpellGrade(SqlConnection connection, int spell, int grade)
         {
             var grades = _spellGrades.GetOrAdd(spell, id =>
             {
@@ -4043,7 +4046,7 @@ namespace Vulbis.Server
         /// <summary>A fresh, mutable sheet. Monsters supplies the placed grade and may add spells of its own.</summary>
         public static MonsterGradeStats? GetMonsterGradeStats(int monsterId, int gradeIndex)
         {
-            using var connection = new SqliteConnection(WorldConnectionString);
+            using var connection = new SqlConnection(WorldConnectionString);
             connection.Open();
 
             using var cmd = connection.CreateCommand();
@@ -4205,7 +4208,7 @@ namespace Vulbis.Server
                 var mapa = new Dictionary<int, (int, int)>();
                 try
                 {
-                    using var conn = new SqliteConnection(WorldConnectionString);
+                    using var conn = new SqlConnection(WorldConnectionString);
                     conn.Open();
                     using var cmd = conn.CreateCommand();
                     cmd.CommandText = "SELECT Id, Category, Boost FROM Effects;";
@@ -4238,7 +4241,7 @@ namespace Vulbis.Server
                 var mapa = new Dictionary<int, int>();
                 try
                 {
-                    using var conn = new SqliteConnection(WorldConnectionString);
+                    using var conn = new SqlConnection(WorldConnectionString);
                     conn.Open();
                     using var cmd = conn.CreateCommand();
                     cmd.CommandText = "SELECT Id, ElementId FROM Effects;";
@@ -4279,7 +4282,7 @@ namespace Vulbis.Server
                 var lista = new HashSet<int>();
                 try
                 {
-                    using var conn = new SqliteConnection(WorldConnectionString);
+                    using var conn = new SqlConnection(WorldConnectionString);
                     conn.Open();
                     using var cmd = conn.CreateCommand();
                     cmd.CommandText = "SELECT Id FROM Effects WHERE Description LIKE '% x#1%';";
@@ -4301,7 +4304,7 @@ namespace Vulbis.Server
             var meta = new Dictionary<int, (int, int)>();
             try
             {
-                using var conn = new SqliteConnection(WorldConnectionString);
+                using var conn = new SqlConnection(WorldConnectionString);
                 conn.Open();
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = "SELECT Id, Characteristic, Category, Description FROM Effects " +
@@ -4338,7 +4341,7 @@ namespace Vulbis.Server
                 var map = new Dictionary<int, int>();
                 try
                 {
-                    using var conn = new SqliteConnection(WorldConnectionString);
+                    using var conn = new SqlConnection(WorldConnectionString);
                     conn.Open();
                     using var cmd = conn.CreateCommand();
                     // No filtering by UseInFight: that column is 0 for exactly the effects we care
@@ -4393,7 +4396,7 @@ namespace Vulbis.Server
         /// </summary>
         internal static SpellCombatData? WeaponFromTemplate(int templateId, string? rawEffects)
         {
-            using var connection = new SqliteConnection(WorldConnectionString);
+            using var connection = new SqlConnection(WorldConnectionString);
             connection.Open();
 
             using var cmd = connection.CreateCommand();
@@ -4622,7 +4625,7 @@ namespace Vulbis.Server
             try
             {
                 EnsureProgressionTables();
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = allowDecrease
@@ -4644,7 +4647,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not save job {jobId}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not save job {jobId}: {ex.Message}");
                 return experience;
             }
         }
@@ -4654,7 +4657,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -4667,7 +4670,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not save the dream of {characterId}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not save the dream of {characterId}: {ex.Message}");
             }
         }
 
@@ -4676,7 +4679,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM CharacterDreams WHERE CharacterId = $c;";
@@ -4685,7 +4688,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not delete the dream of {characterId}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not delete the dream of {characterId}: {ex.Message}");
             }
         }
 
@@ -4694,7 +4697,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Json FROM CharacterDreams WHERE CharacterId = $c;";
@@ -4703,7 +4706,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the dream of {characterId}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the dream of {characterId}: {ex.Message}");
                 return null;
             }
         }
@@ -4713,7 +4716,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -4729,7 +4732,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not save the artisan settings of job {jobId}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not save the artisan settings of job {jobId}: {ex.Message}");
             }
         }
 
@@ -4739,7 +4742,7 @@ namespace Vulbis.Server
             var settings = new Dictionary<int, Handlers.ArtisanHandler.Setting>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT JobId, MinLevel, Free, Listed FROM CharacterCrafterSettings WHERE CharacterId = $c;";
@@ -4751,7 +4754,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the artisan settings: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the artisan settings: {ex.Message}");
             }
             return settings;
         }
@@ -4795,7 +4798,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId = $c AND QuestId = $q;";
@@ -4805,7 +4808,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Quest {questId} could not be removed: {ex.Message}");
+                Console.WriteLine($"[Database] Quest {questId} could not be removed: {ex.Message}");
             }
         }
 
@@ -4814,7 +4817,7 @@ namespace Vulbis.Server
             try
             {
                 EnsureQuestCompletedAtColumn();
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -4832,7 +4835,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Quest {quest.QuestId} could not be saved: {ex.Message}");
+                Console.WriteLine($"[Database] Quest {quest.QuestId} could not be saved: {ex.Message}");
             }
         }
 
@@ -4847,7 +4850,7 @@ namespace Vulbis.Server
             if (_questCompletedAt) return;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using (var check = connection.CreateCommand())
                 {
@@ -4869,11 +4872,11 @@ namespace Vulbis.Server
                 add.CommandText = "ALTER TABLE CharacterQuests ADD COLUMN CompletedAt INTEGER NOT NULL DEFAULT 0;";
                 add.ExecuteNonQuery();
                 _questCompletedAt = true;
-                Console.WriteLine("[SQLite] CompletedAt column added to CharacterQuests.");
+                Console.WriteLine("[Database] CompletedAt column added to CharacterQuests.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] CharacterQuests.CompletedAt could not be added: {ex.Message}");
+                Console.WriteLine($"[Database] CharacterQuests.CompletedAt could not be added: {ex.Message}");
             }
         }
 
@@ -4884,7 +4887,7 @@ namespace Vulbis.Server
             try
             {
                 EnsureQuestCompletedAtColumn();
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -4904,7 +4907,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the quests: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the quests: {ex.Message}");
             }
             return salida;
         }
@@ -4932,7 +4935,7 @@ namespace Vulbis.Server
             if (_progressionTables) return;
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = TalksTable + @"
@@ -4949,6 +4952,13 @@ namespace Vulbis.Server
                         Key INTEGER NOT NULL,
                         Count INTEGER NOT NULL DEFAULT 0,
                         PRIMARY KEY (CharacterId, Kind, Key)
+                    );
+                    CREATE TABLE IF NOT EXISTS OsatopiaTeam (
+                        CharacterId INTEGER NOT NULL,
+                        Slot INTEGER NOT NULL CHECK (Slot BETWEEN 0 AND 5),
+                        Item INTEGER NOT NULL,
+                        PRIMARY KEY (CharacterId, Slot),
+                        UNIQUE (CharacterId, Item)
                     );
                     CREATE TABLE IF NOT EXISTS CharacterEmotes (
                         CharacterId INTEGER NOT NULL,
@@ -4972,7 +4982,7 @@ namespace Vulbis.Server
                     addLevel.CommandText = "ALTER TABLE CharacterAchievements ADD COLUMN Level INTEGER NOT NULL DEFAULT 0;";
                     addLevel.ExecuteNonQuery();
                 }
-                catch (SqliteException)
+                catch (DbException)
                 {
                     // Already there.
                 }
@@ -4981,7 +4991,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] The achievements and attitudes tables could not be created: {ex.Message}");
+                Console.WriteLine($"[Database] The achievements and attitudes tables could not be created: {ex.Message}");
             }
         }
 
@@ -4992,7 +5002,7 @@ namespace Vulbis.Server
             var tallies = new Dictionary<(string, long), long>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -5003,7 +5013,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the achievement counters: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the achievement counters: {ex.Message}");
             }
             return tallies;
         }
@@ -5014,7 +5024,7 @@ namespace Vulbis.Server
             EnsureProgressionTables();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -5029,7 +5039,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Counter {kind}/{key} could not be saved: {ex.Message}");
+                Console.WriteLine($"[Database] Counter {kind}/{key} could not be saved: {ex.Message}");
             }
         }
 
@@ -5040,7 +5050,7 @@ namespace Vulbis.Server
             var emotes = new HashSet<int>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT EmoteId FROM CharacterEmotes WHERE CharacterId = $c;";
@@ -5050,7 +5060,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the attitudes: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the attitudes: {ex.Message}");
             }
             return emotes;
         }
@@ -5061,7 +5071,7 @@ namespace Vulbis.Server
             EnsureProgressionTables();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -5073,7 +5083,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Attitude {emoteId} could not be saved: {ex.Message}");
+                Console.WriteLine($"[Database] Attitude {emoteId} could not be saved: {ex.Message}");
                 throw;
             }
         }
@@ -5087,7 +5097,7 @@ namespace Vulbis.Server
             EnsureProgressionTables();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -5103,7 +5113,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Achievement {achievementId} could not be saved: {ex.Message}");
+                Console.WriteLine($"[Database] Achievement {achievementId} could not be saved: {ex.Message}");
             }
         }
 
@@ -5114,7 +5124,7 @@ namespace Vulbis.Server
             var salida = new List<(int, bool)>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -5125,7 +5135,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the achievements: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the achievements: {ex.Message}");
             }
             return salida;
         }
@@ -5141,7 +5151,7 @@ namespace Vulbis.Server
             var all = new List<(long, int, bool, int)>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -5155,7 +5165,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the account's achievements: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the account's achievements: {ex.Message}");
             }
             return all;
         }
@@ -5167,7 +5177,7 @@ namespace Vulbis.Server
             var all = new List<(long, int)>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT CharacterId, AchievementId FROM CharacterAchievements;";
@@ -5176,7 +5186,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the achievements: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the achievements: {ex.Message}");
             }
             return all;
         }
@@ -5190,7 +5200,7 @@ namespace Vulbis.Server
             try
             {
                 EnsureProgressionTables();
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -5202,7 +5212,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the jobs: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the jobs: {ex.Message}");
             }
             return salida;
         }
@@ -5219,7 +5229,7 @@ namespace Vulbis.Server
             var salida = new HashSet<int>();
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText =
@@ -5230,7 +5240,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the challenges met: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the challenges met: {ex.Message}");
             }
             return salida;
         }
@@ -5240,7 +5250,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -5253,7 +5263,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not note down challenge {challengeId}: {ex.Message}");
+                Console.WriteLine($"[Database] Could not note down challenge {challengeId}: {ex.Message}");
             }
         }
 
@@ -5299,7 +5309,7 @@ namespace Vulbis.Server
         /// server twice does not hand out two keyrings. And if somebody throws it away, the next start gives
         /// it back, which for a quest item that is not spent is the right thing.
         /// </remarks>
-        private static void DarElManojoALosQueYaEstaban(SqliteConnection connection)
+        private static void DarElManojoALosQueYaEstaban(SqlConnection connection)
         {
             const int Manojo = Handlers.DungeonHandler.Keyring;
 
@@ -5336,12 +5346,12 @@ namespace Vulbis.Server
                     dar.ExecuteNonQuery();
                 }
 
-                Console.WriteLine($"[SQLite] Keyring handed out to {faltan.Count} character(s) " +
+                Console.WriteLine($"[Database] Keyring handed out to {faltan.Count} character(s) " +
                                   "that did not have it.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not hand out the keyring: {ex.Message}");
+                Console.WriteLine($"[Database] Could not hand out the keyring: {ex.Message}");
             }
         }
 
@@ -5400,7 +5410,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -5413,7 +5423,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not read the highest uid in use: {ex.Message}");
+                Console.WriteLine($"[Database] Could not read the highest uid in use: {ex.Message}");
                 return 0;
             }
         }
@@ -5432,11 +5442,11 @@ namespace Vulbis.Server
         /// so it is done once and a fixed damage stays fixed. The bank and the storages hold items
         /// too, and are looked at when they exist.
         /// </remarks>
-        private static void RepairWeaponDamageRanges(SqliteConnection connection)
+        private static void RepairWeaponDamageRanges(SqlConnection connection)
         {
             try
             {
-                using var world = new SqliteConnection(WorldConnectionString);
+                using var world = new SqlConnection(WorldConnectionString);
                 world.Open();
                 var weaponDamage = new HashSet<int>();
                 using (var read = world.CreateCommand())
@@ -5502,11 +5512,11 @@ namespace Vulbis.Server
                 }
 
                 if (repaired > 0)
-                    Console.WriteLine($"[SQLite] {repaired} item(s) with weapon damage stored as a lone number, given back their range.");
+                    Console.WriteLine($"[Database] {repaired} item(s) with weapon damage stored as a lone number, given back their range.");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not repair the weapon damage ranges: {ex.Message}");
+                Console.WriteLine($"[Database] Could not repair the weapon damage ranges: {ex.Message}");
             }
         }
 
@@ -5573,7 +5583,7 @@ namespace Vulbis.Server
         /// The row changes neither owner, nor template, nor place, nor effects: the only thing changed is the
         /// number it travels with.
         /// </summary>
-        private static void RepairClientItemUids(SqliteConnection connection)
+        private static void RepairClientItemUids(SqlConnection connection)
         {
             var invalidRows = new List<(long Id, long CharacterId)>();
             using var find = connection.CreateCommand();
@@ -5619,7 +5629,7 @@ namespace Vulbis.Server
             // If the allocator had already been queried, it has to carry on behind the numbers this
             // repair has just used.
             System.Threading.Interlocked.Exchange(ref _ultimoUidRepartido, next);
-            Console.WriteLine($"[SQLite] {invalidRows.Count} item uids that did not fit in 32 bits, repaired.");
+            Console.WriteLine($"[Database] {invalidRows.Count} item uids that did not fit in 32 bits, repaired.");
         }
 
         /// <summary>
@@ -5633,7 +5643,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(PlayersConnectionString);
+                using var connection = new SqlConnection(PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -5644,7 +5654,7 @@ namespace Vulbis.Server
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[SQLite] Could not count the out-of-range uids: {ex.Message}");
+                Console.WriteLine($"[Database] Could not count the out-of-range uids: {ex.Message}");
                 return 0;
             }
         }
@@ -5682,7 +5692,7 @@ namespace Vulbis.Server
                 long uid = InsertNewCharacterItem(characterId, kv.Key, kv.Value, 63, "[]");
                 if (uid == 0)
                 {
-                    Console.WriteLine($"[SQLite] Item {kv.Key} x{kv.Value} could not be put in the inventory of {characterId}.");
+                    Console.WriteLine($"[Database] Item {kv.Key} x{kv.Value} could not be put in the inventory of {characterId}.");
                     continue;
                 }
                 var nuevo = new PlayerItem
@@ -5774,7 +5784,7 @@ namespace Vulbis.Server
 
         private static SpellCombatData? LeerHechizoDeLaBase(int spellId, int grade)
         {
-            using var connection = new SqliteConnection(WorldConnectionString);
+            using var connection = new SqlConnection(WorldConnectionString);
             connection.Open();
 
             using var cmd = connection.CreateCommand();
@@ -5795,7 +5805,7 @@ namespace Vulbis.Server
             return ParseSpellCombatData(reader);
         }
 
-        private static SpellCombatData ParseSpellCombatData(SqliteDataReader reader)
+        private static SpellCombatData ParseSpellCombatData(SqlReader reader)
         {
             var data = new SpellCombatData
             {
@@ -5931,7 +5941,7 @@ namespace Vulbis.Server
             var spells = new List<int>();
             try
             {
-                using var conn = new SqliteConnection(WorldConnectionString);
+                using var conn = new SqlConnection(WorldConnectionString);
                 conn.Open();
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = "SELECT SpellIdsJson FROM SpellVariants WHERE BreedId = @breedId;";
@@ -5971,7 +5981,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var conn = new SqliteConnection(WorldConnectionString);
+                using var conn = new SqlConnection(WorldConnectionString);
                 conn.Open();
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = "SELECT MIN(MinPlayerLevel) FROM SpellLevels WHERE SpellId = @sid;";
@@ -5994,7 +6004,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
                 using var query = connection.CreateCommand();
                 query.CommandText = "SELECT SubAreaId FROM MapSubareas WHERE MapId = $m LIMIT 1;";
@@ -6015,7 +6025,7 @@ namespace Vulbis.Server
             var fuera = new List<long>();
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
                 using var query = connection.CreateCommand();
                 query.CommandText = "SELECT MapId FROM MapSubareas WHERE SubAreaId = $s ORDER BY MapId;";
@@ -6049,7 +6059,7 @@ namespace Vulbis.Server
         {
             try
             {
-                using var connection = new SqliteConnection(WorldConnectionString);
+                using var connection = new SqlConnection(WorldConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();

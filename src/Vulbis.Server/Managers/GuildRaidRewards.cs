@@ -4,7 +4,6 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -33,9 +32,9 @@ namespace Vulbis.Server.Managers
         public static string WeekOf(DateTimeOffset when)
             => GuildProtocol.NextWeeklyReset(when.UtcDateTime).AddDays(-7).ToString("yyyy-MM-dd");
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var create = connection.CreateCommand();
             create.CommandText = @"

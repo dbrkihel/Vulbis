@@ -154,7 +154,7 @@ namespace Vulbis.Server.Managers
         /// <summary>A map's world coordinates, from the world's data.</summary>
         private static (int X, int Y)? PositionOf(long mapId)
         {
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var query = connection.CreateCommand();
             query.CommandText = "SELECT PosX, PosY FROM MapPositions WHERE MapId = $m;";

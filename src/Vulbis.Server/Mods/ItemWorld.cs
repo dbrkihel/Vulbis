@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Vulbis.Server.Managers;
 using Vulbis.ServerMods;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Mods;
 
@@ -135,7 +134,7 @@ internal sealed class ItemWorld : IItemWorld
     {
         if (_runes != null) return _runes;
         var runes = new List<RuneInfo>();
-        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
         connection.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT Id FROM ItemTemplates WHERE Type = $type;";

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 using Vulbis.Server.Network;
 using Vulbis.Server.Handlers;
 using Vulbis.Server.Mods;
@@ -201,9 +200,9 @@ namespace Vulbis.Server.Managers
         /// fresh out of imported/world.zip -- the CI's -- has never met them, and whatever touches
         /// the marketplaces first must find them.
         /// </summary>
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (_schema) return connection;
             using var create = connection.CreateCommand();
@@ -598,8 +597,7 @@ namespace Vulbis.Server.Managers
                         "ItemType, Quantity, Effects, Price, ListedAt, ExpiresAt) VALUES ($h, $c, $a, $g, $t, " +
                         "$q, $e, $p, $l, $x); SELECT last_insert_rowid();";
                     var p = new[] { "$h", "$c", "$a", "$g", "$t", "$q", "$e", "$p", "$l", "$x" }
-                        .Select(name => command.Parameters.Add(name, Microsoft.Data.Sqlite.SqliteType.Integer)).ToArray();
-                    p[6].SqliteType = Microsoft.Data.Sqlite.SqliteType.Text;
+                        .Select(name => command.Parameters.Add(name)).ToArray();
                     foreach (var lot in lots)
                     {
                         var expires = listed + lot.House.OnSale;
@@ -663,7 +661,7 @@ namespace Vulbis.Server.Managers
                     using var command = connection.CreateCommand();
                     command.Transaction = transaction;
                     command.CommandText = "DELETE FROM MarketplaceListings WHERE Id = $i;";
-                    var id = command.Parameters.Add("$i", Microsoft.Data.Sqlite.SqliteType.Integer);
+                    var id = command.Parameters.Add("$i");
                     foreach (var listing in owned) { id.Value = listing.Id; command.ExecuteNonQuery(); }
                     transaction.Commit();
                 }
@@ -722,7 +720,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static int PurchaseCount(SqliteConnection connection, SqliteTransaction? transaction,
+        private static int PurchaseCount(SqlConnection connection, SqlTransaction? transaction,
             long buyerCharacterId, int house, long sellerAccountId, string purpose, DateTimeOffset since)
         {
             using var command = connection.CreateCommand();
@@ -768,7 +766,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static bool UsePurchaseQuota(SqliteConnection connection, SqliteTransaction transaction, long buyerCharacterId,
+        private static bool UsePurchaseQuota(SqlConnection connection, SqlTransaction transaction, long buyerCharacterId,
             Listing listing, MarketplacePurchaseQuota quota, DateTime nowUtc)
         {
             if (quota.Limit <= 0 || string.IsNullOrWhiteSpace(quota.Purpose)
@@ -1071,7 +1069,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static void WriteHistory(SqliteConnection connection, SqliteTransaction? transaction, Listing listing, bool sold, DateTime nowUtc)
+        private static void WriteHistory(SqlConnection connection, SqlTransaction? transaction, Listing listing, bool sold, DateTime nowUtc)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
@@ -1110,7 +1108,7 @@ namespace Vulbis.Server.Managers
         /// </summary>
         public static long SalesVersion => System.Threading.Interlocked.Read(ref _salesVersion);
 
-        private static void WriteSale(SqliteConnection connection, SqliteTransaction? transaction, Listing listing, long buyerCharacterId, DateTime nowUtc)
+        private static void WriteSale(SqlConnection connection, SqlTransaction? transaction, Listing listing, long buyerCharacterId, DateTime nowUtc)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;

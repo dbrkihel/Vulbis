@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -95,7 +94,7 @@ namespace Vulbis.Server.Managers
         /// <summary>Recruitment through the directory without applying: «E X A M P L E»'s, joined by a mac.</summary>
         public const int RecruitmentOpen = 1;
 
-        public static void EnsureTables(SqliteConnection world)
+        public static void EnsureTables(SqlConnection world)
         {
             using var create = world.CreateCommand();
             create.CommandText = @"
@@ -170,9 +169,9 @@ namespace Vulbis.Server.Managers
         /// <summary>The world's own database has its tables: nothing takes them away while the server runs.</summary>
         private static volatile bool _tablesReady;
 
-        internal static SqliteConnection Open()
+        internal static SqlConnection Open()
         {
-            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
+            var conexion = new SqlConnection(ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
             conexion.Open();
             if (_tablesReady && ConnectionStringOverride == null) return conexion;
             EnsureTables(conexion);
@@ -230,7 +229,7 @@ namespace Vulbis.Server.Managers
         private const string Columns = @"a.Id, a.Uuid, a.Name, a.Tag, a.EmblemSymbol, a.EmblemSymbolColor,
                                          a.EmblemBackground, a.EmblemBackgroundShape, a.EmblemSymbolRgb, a.CreatedUtcS";
 
-        private static Alliance Read(SqliteDataReader lector) => new Alliance
+        private static Alliance Read(SqlReader lector) => new Alliance
         {
             Id = lector.GetInt64(0),
             Uuid = lector.GetString(1),
@@ -263,10 +262,10 @@ namespace Vulbis.Server.Managers
         public static Alliance ByUuid(string uuid) => One("WHERE a.Uuid = $u", "$u", uuid ?? "");
 
         /// <summary>An alliance by its name, whatever the case: two names that differ only in it clash.</summary>
-        public static Alliance ByName(string name) => One("WHERE a.Name = $n COLLATE NOCASE", "$n", name ?? "");
+        public static Alliance ByName(string name) => One("WHERE LOWER(a.Name) = LOWER($n)", "$n", name ?? "");
 
         /// <summary>An alliance by its tag, whatever the case.</summary>
-        public static Alliance ByTag(string tag) => One("WHERE a.Tag = $t COLLATE NOCASE", "$t", tag ?? "");
+        public static Alliance ByTag(string tag) => One("WHERE LOWER(a.Tag) = LOWER($t)", "$t", tag ?? "");
 
         /// <summary>Every alliance, oldest first.</summary>
         public static List<Alliance> All()
@@ -348,7 +347,7 @@ namespace Vulbis.Server.Managers
             return new Member { CharacterId = characterId, AllianceId = allianceId, Rank = rank, JoinedUtcMs = ms };
         }
 
-        private static void AddMember(SqliteConnection conexion, long characterId, long allianceId, int rank, long ms)
+        private static void AddMember(SqlConnection conexion, long characterId, long allianceId, int rank, long ms)
         {
             using var insert = conexion.CreateCommand();
             insert.CommandText = @"
@@ -421,7 +420,7 @@ namespace Vulbis.Server.Managers
                           .First().CharacterId;
         }
 
-        private static void Dissolve(SqliteConnection conexion, long allianceId)
+        private static void Dissolve(SqlConnection conexion, long allianceId)
         {
             using var delete = conexion.CreateCommand();
             delete.CommandText = @"
@@ -487,7 +486,7 @@ namespace Vulbis.Server.Managers
             return list.Count > 0 ? list : DefaultRanks(allianceId);
         }
 
-        private static void SaveRank(SqliteConnection conexion, Rank rank)
+        private static void SaveRank(SqlConnection conexion, Rank rank)
         {
             using var save = conexion.CreateCommand();
             save.CommandText = @"
@@ -533,7 +532,7 @@ namespace Vulbis.Server.Managers
             SaveProfile(conexion, profile);
         }
 
-        private static void SaveProfile(SqliteConnection conexion, Profile profile)
+        private static void SaveProfile(SqlConnection conexion, Profile profile)
         {
             using var save = conexion.CreateCommand();
             save.CommandText = @"

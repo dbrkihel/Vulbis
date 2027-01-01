@@ -1,7 +1,7 @@
+using Microsoft.Data.Sqlite;
 using System.Text.Json;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -53,9 +53,9 @@ public sealed class ShopAccountServicesTests : IDisposable
 
     private static string Connection(string file) => new SqliteConnectionStringBuilder
         { DataSource = file, Pooling = false, DefaultTimeout = 10 }.ToString();
-    private SqliteConnection Open(bool auth = false)
+    private SqlConnection Open(bool auth = false)
     {
-        var connection = new SqliteConnection(auth ? _auth : _world); connection.Open(); return connection;
+        var connection = new SqlConnection(auth ? _auth : _world); connection.Open(); return connection;
     }
     private void Execute(string sql, bool auth = false)
     {
@@ -306,7 +306,7 @@ public sealed class ShopAccountServicesTests : IDisposable
     {
         CreateArchive(); var quote = Restore();
         Execute("CREATE TRIGGER RejectSyntheticRestore BEFORE INSERT ON CharacterQuests BEGIN SELECT RAISE(ABORT,'synthetic failure'); END;");
-        Assert.Throws<SqliteException>(() => Buy(quote));
+        Assert.ThrowsAny<DbException>(() => Buy(quote));
         Assert.Equal(12000, _store.State(Owner).Ogrines);
         Assert.Equal(0, Number("SELECT COUNT(*) FROM Characters WHERE Id=601;"));
         Assert.Equal(0, Number("SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=601;"));

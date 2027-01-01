@@ -1,5 +1,4 @@
 using Vulbis.Protocol.Game;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -8,7 +7,7 @@ internal static class PlayerCardPrivacy
 {
     internal const int Public = 7;
 
-    internal static void Initialize(SqliteConnection world)
+    internal static void Initialize(SqlConnection world)
     {
         using var create = world.CreateCommand();
         create.CommandText = """
@@ -44,12 +43,12 @@ internal static class PlayerCardPrivacy
 
     internal static int Read(long id)
     {
-        using var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        using var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         return Read(db, id);
     }
 
-    internal static int Read(SqliteConnection db, long id)
+    internal static int Read(SqlConnection db, long id)
     {
         using var read = db.CreateCommand();
         read.CommandText = "SELECT Visibility FROM CharacterCardSettings WHERE CharacterId = $id;";
@@ -57,7 +56,7 @@ internal static class PlayerCardPrivacy
         return read.ExecuteScalar() is long bits ? (int)bits : Public;
     }
 
-    internal static void Save(SqliteConnection db, long id, int mask)
+    internal static void Save(SqlConnection db, long id, int mask)
     {
         using var write = db.CreateCommand();
         write.CommandText = """

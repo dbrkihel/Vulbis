@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -136,7 +135,7 @@ namespace Vulbis.Server.Managers
         }
 
 
-        public static void EnsureTables(SqliteConnection world)
+        public static void EnsureTables(SqlConnection world)
         {
             using var create = world.CreateCommand();
             create.CommandText = @"
@@ -285,7 +284,7 @@ namespace Vulbis.Server.Managers
                     add.CommandText = $"ALTER TABLE GuildMembers ADD COLUMN {column};";
                     add.ExecuteNonQuery();
                 }
-                catch (SqliteException)
+                catch (DbException)
                 {
                     // It was already there.
                 }
@@ -298,7 +297,7 @@ namespace Vulbis.Server.Managers
                 add.CommandText = "ALTER TABLE GuildRaidScores ADD COLUMN BestDurationMs INTEGER NOT NULL DEFAULT 0;";
                 add.ExecuteNonQuery();
             }
-            catch (SqliteException)
+            catch (DbException)
             {
                 // It was already there.
             }
@@ -325,7 +324,7 @@ namespace Vulbis.Server.Managers
                     add.CommandText = $"ALTER TABLE GuildLog ADD COLUMN {column};";
                     add.ExecuteNonQuery();
                 }
-                catch (SqliteException)
+                catch (DbException)
                 {
                     // It was already there.
                 }
@@ -338,9 +337,9 @@ namespace Vulbis.Server.Managers
         /// <summary>The world's own database has its tables: nothing takes them away while the server runs.</summary>
         private static volatile bool _tablesReady;
 
-        internal static SqliteConnection Open()
+        internal static SqlConnection Open()
         {
-            var conexion = new SqliteConnection(ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
+            var conexion = new SqlConnection(ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
             conexion.Open();
             if (_tablesReady && ConnectionStringOverride == null) return conexion;
             EnsureTables(conexion);
@@ -472,7 +471,7 @@ namespace Vulbis.Server.Managers
             query.CommandText = @"
                 SELECT Id, Name, Level, Experience, EmblemSymbol, EmblemSymbolColor,
                        EmblemBackground, EmblemSymbolRgb, FoundedUtc, GuildKamas
-                FROM Guilds WHERE Name = $n COLLATE NOCASE LIMIT 1;";
+                FROM Guilds WHERE LOWER(Name) = LOWER($n) LIMIT 1;";
             query.Parameters.AddWithValue("$n", name ?? "");
             using var lector = query.ExecuteReader();
             if (!lector.Read()) return null;
@@ -711,7 +710,7 @@ namespace Vulbis.Server.Managers
             SaveRank(conexion, rank);
         }
 
-        private static void SaveRank(SqliteConnection conexion, Rank rank)
+        private static void SaveRank(SqlConnection conexion, Rank rank)
         {
             // Validate the whole list before persisting it; a malformed suffix must
             // never turn into a partial permission set on a later read.
@@ -832,7 +831,7 @@ namespace Vulbis.Server.Managers
 
         // ─── The journal ────────────────────────────────────────────────────────
 
-        private static void WriteLog(SqliteConnection conexion, long guildId, long whenMs, int field, byte[] details,
+        private static void WriteLog(SqlConnection conexion, long guildId, long whenMs, int field, byte[] details,
                                      long characterId, string name)
         {
             using var insert = conexion.CreateCommand();
@@ -1399,8 +1398,7 @@ namespace Vulbis.Server.Managers
             {
                 var tables = new List<string>();
                 using var schema = conexion.CreateCommand();
-                schema.CommandText = "SELECT m.name FROM sqlite_master m JOIN pragma_table_info(m.name) p " +
-                                     "WHERE m.type = 'table' AND p.name = 'GuildId' AND m.name LIKE 'Guild%';";
+                schema.CommandText = SqlSchema.Columns(conexion) + " AND p.name = 'GuildId' AND m.name LIKE 'Guild%';";
                 using (var reader = schema.ExecuteReader())
                     while (reader.Read()) tables.Add(reader.GetString(0));
 
@@ -1437,14 +1435,14 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>A statement on a table that may not be there yet: how many rows it touched, zero when it is not.</summary>
-        private static int Run(SqliteConnection conexion, SqliteTransaction transaction, string sql, params (string Name, object Value)[] parameters)
+        private static int Run(SqlConnection conexion, SqlTransaction transaction, string sql, params (string Name, object Value)[] parameters)
         {
             using var command = conexion.CreateCommand();
             command.Transaction = transaction;
             command.CommandText = sql;
             foreach (var (name, value) in parameters) command.Parameters.AddWithValue(name, value);
             try { return command.ExecuteNonQuery(); }
-            catch (SqliteException) { return 0; }
+            catch (DbException) { return 0; }
         }
 
         /// <summary>The member's row out, his leaving in the journal, and his account's houses no longer the guild's.</summary>

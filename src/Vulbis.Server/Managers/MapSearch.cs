@@ -6,7 +6,6 @@ using System.Linq;
 using System.Text;
 using System.Text.Json;
 using Vulbis.Launcher;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -99,7 +98,7 @@ namespace Vulbis.Server.Managers
             var areas = new Dictionary<int, int>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 var nameIds = new Dictionary<int, long>();
                 using var command = connection.CreateCommand();

@@ -2,8 +2,8 @@
 
 [English](../en/installation.md) · **Português (Brasil)**
 
-O Vulbis roda como um serviço do systemd, sem contêiner e sem precisar instalar o .NET. Ele é testado no Debian 13, em
-máquinas Intel e AMD de 64 bits.
+O Vulbis roda como um serviço do systemd, sem contêiner e sem precisar instalar o .NET. Ele é testado no Debian 13
+e no Ubuntu 24.04, em máquinas Intel e AMD de 64 bits.
 
 > Os dados do jogo não vêm no pacote. Você precisa de uma pasta `imported/`: veja [Dados do jogo](importing.md). Sem ela
 > a instalação termina, mas o servidor não tem mundo para abrir.
@@ -29,6 +29,9 @@ tar -xzf vulbis-linux-x64.tar.gz
 cd vulbis
 sudo ./install.sh --address jogar.example.org
 ```
+
+Ele instala o [MariaDB](https://mariadb.org) se a máquina não tiver um, e cria dois bancos e um usuário para o servidor.
+Não há senha para escolher nem guardar: dentro da própria máquina, o MariaDB reconhece o servidor pela conta do sistema.
 
 `--address` é o nome ou o endereço IP que os jogadores usam. Sem ele, o servidor só responde à própria máquina.
 
@@ -95,7 +98,8 @@ personagens por conta, nenhum bônus. O que o jogo não tem fica desligado até 
 |---|---|
 | `/opt/vulbis/current` | A versão em uso |
 | `/var/lib/vulbis/config/server_settings.json` | Configuração |
-| `/var/lib/vulbis/data` | `auth.db`, as contas; `players.db`, tudo o que é dos jogadores; `world.db`, o jogo em si |
+| MariaDB: `vulbis_accounts`, `vulbis_players` | As contas, e tudo o que é dos jogadores |
+| `/var/lib/vulbis/data` | `world.db`, o jogo em si, que o servidor só lê |
 | `/var/lib/vulbis/imported` | Dados gerados a partir de um cliente |
 | `/var/lib/vulbis/mods` | Módulos opcionais, como os [bots](bots.md) e o [mercado simulado](market.md) |
 | `/var/backups/vulbis` | Backups |
@@ -117,6 +121,24 @@ sudo vulbis help
 Descompacte o pacote novo e rode `sudo ./install.sh`, sem opções. Ele para o servidor, copia os bancos, troca a versão
 e liga de novo. Se a versão nova não ligar, a anterior e os bancos dela voltam.
 
+Num servidor de antes do MariaDB, esse mesmo comando leva as contas e os jogadores para lá e compara cada valor. Os
+arquivos antigos ficam em `/var/lib/vulbis/data/sqlite-before-mariadb`: apague-os depois de jogar na versão nova.
+
+## Outro MariaDB
+
+Para deixar os bancos em outra máquina, ou num MariaDB seu, crie nele dois bancos vazios, com
+`CHARACTER SET utf8mb4 COLLATE utf8mb4_nopad_bin`, e um usuário que possa tudo nos dois. Depois escreva na configuração:
+
+```json
+"Database": {
+  "Server": "10.0.0.5", "Port": 3306, "User": "vulbis", "Password": "...",
+  "AccountsDatabase": "vulbis_accounts", "PlayersDatabase": "vulbis_players"
+}
+```
+
+MariaDB 10.11 ou mais novo. Dois servidores nunca usam o mesmo banco de jogadores. Sem `Server`, os jogadores ficam em dois
+arquivos SQLite em `data/`, o que basta para desenvolver ou experimentar o servidor.
+
 ## Backups
 
 Um é feito todo dia por volta das 5h, conferido, e os sete últimos ficam guardados. Ele tem as contas e os jogadores. O mundo
@@ -130,7 +152,6 @@ Eles ficam no mesmo disco do servidor: copie-os também para outra máquina. Par
 
 ```bash
 sudo systemctl stop vulbis
-sudo rm -f /var/lib/vulbis/data/{auth,players}.db-{wal,shm}
-sudo install -o vulbis -g vulbis -m 0640 /var/backups/vulbis/DATA/{auth,players}.db /var/lib/vulbis/data/
+sudo vulbis restore /var/backups/vulbis/DATA
 sudo systemctl start vulbis
 ```

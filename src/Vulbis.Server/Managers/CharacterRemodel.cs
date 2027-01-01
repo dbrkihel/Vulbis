@@ -1,5 +1,4 @@
 using Vulbis.Protocol.Game;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -21,7 +20,7 @@ public static class CharacterRemodel
             EnsureTable(connection);
             return PendingOf(connection, null, characterId);
         }
-        catch (SqliteException) { return Change.None; }
+        catch (DbException) { return Change.None; }
     }
 
     internal static bool NeedsSelection(long characterId)
@@ -95,7 +94,7 @@ public static class CharacterRemodel
             transaction.Commit();
             return true;
         }
-        catch (SqliteException exception)
+        catch (DbException exception)
         {
             Console.WriteLine($"[Remodel] Could not consume service potion: {exception.Message}");
             return false;
@@ -154,7 +153,7 @@ public static class CharacterRemodel
                     Color1=$c1, Color2=$c2, Color3=$c3, Color4=$c4, Color5=$c5, Color6=$c6
                 WHERE Id=$id AND AccountId=$account AND ServerId=$server
                     AND Breed=$oldBreed AND Sex=$oldSex AND Level=$oldLevel
-                    AND NOT EXISTS (SELECT 1 FROM Characters WHERE Name=$name COLLATE NOCASE AND Id<>$id);
+                    AND NOT EXISTS (SELECT 1 FROM Characters WHERE LOWER(Name)=LOWER($name) AND Id<>$id);
                 """;
             update.Parameters.AddWithValue("$id", characterId);
             update.Parameters.AddWithValue("$account", accountId);
@@ -229,7 +228,7 @@ public static class CharacterRemodel
             if (change == Change.Class) CharacterPresets.DiscardAll(characterId);
             return true;
         }
-        catch (SqliteException exception)
+        catch (DbException exception)
         {
             Console.WriteLine($"[Remodel] Could not apply service: {exception.Message}");
             return false;
@@ -253,7 +252,7 @@ public static class CharacterRemodel
             update.CommandText = """
                 UPDATE Characters SET Name=$name
                 WHERE Id=$id AND AccountId=$account AND ServerId=$server AND Name=$oldName
-                    AND NOT EXISTS (SELECT 1 FROM Characters WHERE Name=$name COLLATE NOCASE AND Id<>$id);
+                    AND NOT EXISTS (SELECT 1 FROM Characters WHERE LOWER(Name)=LOWER($name) AND Id<>$id);
                 """;
             update.Parameters.AddWithValue("$id", character.Id);
             update.Parameters.AddWithValue("$account", accountId);
@@ -265,7 +264,7 @@ public static class CharacterRemodel
             transaction.Commit();
             return true;
         }
-        catch (SqliteException exception)
+        catch (DbException exception)
         {
             Console.WriteLine($"[Remodel] Could not apply name service: {exception.Message}");
             return false;
@@ -282,7 +281,7 @@ public static class CharacterRemodel
         command.ExecuteNonQuery();
     }
 
-    private static Change PendingOf(SqliteConnection connection, SqliteTransaction? transaction, long characterId)
+    private static Change PendingOf(SqlConnection connection, SqlTransaction? transaction, long characterId)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -291,7 +290,7 @@ public static class CharacterRemodel
         return command.ExecuteScalar() is long value ? (Change)value : Change.None;
     }
 
-    private static bool HasTable(SqliteConnection connection, SqliteTransaction transaction, string table)
+    private static bool HasTable(SqlConnection connection, SqlTransaction transaction, string table)
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
@@ -300,7 +299,7 @@ public static class CharacterRemodel
         return command.ExecuteScalar() != null;
     }
 
-    private static void DeleteIfPresent(SqliteConnection connection, SqliteTransaction transaction, string table, long characterId)
+    private static void DeleteIfPresent(SqlConnection connection, SqlTransaction transaction, string table, long characterId)
     {
         if (!HasTable(connection, transaction, table)) return;
         // All table names are constants above, never client input.
@@ -311,16 +310,16 @@ public static class CharacterRemodel
         command.ExecuteNonQuery();
     }
 
-    private static void EnsureTable(SqliteConnection connection)
+    private static void EnsureTable(SqlConnection connection)
     {
         using var command = connection.CreateCommand();
         command.CommandText = "CREATE TABLE IF NOT EXISTS CharacterPendingChanges(CharacterId INTEGER PRIMARY KEY, Change INTEGER NOT NULL);";
         command.ExecuteNonQuery();
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
         connection.Open();
         return connection;
     }

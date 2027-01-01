@@ -1,5 +1,4 @@
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -32,7 +31,7 @@ internal static class IvoryExchange
         return Handlers.CommandTexts.Get(language, "ivory.offer", (object)string.Join(", ", costs), total);
     }
 
-    internal static bool Pay(SqliteConnection db, long character, long[] balances, long uid, int previous, string effects)
+    internal static bool Pay(SqlConnection db, long character, long[] balances, long uid, int previous, string effects)
     {
         if (balances.Length != 4 || uid <= 0 || previous < 0) return false;
         int coins = balances.Sum(Coins);
@@ -43,9 +42,9 @@ internal static class IvoryExchange
         cmd.Parameters.AddWithValue("$c", character);
         cmd.CommandText = @"UPDATE CharacterAchievementCounters SET Count=Count-$cost
             WHERE CharacterId=$c AND Kind='Iv' AND Key=$k AND Count=$before";
-        var key = cmd.Parameters.Add("$k", SqliteType.Integer);
-        var before = cmd.Parameters.Add("$before", SqliteType.Integer);
-        var cost = cmd.Parameters.Add("$cost", SqliteType.Integer);
+        var key = cmd.Parameters.Add("$k");
+        var before = cmd.Parameters.Add("$before");
+        var cost = cmd.Parameters.Add("$cost");
         for (int i = 0; i < balances.Length; i++)
         {
             int amount = Coins(balances[i]);
@@ -105,7 +104,7 @@ internal static class IvoryExchange
         if (coins <= 0 || !DatabaseManager.TryGetItemTemplateEffects(Coin, out var effects)) return;
         var existing = Equipment.StackFor(session, Coin, effects);
         long uid = existing?.Uid ?? DatabaseManager.NextItemUid();
-        using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
+        using (var db = new SqlConnection(DatabaseManager.PlayersConnectionString))
         {
             db.Open();
             if (!Pay(db, session.CharacterId, balances, uid, existing?.Quantity ?? 0, effects)) return;

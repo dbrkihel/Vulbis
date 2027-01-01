@@ -88,7 +88,7 @@ namespace Vulbis.Server.Managers
             if (characterId == 0 || certificates.Count == 0) return None;
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Gid FROM CharacterItems WHERE CharacterId = $id AND Quantity > 0 AND Gid IN (" +

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -150,7 +149,7 @@ namespace Vulbis.Server.Managers
         // the ordinary monster naming it, so resolve the pairs only after reading all rows.
         internal readonly record struct SpawnTemplate(int ArchmonsterId, bool IsBounty, ImmutableArray<int> Zones);
 
-        internal static IReadOnlyDictionary<int, SpawnTemplate> ReadSpawnTemplates(SqliteConnection connection,
+        internal static IReadOnlyDictionary<int, SpawnTemplate> ReadSpawnTemplates(SqlConnection connection,
             IDictionary<int, long>? flags = null)
         {
             // Ask SQLite for a single small JSON array per row, not the whole template with
@@ -183,7 +182,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>Full independent documents for callers that need the entire template.</summary>
-        public static Dictionary<int, JsonElement> ReadTemplates(SqliteConnection connection)
+        public static Dictionary<int, JsonElement> ReadTemplates(SqlConnection connection)
         {
             var templates = new Dictionary<int, JsonElement>();
             using var command = connection.CreateCommand();

@@ -71,7 +71,7 @@ namespace Vulbis.Server.Managers
             if (!System.IO.File.Exists(Paths.WorldDb)) return rows;
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Id FROM Spells;";

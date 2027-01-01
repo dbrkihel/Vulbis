@@ -1,6 +1,5 @@
 using Vulbis.Protocol.Game;
 using Vulbis.Server.Database;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -33,11 +32,11 @@ public static class ItemShortcuts
         return Swap(db, characterId, first, second);
     }
 
-    internal static (Shortcut? First, Shortcut? Second) Swap(SqliteConnection db, long characterId, int first, int second)
+    internal static (Shortcut? First, Shortcut? Second) Swap(SqlConnection db, long characterId, int first, int second)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(first);
         ArgumentOutOfRangeException.ThrowIfNegative(second);
-        using var tx = db.BeginTransaction(deferred: false);
+        using var tx = db.BeginTransaction();
         var slots = ShortcutRows.Read(db, characterId, tx);
         slots.TryGetValue(first, out var atFirst);
         slots.TryGetValue(second, out var atSecond);
@@ -55,7 +54,7 @@ public static class ItemShortcuts
     internal static int[] Clear(long characterId)
     {
         using var db = Open();
-        using var tx = db.BeginTransaction(deferred: false);
+        using var tx = db.BeginTransaction();
         var slots = ShortcutRows.Read(db, characterId, tx).Keys.ToArray();
         Delete(db, tx, characterId);
         tx.Commit();
@@ -68,7 +67,7 @@ public static class ItemShortcuts
         Delete(db, null, characterId);
     }
 
-    private static void Delete(SqliteConnection db, SqliteTransaction? tx, long characterId, int? slot = null)
+    private static void Delete(SqlConnection db, SqlTransaction? tx, long characterId, int? slot = null)
     {
         using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
@@ -103,7 +102,7 @@ public static class ItemShortcuts
     {
         if (characterId <= 0) return;
         using var db = Open();
-        using var tx = db.BeginTransaction(deferred: false);
+        using var tx = db.BeginTransaction();
         foreach (var (slot, shortcut) in ShortcutRows.Read(db, characterId, tx))
         {
             if (shortcut.ShortcutCase is not ShortcutCaseShortcutObjectItem { Value: var item }) continue;
@@ -134,7 +133,7 @@ public static class ItemShortcuts
         var changed = new List<Shortcut>();
         if (characterId <= 0 || gid == 0) return changed;
         using var db = Open();
-        using var tx = db.BeginTransaction(deferred: false);
+        using var tx = db.BeginTransaction();
         foreach (var (_, shortcut) in ShortcutRows.Read(db, characterId, tx))
         {
             if (shortcut.ShortcutCase is not ShortcutCaseShortcutObjectItem { Value: var item }) continue;
@@ -153,7 +152,7 @@ public static class ItemShortcuts
     /// The item id of the character's stack <paramref name="uid"/> on the given connection, or null if
     /// the character has no such stack.
     /// </summary>
-    private static int? GidOfStack(SqliteConnection db, SqliteTransaction? tx, long characterId, int uid)
+    private static int? GidOfStack(SqlConnection db, SqlTransaction? tx, long characterId, int uid)
     {
         using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
@@ -166,7 +165,7 @@ public static class ItemShortcuts
     /// <summary>
     /// The uid of one of the character's bag stacks of the item <paramref name="gid"/>, or null if he has none.
     /// </summary>
-    private static int? AnotherStackOf(SqliteConnection db, SqliteTransaction? tx, long characterId, int gid)
+    private static int? AnotherStackOf(SqlConnection db, SqlTransaction? tx, long characterId, int gid)
     {
         using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
@@ -177,9 +176,9 @@ public static class ItemShortcuts
         return cmd.ExecuteScalar() is long uid ? (int)uid : null;
     }
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var db = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        var db = new SqlConnection(DatabaseManager.PlayersConnectionString);
         db.Open();
         return db;
     }

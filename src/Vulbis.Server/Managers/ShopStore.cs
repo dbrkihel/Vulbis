@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -36,9 +35,9 @@ internal sealed class ShopStore
         _themeExists = themeExists ?? Merkasako.IsTheme;
     }
 
-    private SqliteConnection Open()
+    private SqlConnection Open()
     {
-        var connection = new SqliteConnection(_connectionString);
+        var connection = new SqlConnection(_connectionString);
         connection.Open();
         return connection;
     }
@@ -84,7 +83,7 @@ internal sealed class ShopStore
         }
     }
 
-    private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction? transaction,
+    private static SqlCommand Command(SqlConnection connection, SqlTransaction? transaction,
         string sql, params (string Key, object? Value)[] parameters)
     {
         var command = connection.CreateCommand();
@@ -95,7 +94,7 @@ internal sealed class ShopStore
         return command;
     }
 
-    private static void Owns(SqliteConnection connection, SqliteTransaction? transaction, long account, long character)
+    private static void Owns(SqlConnection connection, SqlTransaction? transaction, long account, long character)
     {
         if (account <= 0 || character <= 0) throw new ShopException(401, "authentication_required");
         using var owns = Command(connection, transaction,
@@ -159,7 +158,7 @@ internal sealed class ShopStore
         return ReadCart(connection, null, account, id);
     }
 
-    private static ShopCart ReadCart(SqliteConnection connection, SqliteTransaction? transaction, long account, string id)
+    private static ShopCart ReadCart(SqlConnection connection, SqlTransaction? transaction, long account, string id)
     {
         using var read = Command(connection, transaction, """
             SELECT CharacterId,CatalogVersion,Lines,CreatedUtc,ExpiresUtc,OrderId
@@ -206,7 +205,7 @@ internal sealed class ShopStore
         return ReadReceipt(read) ?? throw new ShopException(404, "order_not_found");
     }
 
-    private static ShopOrder? ReadReceipt(SqliteCommand command) => command.ExecuteScalar() is string json
+    private static ShopOrder? ReadReceipt(SqlCommand command) => command.ExecuteScalar() is string json
         ? JsonSerializer.Deserialize<ShopOrder>(json) ?? throw new InvalidDataException("Invalid stored shop receipt.")
         : null;
 
@@ -362,14 +361,14 @@ internal sealed class ShopStore
             return order;
         }
         catch (OverflowException) { throw new ShopException(400, "amount_limit"); }
-        catch (SqliteException ex)
+        catch (DbException ex)
         {
-            Console.WriteLine($"[Shop] Purchase could not commit (SQLite {ex.SqliteErrorCode}).");
+            Console.WriteLine($"[Shop] Purchase could not commit ({SqlErrors.Code(ex)}).");
             throw new ShopException(503, "storage_unavailable");
         }
     }
 
-    private static void CheckAvailability(SqliteConnection connection, SqliteTransaction transaction,
+    private static void CheckAvailability(SqlConnection connection, SqlTransaction transaction,
         long account, ShopArticle article, int quantity)
     {
         if (article.Stock.HasValue)
@@ -391,7 +390,7 @@ internal sealed class ShopStore
         }
     }
 
-    private static void DebitCoins(SqliteConnection connection, SqliteTransaction transaction, long character, long amount)
+    private static void DebitCoins(SqlConnection connection, SqlTransaction transaction, long character, long amount)
     {
         var stacks = new List<(long Uid, long Quantity)>();
         using (var select = Command(connection, transaction, """
@@ -420,7 +419,7 @@ internal sealed class ShopStore
         }
     }
 
-    private static void ExtendSubscription(SqliteConnection connection, SqliteTransaction transaction,
+    private static void ExtendSubscription(SqlConnection connection, SqlTransaction transaction,
         long account, int days, DateTimeOffset now, DateTimeOffset? baseline)
     {
         using var read = Command(connection, transaction,
@@ -454,6 +453,6 @@ internal sealed class ShopStore
                 && previous >= end) return baseline;
             return end.ToString(Network.Subscription.Format, CultureInfo.InvariantCulture);
         }
-        catch (SqliteException) { return baseline; }
+        catch (DbException) { return baseline; }
     }
 }

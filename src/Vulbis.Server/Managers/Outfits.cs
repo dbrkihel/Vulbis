@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -46,7 +45,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -71,7 +70,7 @@ namespace Vulbis.Server.Managers
                         "ALTER TABLE CharacterWardrobe ADD COLUMN EquippedOutfit TEXT NOT NULL DEFAULT '';";
                     puesto.ExecuteNonQuery();
                 }
-                catch (SqliteException)
+                catch (DbException)
                 {
                     // it was already there
                 }
@@ -88,7 +87,7 @@ namespace Vulbis.Server.Managers
             _ = _tables.Value;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -210,7 +209,7 @@ namespace Vulbis.Server.Managers
             var outfits = new List<Outfit>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -288,7 +287,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();

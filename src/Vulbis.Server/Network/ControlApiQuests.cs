@@ -5,7 +5,6 @@ using System.Linq;
 using Vulbis.Protocol;
 using Vulbis.Server.Handlers;
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Network
 {

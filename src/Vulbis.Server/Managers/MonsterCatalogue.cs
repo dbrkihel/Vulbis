@@ -1,7 +1,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -31,11 +30,11 @@ internal sealed class MonsterCatalogue
                 if (_current != null) return _current;
                 try
                 {
-                    using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
                     return _current = Read(connection);
                 }
-                catch (SqliteException)
+                catch (DbException)
                 {
                     // Standalone queries can precede installation of the world. Do not
                     // publish an empty snapshot on failure; a later load can retry.
@@ -45,7 +44,7 @@ internal sealed class MonsterCatalogue
         }
     }
 
-    internal static MonsterCatalogue Load(SqliteConnection connection)
+    internal static MonsterCatalogue Load(SqlConnection connection)
     {
         lock (Gate) return _current = Read(connection);
     }
@@ -56,7 +55,7 @@ internal sealed class MonsterCatalogue
         lock (Gate) _current = null;
     }
 
-    internal static MonsterCatalogue Read(SqliteConnection connection)
+    internal static MonsterCatalogue Read(SqlConnection connection)
     {
         var catalogue = new MonsterCatalogue();
         using var command = connection.CreateCommand();

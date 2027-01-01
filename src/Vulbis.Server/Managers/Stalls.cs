@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using Vulbis.Launcher;
 
 namespace Vulbis.Server.Managers
@@ -54,7 +53,7 @@ namespace Vulbis.Server.Managers
             => row.TryGetProperty(name, out var list) ? list.EnumerateArray().Select(number => number.GetInt32()).ToArray() : Array.Empty<int>();
 
         /// <summary>What each stall sells: the highest levels first and, of a level, the newest items.</summary>
-        public static Dictionary<int, int[]> Catalogues(SqliteConnection world)
+        public static Dictionary<int, int[]> Catalogues(SqlConnection world)
         {
             var known = new List<(int Id, int Type, int Level)>();
             using (var command = world.CreateCommand())

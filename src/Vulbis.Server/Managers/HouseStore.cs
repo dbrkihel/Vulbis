@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -148,7 +147,7 @@ namespace Vulbis.Server.Managers
         /// <summary>The columns a house is read with, in the order <see cref="Read"/> takes them.</summary>
         private const string Columns = "MapId, ElementId, Instance, AccountId, Price, AccessCode, GuildId, GuildRights, StreetMapId";
 
-        private static House Read(SqliteDataReader reader) => new House
+        private static House Read(SqlReader reader) => new House
         {
             MapId = reader.GetInt64(0),
             ElementId = reader.GetInt32(1),
@@ -260,7 +259,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static HashSet<string> ColumnsOf(SqliteConnection connection, string table)
+        private static HashSet<string> ColumnsOf(SqlConnection connection, string table)
         {
             var columns = new HashSet<string>();
             using var pragma = connection.CreateCommand();
@@ -271,7 +270,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>A table made again with its new key, in one transaction, its rows the first copy's.</summary>
-        private static void Rebuild(SqliteConnection connection, string table, string sql)
+        private static void Rebuild(SqlConnection connection, string table, string sql)
         {
             using var transaction = connection.BeginTransaction();
             using var command = connection.CreateCommand();
@@ -337,9 +336,9 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             return connection;
         }
@@ -381,7 +380,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static House Of(SqliteConnection connection, SqliteTransaction? transaction, long mapId, int elementId, int instance)
+        private static House Of(SqlConnection connection, SqlTransaction? transaction, long mapId, int elementId, int instance)
         {
             using var command = connection.CreateCommand();
             command.Transaction = transaction;
@@ -813,7 +812,7 @@ namespace Vulbis.Server.Managers
             }
         }
 
-        private static void WriteOwner(SqliteConnection connection, SqliteTransaction transaction,
+        private static void WriteOwner(SqlConnection connection, SqlTransaction transaction,
                                        long mapId, int elementId, int instance, long accountId, long street)
         {
             using var command = connection.CreateCommand();

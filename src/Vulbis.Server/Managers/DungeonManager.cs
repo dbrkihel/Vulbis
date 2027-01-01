@@ -6,7 +6,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Vulbis.World.Content;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -358,7 +357,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 var names = new Dictionary<int, string?>();
                 string? NameOf(int monster)
@@ -458,7 +457,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
 
                 using var links = connection.CreateCommand();
@@ -1266,7 +1265,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldWriteConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldWriteConnectionString);
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
 

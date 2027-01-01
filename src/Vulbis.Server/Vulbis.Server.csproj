@@ -22,6 +22,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="System.Data.Common" />
+    <Using Include="Vulbis.Server.Database" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Six heaps, not one a processor: the machine and its memory may be shared. -->
     <RuntimeHostConfigurationOption Include="System.GC.HeapCount" Value="6" />
     <RuntimeHostConfigurationOption Include="System.GC.NoAffinitize" Value="true" />
@@ -30,6 +35,7 @@
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.35.1" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
+    <PackageReference Include="MySqlConnector" Version="3.1.1" />
     <!-- Microsoft.Data.Sqlite 10.0.9 brings SQLitePCLRaw 2.1.11, whose SQLite has CVE-2025-6965. -->
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
   </ItemGroup>

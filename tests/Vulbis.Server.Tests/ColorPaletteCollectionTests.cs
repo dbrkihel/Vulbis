@@ -2,18 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
 
 public sealed class ColorPaletteCollectionTests : IDisposable
 {
-    private readonly SqliteConnection _connection;
+    private readonly SqlConnection _connection;
 
     public ColorPaletteCollectionTests()
     {
-        _connection = new SqliteConnection("Data Source=:memory:");
+        _connection = new SqlConnection("Data Source=:memory:");
         _connection.Open();
         Vulbis.Server.Database.Migrations.ColorPalettePalettesMigration.Apply(_connection);
     }

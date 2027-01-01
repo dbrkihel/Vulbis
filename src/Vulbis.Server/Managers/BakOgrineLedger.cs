@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -13,7 +12,7 @@ internal static class BakOgrineLedger
     internal const long MaximumBalance = 180_000;
     internal const int LinkedLifetimeDays = 90;
 
-    internal static void EnsureSchema(SqliteConnection db)
+    internal static void EnsureSchema(SqlConnection db)
     {
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
@@ -30,7 +29,7 @@ internal static class BakOgrineLedger
         cmd.ExecuteNonQuery();
     }
 
-    private static long Number(SqliteConnection db, SqliteTransaction? tx, string sql,
+    private static long Number(SqlConnection db, SqlTransaction? tx, string sql,
         params (string Name, object Value)[] parameters)
     {
         using var cmd = db.CreateCommand();
@@ -40,11 +39,11 @@ internal static class BakOgrineLedger
         return Convert.ToInt64(cmd.ExecuteScalar() ?? 0L);
     }
 
-    internal static long Total(SqliteConnection db, SqliteTransaction? tx, long account)
+    internal static long Total(SqlConnection db, SqlTransaction? tx, long account)
         => Number(db, tx, "SELECT Ogrines FROM AccountShopWallets WHERE AccountId=$a;",
             ("$a", account));
 
-    internal static long EffectiveBalance(SqliteConnection db, SqliteTransaction? tx, long account, long now)
+    internal static long EffectiveBalance(SqlConnection db, SqlTransaction? tx, long account, long now)
     {
         long expired = Number(db, tx, """
             SELECT COALESCE(SUM(Remaining),0) FROM BakLinkedOgrineLots
@@ -53,7 +52,7 @@ internal static class BakOgrineLedger
         return Math.Max(0, Total(db, tx, account) - expired);
     }
 
-    internal static long Linked(SqliteConnection db, SqliteTransaction? tx, long account)
+    internal static long Linked(SqlConnection db, SqlTransaction? tx, long account)
         => Number(db, tx, """
             SELECT COALESCE(SUM(Remaining),0) FROM BakLinkedOgrineLots
             WHERE AccountId=$a AND Remaining>0;
@@ -62,7 +61,7 @@ internal static class BakOgrineLedger
     /// <summary>A change by hand (the staff's «.ogrines»), kept between nothing and the most an account may hold.</summary>
     internal static (long Before, long After) Adjust(string database, long account, long amount)
     {
-        using var db = new SqliteConnection(database);
+        using var db = new SqlConnection(database);
         db.Open();
         EnsureSchema(db);
         using var tx = db.BeginTransaction();
@@ -84,7 +83,7 @@ internal static class BakOgrineLedger
     }
 
     /// <summary>Removes expiry exactly once, including when a client restarts after day 90.</summary>
-    internal static void Expire(SqliteConnection db, SqliteTransaction tx, long account, long now)
+    internal static void Expire(SqlConnection db, SqlTransaction tx, long account, long now)
     {
         long expired = Number(db, tx, """
             SELECT COALESCE(SUM(Remaining),0) FROM BakLinkedOgrineLots
@@ -114,13 +113,13 @@ internal static class BakOgrineLedger
         cleanup.ExecuteNonQuery();
     }
 
-    internal static long Tradeable(SqliteConnection db, SqliteTransaction tx, long account, long now)
+    internal static long Tradeable(SqlConnection db, SqlTransaction tx, long account, long now)
     {
         Expire(db, tx, account, now);
         return Math.Max(0, Total(db, tx, account) - Linked(db, tx, account));
     }
 
-    internal static void SpendTradeable(SqliteConnection db, SqliteTransaction tx,
+    internal static void SpendTradeable(SqlConnection db, SqlTransaction tx,
         long account, long amount, long now)
     {
         if (amount < 1 || amount > MaximumBalance)
@@ -130,7 +129,7 @@ internal static class BakOgrineLedger
         Debit(db, tx, account, amount);
     }
 
-    private static void Debit(SqliteConnection db, SqliteTransaction tx, long account, long amount)
+    private static void Debit(SqlConnection db, SqlTransaction tx, long account, long amount)
     {
         using var cmd = db.CreateCommand();
         cmd.Transaction = tx;
@@ -145,7 +144,7 @@ internal static class BakOgrineLedger
     }
 
     /// <summary>Normal shop/services spending uses linked lots first, oldest expiry first.</summary>
-    internal static void SpendForShop(SqliteConnection db, SqliteTransaction tx,
+    internal static void SpendForShop(SqlConnection db, SqlTransaction tx,
         long account, long amount, long now)
     {
         if (amount < 0) throw new ShopException(400, "invalid_ogrine_amount");
@@ -184,7 +183,7 @@ internal static class BakOgrineLedger
         if (amount > 0) Debit(db, tx, account, amount);
     }
 
-    internal static void Credit(SqliteConnection db, SqliteTransaction tx,
+    internal static void Credit(SqlConnection db, SqlTransaction tx,
         long account, long amount, long now, bool linked)
     {
         if (amount <= 0 || amount > MaximumBalance)

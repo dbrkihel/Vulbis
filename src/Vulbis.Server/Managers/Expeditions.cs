@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -273,7 +272,7 @@ namespace Vulbis.Server.Managers
             if (wanted.Count == 0) return result;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Key, Text FROM Translations WHERE Key IN (" +
@@ -285,7 +284,7 @@ namespace Vulbis.Server.Managers
                         result[k] = reader.IsDBNull(1) ? "" : reader.GetString(1);
                 }
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Expeditions] Could not read Elmer's texts: {ex.Message}");
             }
@@ -305,18 +304,18 @@ namespace Vulbis.Server.Managers
             if (characterId <= 0) return false;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 return ClaimRoom(connection, characterId, dungeon.Id, mapId, when);
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Expeditions] Could not record loot for {characterId} on {mapId}: {ex.Message}");
                 return false;
             }
         }
 
-        internal static bool ClaimRoom(SqliteConnection connection, long characterId, int dungeonId,
+        internal static bool ClaimRoom(SqlConnection connection, long characterId, int dungeonId,
                                        long mapId, DateTimeOffset when)
         {
             using var command = connection.CreateCommand();
@@ -332,7 +331,7 @@ namespace Vulbis.Server.Managers
             return command.ExecuteNonQuery() == 1;
         }
 
-        internal static void EnsureTable(SqliteConnection connection)
+        internal static void EnsureTable(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -357,7 +356,7 @@ namespace Vulbis.Server.Managers
             _hallOf[characterId] = hallMapId;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "INSERT INTO CharacterExpeditionHall (CharacterId, MapId) VALUES ($c, $m) " +
@@ -366,7 +365,7 @@ namespace Vulbis.Server.Managers
                 command.Parameters.AddWithValue("$m", hallMapId);
                 command.ExecuteNonQuery();
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Expeditions] Could not note the hall of {characterId}: {ex.Message}");
             }
@@ -378,7 +377,7 @@ namespace Vulbis.Server.Managers
             if (_hallOf.TryGetValue(characterId, out long map)) return map;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT MapId FROM CharacterExpeditionHall WHERE CharacterId = $c;";
@@ -389,7 +388,7 @@ namespace Vulbis.Server.Managers
                     return found;
                 }
             }
-            catch (SqliteException)
+            catch (DbException)
             {
             }
             return 0;

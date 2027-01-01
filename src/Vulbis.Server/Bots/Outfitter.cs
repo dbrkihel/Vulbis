@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Bots
 {
@@ -110,7 +109,7 @@ namespace Vulbis.Server.Bots
             var effects = new Dictionary<int, (int, bool)>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Id, Characteristic, BonusType FROM Effects;";
@@ -155,7 +154,7 @@ namespace Vulbis.Server.Bots
             var pieces = new List<Piece>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT t.Id, t.Type, t.Data FROM Recipes r JOIN ItemTemplates t ON t.Id = r.ResultId " +
@@ -183,7 +182,7 @@ namespace Vulbis.Server.Bots
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id = $gid;";
@@ -208,7 +207,7 @@ namespace Vulbis.Server.Bots
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Type, Data FROM ItemTemplates WHERE Id = $gid;";

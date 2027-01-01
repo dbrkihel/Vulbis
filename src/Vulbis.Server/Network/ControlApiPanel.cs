@@ -85,13 +85,12 @@ namespace Vulbis.Server.Network
             try
             {
                 Task.Run(CommandHandler.SaveEverybodyAsync).GetAwaiter().GetResult();
-                var databases = PlayersDatabase.Files().Where(File.Exists);
                 string root = Path.Combine(Path.GetDirectoryName(Paths.DatabaseBackupsDir)!, PanelBackups);
-                var made = DatabaseBackups.Create(databases, root, PanelBackupsKept);
+                var made = DatabaseBackups.CreateAll(root, PanelBackupsKept);
                 Console.WriteLine($"[Panel] Verified backup created in {made.Directory}.");
                 return Bien(new { directory = made.Directory });
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or DbException)
             {
                 Console.WriteLine($"[Panel] The backup failed: {ex.Message}");
                 return Mal(500, "backup");

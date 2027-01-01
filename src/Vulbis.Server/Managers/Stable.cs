@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -178,8 +177,8 @@ namespace Vulbis.Server.Managers
             write.CommandText = "UPDATE CharacterRides SET Effects = $e WHERE Uid = $u AND CharacterId = $c AND Place = $p;";
             write.Parameters.AddWithValue("$c", characterId);
             write.Parameters.AddWithValue("$p", paddock);
-            var uid = write.Parameters.Add("$u", SqliteType.Integer);
-            var serialized = write.Parameters.Add("$e", SqliteType.Text);
+            var uid = write.Parameters.Add("$u");
+            var serialized = write.Parameters.Add("$e");
             foreach (var update in updates)
             {
                 uid.Value = update.Uid;
@@ -320,9 +319,9 @@ namespace Vulbis.Server.Managers
 
         // ─── The base ────────────────────────────────────────────────────────────────────
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             if (!_ready)
             {

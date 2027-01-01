@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -58,7 +57,7 @@ namespace Vulbis.Server.Managers
             lock (_gate) return _ordinary.ContainsKey(monsterId);
         }
 
-        public static void Initialize(SqliteConnection connection)
+        public static void Initialize(SqlConnection connection)
             => Initialize(RareMonsterPool.ReadSpawnTemplates(connection));
 
         internal static void Initialize(IReadOnlyDictionary<int, RareMonsterPool.SpawnTemplate> templates)

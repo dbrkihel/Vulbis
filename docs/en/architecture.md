@@ -2,8 +2,7 @@
 
 **English** · [Português (Brasil)](../pt-BR/architecture.md)
 
-> This is the target design. The [roadmap](roadmap.md) says which parts exist. Today the players' data is in
-> a SQLite file of its own, `players.db`, apart from the world's.
+> This is the target design. The [roadmap](roadmap.md) says which parts exist.
 
 ## Programs
 
@@ -26,6 +25,10 @@ The launcher is a separate program. It never contains the game.
 
 Keeping the world out of MariaDB means that a client update never touches the players' data, and that a backup holds
 only what cannot be rebuilt.
+
+Queries are written once, in SQLite's words. `Database/SqlConnection` runs them on a SQLite file as they are, and
+`MariaDbTranslator` puts them in MariaDB's words; what it cannot say the same way it refuses. Writers take turns in both, so
+what a transaction read is still true when it writes. The tests run on the two.
 
 ## The client's version
 

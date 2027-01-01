@@ -1,5 +1,4 @@
 using System.Text;
-using Microsoft.Data.Sqlite;
 using Vulbis.Launcher;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
@@ -13,13 +12,16 @@ namespace Vulbis.Server;
 /// A new server has no account at all, so nobody can come in with a password known beforehand. The first
 /// administrator is made here, by whoever already commands the machine.
 /// </remarks>
-internal static class OwnerCommands
+internal static partial class OwnerCommands
 {
     private const string Usage = """
         Usage:
           vulbis account create <login> [--admin]    Creates an account. Asks for the password.
           vulbis account role <login> <role>         Changes a role: player, moderator, padawan, master or admin.
           vulbis backup <folder> [sets to keep]      Copies the databases and checks the copy. Keeps 7 sets.
+          vulbis restore <set>                       Puts a copy back over what there is. The server has to be stopped.
+          vulbis mariadb <server> [user]             Moves accounts and players to MariaDB, at its socket or its address.
+                                                     Both databases have to exist, empty, and the server to be stopped.
           vulbis data <folder>                       Puts the data the importer made. The server has to be stopped.
           vulbis domain <name> <certificate> <key>   Players come by this name, over HTTPS. Restart the server after it.
         """;
@@ -31,7 +33,7 @@ internal static class OwnerCommands
     };
 
     /// <summary>Whether the arguments ask for one of these commands instead of starting the server.</summary>
-    internal static bool Asked(string[] args) => args is ["account" or "backup" or "data" or "domain" or "help" or "--help", ..];
+    internal static bool Asked(string[] args) => args is ["account" or "backup" or "restore" or "mariadb" or "data" or "domain" or "help" or "--help", ..];
 
     /// <summary>Runs the command and returns the exit code of the process.</summary>
     internal static int Run(string[] args, Func<string> readPassword, TextWriter output)
@@ -43,7 +45,10 @@ internal static class OwnerCommands
         }
         if (args is ["data", var fresh]) return UpdateData(fresh, output);
         if (args is ["domain", var domain, var certificate, var key]) return SetDomain(domain, certificate, key, output);
-        if (args[0] is not ("data" or "domain") && !File.Exists(Paths.AuthDb))
+        if (args is ["mariadb", var where]) return UseMariaDb(where, "vulbis", readPassword, output);
+        if (args is ["mariadb", var server, var user]) return UseMariaDb(server, user, readPassword, output);
+        if (args is ["restore", var set]) return Restore(set, output);
+        if (!DatabaseManager.AccountsExist)
         {
             output.WriteLine("The server has no databases yet: start it once and try again.");
             return 1;
@@ -77,7 +82,7 @@ internal static class OwnerCommands
             output.WriteLine("The new data is in place.");
             return 0;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or SqliteException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or DbException)
         {
             output.WriteLine($"Nothing was changed: {ex.Message}");
             return 1;
@@ -122,11 +127,11 @@ internal static class OwnerCommands
     {
         try
         {
-            var made = DatabaseBackups.Create(PlayersDatabase.Files(), folder, keep);
+            var made = DatabaseBackups.CreateAll(folder, keep);
             output.WriteLine($"Backup created and checked: {made.Directory}");
             return 0;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or SqliteException)
+        catch (Exception ex) when (IsExpected(ex))
         {
             output.WriteLine($"The backup failed: {ex.Message}");
             return 1;

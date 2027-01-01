@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -27,7 +26,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 PlayerCardPrivacy.Initialize(connection);
@@ -57,7 +56,7 @@ namespace Vulbis.Server.Managers
                         "ALTER TABLE CharacterAppearance ADD COLUMN Hidden INTEGER NOT NULL DEFAULT 0;";
                     añadir.ExecuteNonQuery();
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // it was already there
                 }
@@ -70,7 +69,7 @@ namespace Vulbis.Server.Managers
                         "ALTER TABLE CharacterWardrobe ADD COLUMN CardBackground INTEGER NOT NULL DEFAULT 0;";
                     fondo.ExecuteNonQuery();
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // it was already there
                 }
@@ -83,7 +82,7 @@ namespace Vulbis.Server.Managers
                         "ALTER TABLE CharacterWardrobe ADD COLUMN CardJobs TEXT NOT NULL DEFAULT '';";
                     oficios.ExecuteNonQuery();
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // it was already there
                 }
@@ -96,7 +95,7 @@ namespace Vulbis.Server.Managers
                         "ALTER TABLE CharacterWardrobe ADD COLUMN AuraId INTEGER NOT NULL DEFAULT 0;";
                     aura.ExecuteNonQuery();
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // it was already there
                 }
@@ -109,7 +108,7 @@ namespace Vulbis.Server.Managers
                         "ALTER TABLE CharacterWardrobe ADD COLUMN IdleId INTEGER NOT NULL DEFAULT 0;";
                     espera.ExecuteNonQuery();
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // it was already there
                 }
@@ -122,7 +121,7 @@ namespace Vulbis.Server.Managers
                         "ALTER TABLE CharacterWardrobe ADD COLUMN BodyId INTEGER NOT NULL DEFAULT 0;";
                     cuerpo.ExecuteNonQuery();
                 }
-                catch (Microsoft.Data.Sqlite.SqliteException)
+                catch (DbException)
                 {
                     // it was already there
                 }
@@ -139,7 +138,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -162,7 +161,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -182,7 +181,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -205,7 +204,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -240,7 +239,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -270,7 +269,7 @@ namespace Vulbis.Server.Managers
             var jobs = new List<int>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT CardJobs FROM CharacterWardrobe WHERE CharacterId = $id;";
@@ -292,7 +291,7 @@ namespace Vulbis.Server.Managers
             string value = string.Join(",", jobs.Where(j => j > 0).Distinct().Take(MostCardJobs));
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "INSERT INTO CharacterWardrobe (CharacterId, CardJobs) VALUES ($id, $v) " +
@@ -317,7 +316,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -344,7 +343,7 @@ namespace Vulbis.Server.Managers
             var salida = new List<Worn>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -371,7 +370,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -403,7 +402,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -431,7 +430,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();

@@ -1,5 +1,4 @@
 using Vulbis.Launcher;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -59,7 +58,7 @@ internal static class ResourceAges
             using var connection = Open();
             Write(connection, key, back);
         }
-        catch (SqliteException ex) { Console.WriteLine($"[Resources] The age of {key} is not kept: {ex.Message}"); }
+        catch (DbException ex) { Console.WriteLine($"[Resources] The age of {key} is not kept: {ex.Message}"); }
     }
 
     /// <summary>The ages kept in the world's database, so a restart does not take them back to nothing.</summary>
@@ -69,7 +68,7 @@ internal static class ResourceAges
         {
             Since.Clear();
             _began = DateTime.UtcNow;
-            if (!File.Exists(Paths.PlayersDb)) return;
+            if (!DatabaseManager.PlayersExist) return;
             try
             {
                 using var connection = Open();
@@ -86,16 +85,16 @@ internal static class ResourceAges
                     }
                 if (!began) Write(connection, Beginning, _began);
             }
-            catch (SqliteException ex) { Console.WriteLine($"[Resources] The resources' ages could not be read: {ex.Message}"); }
+            catch (DbException ex) { Console.WriteLine($"[Resources] The resources' ages could not be read: {ex.Message}"); }
         }
     }
 
     /// <summary>The row that says when this world began to count.</summary>
     private static readonly (long, int) Beginning = (0, 0);
 
-    private static SqliteConnection Open()
+    private static SqlConnection Open()
     {
-        var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+        var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
         connection.Open();
         using var create = connection.CreateCommand();
         create.CommandText = "CREATE TABLE IF NOT EXISTS ResourceAges (MapId INTEGER NOT NULL, ElementId INTEGER NOT NULL, " +
@@ -104,7 +103,7 @@ internal static class ResourceAges
         return connection;
     }
 
-    private static void Write(SqliteConnection connection, (long Map, int Element) key, DateTime since)
+    private static void Write(SqlConnection connection, (long Map, int Element) key, DateTime since)
     {
         using var write = connection.CreateCommand();
         write.CommandText = "INSERT INTO ResourceAges (MapId, ElementId, Since) VALUES ($map, $element, $since) " +

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using Vulbis.Protocol.Game;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -31,7 +30,7 @@ namespace Vulbis.Server.Managers
 
         // ─── Against an open connection ─────────────────────────────────────────────────────
 
-        public static void SavePaletteDirect(SqliteConnection connection, long characterId, int slot, int[] colors)
+        public static void SavePaletteDirect(SqlConnection connection, long characterId, int slot, int[] colors)
         {
             if (slot < 0 || slot >= TotalSlots)
                 throw new ArgumentOutOfRangeException(nameof(slot), $"Palette slot must be between 0 and {TotalSlots - 1}.");
@@ -52,7 +51,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>The palettes saved for a character, by slot; rows that do not read as a list are left out.</summary>
-        public static Dictionary<int, int[]> GetPalettesDirect(SqliteConnection connection, long characterId)
+        public static Dictionary<int, int[]> GetPalettesDirect(SqlConnection connection, long characterId)
         {
             var palettes = new Dictionary<int, int[]>();
             using var command = connection.CreateCommand();
@@ -71,7 +70,7 @@ namespace Vulbis.Server.Managers
             return palettes;
         }
 
-        public static int GetSlotsUnlockedDirect(SqliteConnection connection, long characterId)
+        public static int GetSlotsUnlockedDirect(SqlConnection connection, long characterId)
         {
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT SlotsUnlocked FROM CharacterColorSlots WHERE CharacterId = $id;";
@@ -83,7 +82,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>One more slot; false, and nothing changed, when all twenty are already open.</summary>
-        public static bool TryUnlockNextSlotDirect(SqliteConnection connection, long characterId)
+        public static bool TryUnlockNextSlotDirect(SqlConnection connection, long characterId)
         {
             using var command = connection.CreateCommand();
             // One statement, so that two potions used at once cannot both read the same count.
@@ -99,7 +98,7 @@ namespace Vulbis.Server.Managers
         }
 
         /// <summary>The window's collection, read from the given connection.</summary>
-        public static CharacterAppearanceCollectionEvent BuildAppearanceEvent(SqliteConnection connection, DbCharacter character)
+        public static CharacterAppearanceCollectionEvent BuildAppearanceEvent(SqlConnection connection, DbCharacter character)
             => Collection(character, GetSlotsUnlockedDirect(connection, character.Id), GetPalettesDirect(connection, character.Id));
 
         // ─── What the window shows ──────────────────────────────────────────────────────────
@@ -146,11 +145,11 @@ namespace Vulbis.Server.Managers
 
         // ─── Against the world database ─────────────────────────────────────────────────────
 
-        private static T World<T>(Func<SqliteConnection, T> read, T fallback, string what)
+        private static T World<T>(Func<SqlConnection, T> read, T fallback, string what)
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 return read(connection);
             }

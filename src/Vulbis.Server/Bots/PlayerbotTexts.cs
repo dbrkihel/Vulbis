@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Bots;
 
@@ -27,13 +26,13 @@ internal static class PlayerbotTexts
     {
         try
         {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = query;
             command.Parameters.AddWithValue("$id", id);
             return command.ExecuteScalar() is { } key and not DBNull ? Convert.ToInt64(key, CultureInfo.InvariantCulture) : 0;
         }
-        catch (SqliteException) { return 0; /* A name is never worth an error: the number says it too. */ }
+        catch (DbException) { return 0; /* A name is never worth an error: the number says it too. */ }
     }
 }

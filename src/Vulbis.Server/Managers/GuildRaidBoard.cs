@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -611,9 +610,9 @@ namespace Vulbis.Server.Managers
     /// <summary>The board's tables in world.db: the raids, their participants and their block lists.</summary>
     internal static class GuildRaidStore
     {
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var connection = new SqliteConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
+            var connection = new SqlConnection(GuildStore.ConnectionStringOverride ?? DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var create = connection.CreateCommand();
             create.CommandText = @"

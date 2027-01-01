@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 using Game = Vulbis.Protocol.Game;
 
 namespace Vulbis.Server.Managers;
@@ -48,7 +47,7 @@ internal static class OsatopiaTrack
 
     internal static int Opponent(int area) => opponents.GetValueOrDefault(area);
 
-    internal static bool Pay(SqliteConnection db, long character, Step step, bool kroma, long uid, string effects)
+    internal static bool Pay(SqlConnection db, long character, Step step, bool kroma, long uid, string effects)
     {
         using var tx = db.BeginTransaction();
         using var cmd = db.CreateCommand();
@@ -76,7 +75,7 @@ internal static class OsatopiaTrack
 
     // 2.69 achievement 7787, rewards 11720 and 11721. The five marks
     // are set by victories only. Reconcile at login after a disconnect.
-    internal static bool PayLeague(SqliteConnection db, long character, long osaton, long tempoton,
+    internal static bool PayLeague(SqlConnection db, long character, long osaton, long tempoton,
                                    string first, string second)
     {
         using var tx = db.BeginTransaction();
@@ -107,7 +106,7 @@ internal static class OsatopiaTrack
             !DatabaseManager.TryGetItemTemplateEffects(27068, out var first) ||
             !DatabaseManager.TryGetItemTemplateEffects(20763, out var second)) return;
         long a = DatabaseManager.NextItemUid(), b = DatabaseManager.NextItemUid();
-        using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
+        using (var db = new SqlConnection(DatabaseManager.PlayersConnectionString))
         {
             db.Open();
             if (!PayLeague(db, session.CharacterId, a, b, first, second)) return;
@@ -126,7 +125,7 @@ internal static class OsatopiaTrack
 
     // The historic carriage interaction is absent on 3.6. Use the same
     // outdoor map and verify each distinct item inside the claim transaction.
-    internal static bool ClaimMiaou(SqliteConnection db, long character, long map,
+    internal static bool ClaimMiaou(SqlConnection db, long character, long map,
                                      int[] required, long uid, string effects)
     {
         if (map != 189531147 || required.Length != 150 || required.Contains(26988) ||
@@ -158,7 +157,7 @@ internal static class OsatopiaTrack
             !DatabaseManager.TryGetItemTemplateEffects(26988,out var effects)) return;
         long uid = DatabaseManager.NextItemUid();
         bool paid;
-        using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
+        using (var db = new SqlConnection(DatabaseManager.PlayersConnectionString))
         {
             db.Open();
             paid = ClaimMiaou(db,session.CharacterId,session.State.MapId,required,uid,effects);
@@ -196,7 +195,7 @@ internal static class OsatopiaTrack
             int gid = kroma ? step.Kroma : step.Item;
             if (!DatabaseManager.TryGetItemTemplateEffects(gid, out var effects)) return;
             long uid = DatabaseManager.NextItemUid();
-            using (var db = new SqliteConnection(DatabaseManager.PlayersConnectionString))
+            using (var db = new SqlConnection(DatabaseManager.PlayersConnectionString))
             {
                 db.Open();
                 if (!Pay(db, session.CharacterId, step, kroma, uid, effects)) return;

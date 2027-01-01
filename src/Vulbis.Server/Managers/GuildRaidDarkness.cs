@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Vulbis.World.Content;
 using Vulbis.World.Fights;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -50,7 +49,7 @@ namespace Vulbis.Server.Managers
             var tiers = new Dictionary<int, int>();
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 foreach (var cast in SpellEffects.De(DarkThoughts, 1))
                 {

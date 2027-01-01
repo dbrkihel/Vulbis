@@ -4,7 +4,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text;
 using Vulbis.Protocol.Wire;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Network
 {
@@ -226,7 +225,7 @@ namespace Vulbis.Server.Network
             {
                 try
                 {
-                    using var connection = new SqliteConnection(Paths.PacketTelemetryConnectionString);
+                    using var connection = new SqlConnection(Paths.PacketTelemetryConnectionString);
                     connection.Open();
                     PrepararBase(connection);
 
@@ -259,7 +258,7 @@ namespace Vulbis.Server.Network
             }
         }
 
-        private static void PrepararBase(SqliteConnection connection)
+        private static void PrepararBase(SqlConnection connection)
         {
             if (_basePreparada) return;
 
@@ -330,7 +329,7 @@ namespace Vulbis.Server.Network
         {
             try
             {
-                using var connection = new SqliteConnection(Paths.PacketTelemetryConnectionString);
+                using var connection = new SqlConnection(Paths.PacketTelemetryConnectionString);
                 connection.Open();
                 PrepararBase(connection);
 

@@ -1,7 +1,6 @@
 using Vulbis.Launcher;
 using System;
 using System.Collections.Generic;
-using Microsoft.Data.Sqlite;
 using System.Linq;
 using System.Threading.Tasks;
 using Vulbis.Protocol.Game;
@@ -34,7 +33,7 @@ namespace Vulbis.Server.Managers
         internal static int IncarnamGroupSize(int roll) => roll < 43 ? 1 : roll < 66 ? 2 : roll < 75 ? 3 : 4;
         internal const int IncarnamGroupRolls = 76;
 
-        internal static HashSet<long> LoadIncarnam(SqliteConnection connection)
+        internal static HashSet<long> LoadIncarnam(SqlConnection connection)
         {
             var maps = new HashSet<long>();
             try
@@ -71,7 +70,7 @@ namespace Vulbis.Server.Managers
         /// It is filtered ON LOADING and not by deleting rows from the database on purpose: world.db
         /// is regenerated and distributed compressed, and a deletion would be lost.
         /// </summary>
-        private static HashSet<long> MapasSinMonstruos(Microsoft.Data.Sqlite.SqliteConnection connection)
+        private static HashSet<long> MapasSinMonstruos(SqlConnection connection)
         {
             var vetados = new HashSet<long>();
             var salas = new HashSet<long>();
@@ -372,7 +371,7 @@ namespace Vulbis.Server.Managers
         public static int VetoedCount => _vetados.Count;
 
         /// <summary>The monsters and their grades, from the Monsters table. Published whole: whoever asks meanwhile never sees half of them.</summary>
-        private static void LoadMonsterData(SqliteConnection connection)
+        private static void LoadMonsterData(SqlConnection connection)
         {
             var monsters = new Dictionary<int, MonsterData>();
             using var cmdMonsters = connection.CreateCommand();
@@ -416,7 +415,7 @@ namespace Vulbis.Server.Managers
         internal static void EnsureMonsterData()
         {
             if (_monsters.Count > 0) return;
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             LoadMonsterData(connection);
         }
@@ -430,7 +429,7 @@ namespace Vulbis.Server.Managers
             _initialized = false;
             Console.WriteLine("[MobSpawnManager] Loading data from SQLite...");
             
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
 
             // The maps' cells BEFORE the seeding. Without them GetInnerWalkableCells answers its fallback
@@ -1229,7 +1228,7 @@ namespace Vulbis.Server.Managers
             => roster.Where(id => monsters.ContainsKey(id) && Roams(id)).ToList();
 
         /// <summary>Who lives in each subarea: <c>Subareas.Monsters</c>, a JSON <c>{"Array":[...]}</c>.</summary>
-        internal static Dictionary<int, List<int>> LoadSubareaRosters(SqliteConnection connection)
+        internal static Dictionary<int, List<int>> LoadSubareaRosters(SqlConnection connection)
         {
             var rosters = new Dictionary<int, List<int>>();
             try

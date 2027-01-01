@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Vulbis.Server.Tests;
@@ -169,9 +168,9 @@ public sealed class ServerIdMigrationTests
         Assert.Equal(0L, Scalar(db, "SELECT COUNT(*) FROM Servers WHERE Id=291;"));
     }
 
-    private static SqliteConnection CreateWorld()
+    private static SqlConnection CreateWorld()
     {
-        var db = new SqliteConnection("Data Source=:memory:");
+        var db = new SqlConnection("Data Source=:memory:");
         db.Open();
         Execute(db, """
             CREATE TABLE Servers(Id INTEGER PRIMARY KEY, Name TEXT NOT NULL, Type INTEGER NOT NULL,
@@ -189,14 +188,14 @@ public sealed class ServerIdMigrationTests
         return db;
     }
 
-    private static void Execute(SqliteConnection db, string sql)
+    private static void Execute(SqlConnection db, string sql)
     {
         using var command = db.CreateCommand();
         command.CommandText = sql;
         command.ExecuteNonQuery();
     }
 
-    private static object Scalar(SqliteConnection db, string sql)
+    private static object Scalar(SqlConnection db, string sql)
     {
         using var command = db.CreateCommand();
         command.CommandText = sql;

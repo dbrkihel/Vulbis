@@ -314,7 +314,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                using var connection = new SqlConnection(
                     DatabaseManager.WorldConnectionString);
                 connection.Open();
 

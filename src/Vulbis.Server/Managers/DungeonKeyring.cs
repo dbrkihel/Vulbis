@@ -1,5 +1,4 @@
 using System;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -38,7 +37,7 @@ namespace Vulbis.Server.Managers
     /// </remarks>
     public static class DungeonKeyring
     {
-        internal static void EnsureTable(SqliteConnection connection)
+        internal static void EnsureTable(SqlConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -83,7 +82,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -109,7 +108,7 @@ namespace Vulbis.Server.Managers
             if (ServerSettings.Current.UnlimitedDungeonKeys || characterId <= 0) return spent;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT DungeonId FROM CharacterKeyring WHERE CharacterId = $c AND Week = $w;";
@@ -118,7 +117,7 @@ namespace Vulbis.Server.Managers
                 using var reader = command.ExecuteReader();
                 while (reader.Read()) spent.Add(reader.GetInt32(0));
             }
-            catch (SqliteException ex)
+            catch (DbException ex)
             {
                 Console.WriteLine($"[Dungeon] Could not read the keyring inventory: {ex.Message}");
                 spent.Clear();
@@ -130,7 +129,7 @@ namespace Vulbis.Server.Managers
         internal static void RestoreFreeEntry(long characterId, int dungeonId)
         {
             if (characterId <= 0 || dungeonId <= 0) return;
-            using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "DELETE FROM CharacterKeyring WHERE CharacterId = $c AND DungeonId = $d";
@@ -147,7 +146,7 @@ namespace Vulbis.Server.Managers
 
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
 
                 using var command = connection.CreateCommand();
@@ -168,7 +167,7 @@ namespace Vulbis.Server.Managers
         /// <summary>When the free entry comes back, for telling the player.</summary>
         public static DateTime NextReset(DateTime now) => WeekOf(now).AddDays(7);
 
-        internal static bool TrySpendFreeEntry(SqliteConnection connection, SqliteTransaction transaction,
+        internal static bool TrySpendFreeEntry(SqlConnection connection, SqlTransaction transaction,
             long characterId, int dungeonId, DateTime now)
         {
             if (ServerSettings.Current.UnlimitedDungeonKeys || characterId <= 0 || dungeonId <= 0) return true;

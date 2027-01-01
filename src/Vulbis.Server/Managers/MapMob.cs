@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers;
 
@@ -13,7 +12,7 @@ internal sealed record MapMob(int Id, long MapId, long MobId, int CellId, int Le
 {
     internal readonly record struct Member(int Id, int Grade, int Level);
 
-    internal static List<MapMob> Read(SqliteConnection connection)
+    internal static List<MapMob> Read(SqlConnection connection)
     {
         using var command = connection.CreateCommand();
         // The order matters: a rare monster can be reserved by an earlier group.

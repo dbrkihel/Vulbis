@@ -1,5 +1,4 @@
 using Vulbis.Protocol.Game;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Database;
 
@@ -23,7 +22,7 @@ internal static class ShortcutRows
         ) STRICT;
         """;
 
-    internal static void Put(SqliteConnection db, SqliteTransaction? tx, long characterId, Shortcut shortcut)
+    internal static void Put(SqlConnection db, SqlTransaction? tx, long characterId, Shortcut shortcut)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(shortcut.SlotId);
         using var cmd = db.CreateCommand();
@@ -49,7 +48,7 @@ internal static class ShortcutRows
         string Pair(object first, object second) { One(first); cmd.Parameters.AddWithValue("$w", second); return "$v,$w"; }
     }
 
-    internal static SortedDictionary<int, Shortcut> Read(SqliteConnection db, long characterId, SqliteTransaction? tx = null)
+    internal static SortedDictionary<int, Shortcut> Read(SqlConnection db, long characterId, SqlTransaction? tx = null)
     {
         using var cmd = db.CreateCommand();
         cmd.Transaction = tx;

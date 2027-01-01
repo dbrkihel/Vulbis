@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using Vulbis.Protocol;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 using Game = Vulbis.Protocol.Game;
 
 namespace Vulbis.Server.Handlers
@@ -287,7 +286,7 @@ namespace Vulbis.Server.Handlers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Type FROM ItemTemplates WHERE Id = $id;";

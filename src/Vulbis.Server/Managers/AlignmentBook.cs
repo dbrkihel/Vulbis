@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using Microsoft.Data.Sqlite;
 using Alignment = Vulbis.Server.Managers.Alignments.Alignment;
 
 namespace Vulbis.Server.Managers;
@@ -23,7 +22,7 @@ public sealed class AlignmentBook(Func<string> connectionString)
     {
         try
         {
-            using var connection = new SqliteConnection(connectionString());
+            using var connection = new SqlConnection(connectionString());
             connection.Open();
             EnsureTable(connection);
             using var command = connection.CreateCommand();
@@ -83,7 +82,7 @@ public sealed class AlignmentBook(Func<string> connectionString)
     /// <summary>For the tests: forget what was read.</summary>
     internal void Forget(long characterId) => _known.TryRemove(characterId, out _);
 
-    private void EnsureTable(SqliteConnection connection)
+    private void EnsureTable(SqlConnection connection)
     {
         if (_tableReady) return;
         lock (_tableLock)
@@ -114,7 +113,7 @@ public sealed class AlignmentBook(Func<string> connectionString)
     {
         try
         {
-            using var connection = new SqliteConnection(connectionString());
+            using var connection = new SqlConnection(connectionString());
             connection.Open();
             EnsureTable(connection);
             using var command = connection.CreateCommand();
@@ -137,7 +136,7 @@ public sealed class AlignmentBook(Func<string> connectionString)
     {
         try
         {
-            using var connection = new SqliteConnection(connectionString());
+            using var connection = new SqlConnection(connectionString());
             connection.Open();
             EnsureTable(connection);
             using var command = connection.CreateCommand();

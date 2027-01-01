@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -55,7 +54,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = @"
@@ -82,7 +81,7 @@ namespace Vulbis.Server.Managers
             if (!_ownershipReady || characterId == 0 || titleId <= 0) return null;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT 1 FROM CharacterTitles WHERE CharacterId = $c AND TitleId = $t;";
@@ -103,7 +102,7 @@ namespace Vulbis.Server.Managers
             if (!_ownershipReady || characterId == 0) return;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var transaction = connection.BeginTransaction();
                 foreach (int titleId in titleIds)
@@ -131,7 +130,7 @@ namespace Vulbis.Server.Managers
             if (!_ownershipReady || characterId == 0) return owned;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT TitleId FROM CharacterTitles WHERE CharacterId = $c ORDER BY TitleId;";

@@ -1,6 +1,5 @@
 using System;
 using System.Data;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Database.Migrations;
 
@@ -14,12 +13,12 @@ internal static class ColorPalettePalettesMigration
     internal const string Name = "20261121-character-color-palettes";
 
     /// <summary>Applies to an open world connection; false when already recorded.</summary>
-    internal static bool Apply(SqliteConnection connection)
+    internal static bool Apply(SqlConnection connection)
     {
         if (connection.State != ConnectionState.Open)
             throw new InvalidOperationException("The database connection must already be open.");
 
-        using var transaction = connection.BeginTransaction(deferred: false);
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = @"

@@ -11482,7 +11482,7 @@ namespace Vulbis.Server.Handlers
                 try
                 {
                     string tr = Managers.EffectEngine.AlCruzarElUmbral(spell);
-                    using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
                     bool waited = false, leavesAState = false, takenOff = false;
                     using (var command = connection.CreateCommand())
@@ -15463,7 +15463,7 @@ namespace Vulbis.Server.Handlers
             var salida = new LimitesDelHechizo(0, 0, 1, 0, 0, 0, 0, 0);
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                using var connection = new SqlConnection(
                     DatabaseManager.WorldConnectionString);
                 connection.Open();
 
@@ -15517,7 +15517,7 @@ namespace Vulbis.Server.Handlers
             var result = new LimitesDelHechizo(0, 0, exactGrade, 0, 0, 0, 0, 0);
             try
             {
-                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(
+                using var connection = new SqlConnection(
                     DatabaseManager.WorldConnectionString);
                 connection.Open();
 

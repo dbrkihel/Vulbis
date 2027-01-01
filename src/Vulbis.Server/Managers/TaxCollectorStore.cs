@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -55,7 +54,7 @@ namespace Vulbis.Server.Managers
         /// <summary>Where the tax collectors' actor ids start, going down.</summary>
         public const long ContextBase = -40000;
 
-        public static void EnsureTables(SqliteConnection world)
+        public static void EnsureTables(SqlConnection world)
         {
             using var create = world.CreateCommand();
             create.CommandText = @"
@@ -116,9 +115,9 @@ namespace Vulbis.Server.Managers
         }
         private static string _override;
 
-        private static SqliteConnection Open()
+        private static SqlConnection Open()
         {
-            var conexion = new SqliteConnection(_override ?? DatabaseManager.PlayersConnectionString);
+            var conexion = new SqlConnection(_override ?? DatabaseManager.PlayersConnectionString);
             conexion.Open();
             EnsureTables(conexion);
             return conexion;
@@ -159,7 +158,7 @@ namespace Vulbis.Server.Managers
         private const string Columns = @"Id, Uuid, AllianceId, OwnerId, OwnerName, MapId, SubAreaId, CellId, Direction,
                                          FirstNameId, LastNameId, PlacedUtcS";
 
-        private static TaxCollector Read(SqliteDataReader lector) => new TaxCollector
+        private static TaxCollector Read(SqlReader lector) => new TaxCollector
         {
             Id = lector.GetInt64(0),
             Uuid = lector.GetString(1),
@@ -203,7 +202,7 @@ namespace Vulbis.Server.Managers
             insert.Parameters.AddWithValue("$placed", placed);
             long id;
             try { id = Convert.ToInt64(insert.ExecuteScalar()); }
-            catch (SqliteException) { return null; }
+            catch (DbException) { return null; }
 
             var tc = new TaxCollector
             {

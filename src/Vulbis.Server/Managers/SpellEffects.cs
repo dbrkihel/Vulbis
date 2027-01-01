@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using Microsoft.Data.Sqlite;
 using Vulbis.World.Combat;
 
 namespace Vulbis.Server.Managers
@@ -332,7 +331,7 @@ namespace Vulbis.Server.Managers
             {
                 try
                 {
-                    using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var conexion = new SqlConnection(DatabaseManager.WorldConnectionString);
                     conexion.Open();
                     using var orden = conexion.CreateCommand();
                     orden.CommandText = "SELECT Grade, MaxStack FROM SpellLevels WHERE SpellId = $id;";
@@ -502,7 +501,7 @@ namespace Vulbis.Server.Managers
             {
                 try
                 {
-                    using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var conexion = new SqlConnection(DatabaseManager.WorldConnectionString);
                     conexion.Open();
                     using var orden = conexion.CreateCommand();
                     orden.CommandText = "SELECT IgnorePrisonGlyph FROM SpellLevels WHERE SpellId = $id AND Grade = $g LIMIT 1;";
@@ -527,7 +526,7 @@ namespace Vulbis.Server.Managers
             bool has = false;
             try
             {
-                using var conexion = new SqliteConnection(database);
+                using var conexion = new SqlConnection(database);
                 conexion.Open();
                 using var orden = conexion.CreateCommand();
                 orden.CommandText = "PRAGMA table_info(SpellLevels);";
@@ -597,7 +596,7 @@ namespace Vulbis.Server.Managers
                 }
                 try
                 {
-                    using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var conexion = new SqlConnection(DatabaseManager.WorldConnectionString);
                     conexion.Open();
 
                     using var orden = conexion.CreateCommand();
@@ -814,7 +813,7 @@ namespace Vulbis.Server.Managers
         {
             try
             {
-                using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                using var conexion = new SqlConnection(DatabaseManager.WorldConnectionString);
                 conexion.Open();
                 using var orden = conexion.CreateCommand();
                 orden.CommandText = "SELECT Grade, Id, APCost FROM SpellLevels WHERE SpellId = $id " +
@@ -850,7 +849,7 @@ namespace Vulbis.Server.Managers
             var items = new List<(int Position, int Template, IReadOnlyList<Equipment.ItemEffect> Effects)>();
             try
             {
-                using var conexion = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+                using var conexion = new SqlConnection(DatabaseManager.PlayersConnectionString);
                 conexion.Open();
                 using var orden = conexion.CreateCommand();
                 orden.CommandText = "SELECT Position, Gid, Effects FROM CharacterItems WHERE CharacterId = $id " +

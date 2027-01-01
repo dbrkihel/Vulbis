@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Vulbis.World.Fights;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Managers
 {
@@ -156,7 +155,7 @@ namespace Vulbis.Server.Managers
                 var levels = new Dictionary<int, (int, int)>();
                 try
                 {
-                    using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                     connection.Open();
                     using var command = connection.CreateCommand();
                     command.CommandText = "SELECT Id, SpellId, Grade, StatesCriterion FROM SpellLevels;";

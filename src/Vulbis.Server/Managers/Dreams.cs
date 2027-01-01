@@ -1030,7 +1030,7 @@ namespace Vulbis.Server.Managers
                     if (_monsters != null) return _monsters;
                     try
                     {
-                        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                        using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
                         connection.Open();
                         return _monsters = new MonsterPool(MapMob.Read(connection), MonsterCatalogue.Current.Spawns);
                     }
@@ -2015,7 +2015,7 @@ namespace Vulbis.Server.Managers
             if (!Interactives.MapIds.Any()) return deLaSubarea;
             try
             {
-                using var conexion = new Microsoft.Data.Sqlite.SqliteConnection(
+                using var conexion = new SqlConnection(
                     DatabaseManager.WorldConnectionString);
                 conexion.Open();
 

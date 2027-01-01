@@ -4,7 +4,6 @@ using System.Linq;
 using System.Text.Json;
 using Vulbis.Server.Handlers;
 using Vulbis.Server.Managers;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Network
 {
@@ -26,7 +25,7 @@ namespace Vulbis.Server.Network
 
         private static (int Type, int Flags, string Name, List<(int Spell, int Grade)> Spells)? ItemOf(int gid)
         {
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Type, NameId, Data FROM ItemTemplates WHERE Id = $gid;";
@@ -52,7 +51,7 @@ namespace Vulbis.Server.Network
         {
             string group = Texto(cuerpo, "group");
             var found = new List<object>();
-            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "SELECT Id, Type, Data FROM ItemTemplates;";
@@ -141,7 +140,7 @@ namespace Vulbis.Server.Network
                 : Breeding.NetByItem(gid) != null ? Managers.RideCapture.ConsumableSlot
                 : Equipment.SlotOf(gid) is { } slot ? slot
                 : WeaponTypes.Contains(item.Value.Type) ? 1 : item.Value.Type == 82 ? 15 : 9;
-            using (var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString))
+            using (var connection = new SqlConnection(DatabaseManager.PlayersConnectionString))
             {
                 connection.Open();
                 using var off = connection.CreateCommand();

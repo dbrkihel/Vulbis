@@ -30,6 +30,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: only-for-this-run
+        ports: ["3306:3306"]
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -37,3 +44,7 @@ jobs:
           global-json-file: global.json
       - run: dotnet build Vulbis.slnx --nologo
       - run: dotnet test Vulbis.slnx --no-build --nologo --filter "Needs!=ImportedData"
+      # Once more, with MariaDB in the place of each file.
+      - run: dotnet test tests/Vulbis.Server.Tests --no-build --nologo --filter "Needs!=ImportedData"
+        env:
+          VULBIS_TEST_MARIADB: Server=127.0.0.1;Port=3306;User ID=root;Password=only-for-this-run

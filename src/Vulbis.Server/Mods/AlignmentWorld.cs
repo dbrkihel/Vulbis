@@ -4,7 +4,6 @@ using Vulbis.Server.Handlers;
 using Vulbis.Server.Managers;
 using Vulbis.Server.Network;
 using Vulbis.ServerMods;
-using Microsoft.Data.Sqlite;
 
 namespace Vulbis.Server.Mods;
 
@@ -62,9 +61,9 @@ internal sealed class AlignmentWorld : IAlignmentWorld, IWorldStorage, ISimulate
 
     public DbConnection OpenPlayersDatabase() => Open(DatabaseManager.PlayersConnectionString);
 
-    private static SqliteConnection Open(string database)
+    private static SqlConnection Open(string database)
     {
-        var connection = new SqliteConnection(database);
+        var connection = new SqlConnection(database);
         try
         {
             connection.Open();

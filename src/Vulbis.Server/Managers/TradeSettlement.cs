@@ -3,13 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Vulbis.Server.Handlers;
 using Vulbis.Server.Network;
-using Microsoft.Data.Sqlite;
 using Game = Vulbis.Protocol.Game;
 
 namespace Vulbis.Server.Managers;
 
 /// <summary>Both sessions are held by the caller. No socket or session state participates in the SQLite transaction.</summary>
-internal sealed class TradeSettlement(SqliteConnection db, SqliteTransaction tx)
+internal sealed class TradeSettlement(SqlConnection db, SqlTransaction tx)
 {
     private readonly List<Action> publish = [];
     internal readonly List<(GameSession Session, Game.GameEvent Update)> Updates = [];
@@ -28,7 +27,7 @@ internal sealed class TradeSettlement(SqliteConnection db, SqliteTransaction tx)
         publish.Add(() => side.State.Kamas = balance);
     }
 
-    private SqliteCommand Command(string sql, long id)
+    private SqlCommand Command(string sql, long id)
     {
         var command = db.CreateCommand();
         command.Transaction = tx;
@@ -122,7 +121,7 @@ internal sealed class TradeSettlement(SqliteConnection db, SqliteTransaction tx)
         TradeSettlement changes;
         try
         {
-            using var connection = new SqliteConnection(DatabaseManager.PlayersConnectionString);
+            using var connection = new SqlConnection(DatabaseManager.PlayersConnectionString);
             connection.Open();
             using var transaction = connection.BeginTransaction();
             changes = new(connection, transaction);
