@@ -5,6 +5,10 @@
 Bots são personagens que o próprio servidor joga: fazem missões, coletam, fabricam, lutam e entram nos grupos dos
 jogadores. São um módulo opcional. Ele vem com o servidor e fica **desligado** até você ligar.
 
+## Convites e pausas
+
+Bots aceitam convites de personagens até quatro níveis abaixo deles. Se você estiver no nível 3, um bot de nível 7 pode aceitar e um de nível 8 já fica fora da faixa. Um bot também pode ficar parado entre atividades, enquanto espera a próxima ação ou durante uma luta. Ao relatar uma demora, anote o mapa e quanto tempo o personagem ficou parado.
+
 ## Ligar
 
 `sudo vulbis module playerbots on` e, depois, `sudo systemctl restart vulbis`. Ou à mão:

@@ -67,7 +67,14 @@ MariaDB.
 
 **Pronto quando** o servidor se comporta igual com o módulo desligado ou ausente.
 
-## 8. Documentação e projeto público
+## 8. Validação com jogadores
+
+- [ ] Repetir o roteiro de Incarnam em um personagem novo e em um já em andamento. Conferir o diário, as respostas e os marcadores ao examinar o zaap e os telescópios.
+- [ ] Conferir a escolha de aceitar a missão do pintor e as ações da adversária na Lição de Humildade durante a luta.
+- [ ] Repetir os convites a bots dentro e fora da faixa de nível. Conferir a reação dos bots quando um jogador chega ao mapa.
+- [ ] Abrir a bolsa repetidamente com uma conta sem operações e testar a recuperação de saldo após uma operação real. Verificar os atalhos da interface e o saldo exibido pelo cliente.
+
+## 9. Documentação e projeto público
 - [x] Publicar o repositório e revisar o conteúdo e o histórico antes da abertura.
 - [x] Publicar a [wiki em português](https://github.com/dbrkihel/Vulbis/wiki) e o [guia inicial em inglês](https://github.com/dbrkihel/Vulbis/wiki/English).
 - [x] Publicar a identidade visual.

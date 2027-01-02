@@ -6,6 +6,10 @@ Pessoas simuladas vendem e compram nos mercados e trocam kamas por ogrinas na bo
 procura, e os jogadores negociam com elas como com qualquer um. É um módulo opcional: vem com o servidor e fica
 **desligado** até você ligar. Ele não precisa dos [bots](bots.md), nem eles dele.
 
+## Bolsa no jogo
+
+O Vulbis registra o saldo da bolsa por conta e por mundo. Abrir a janela não cria saldo. Um valor exibido pelo cliente só representa kamas a recuperar se houver uma operação registrada na bolsa do Vulbis. Os atalhos **Ver cotação** e **Meu banco** pertencem ao cliente e ainda podem abrir páginas externas. Consulte sua conta do Vulbis apenas nos endereços entregues pelo operador.
+
 ## Ligar
 
 `sudo vulbis module simulated-market on` e, depois, `sudo systemctl restart vulbis`. Ou à mão:
